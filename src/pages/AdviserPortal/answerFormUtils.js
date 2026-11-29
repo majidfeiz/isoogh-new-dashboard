@@ -74,6 +74,11 @@ const getChoiceIds = (question = {}, row = {}) => {
 
 export const getAnswerDisplayText = (question = {}, row = {}) => {
   const explicitText = row?.answerText ?? row?.answer_text;
+  if (question?.type === 4) {
+    const value = explicitText ?? row?.answer;
+    if (!value || Number.isNaN(Date.parse(value))) return "—";
+    return new Intl.DateTimeFormat("fa-IR-u-ca-persian", { timeZone: question.timezone || "Asia/Tehran", dateStyle: "medium", timeStyle: "short" }).format(new Date(value));
+  }
   if (typeof explicitText === "string" && explicitText.trim()) return explicitText.trim();
   if (isTextQuestion(question)) {
     return typeof row?.answer === "string" && row.answer.trim() ? row.answer.trim() : "—";
@@ -95,9 +100,10 @@ export const isMultiChoiceQuestion = (question = {}) =>
   Boolean(question.multiChoice);
 
 export const isTextQuestion = (question = {}) =>
-  question.type === 0 || question.type === 3;
+  question.type === 0 || question.type === 3 || question.type === 4;
 
 export const hasQuestionAnswer = (question, value) => {
+  if (question?.type === 4) return typeof value === "string" && /(?:Z|[+-]\d{2}:\d{2})$/.test(value) && !Number.isNaN(Date.parse(value));
   if (question?.type === 3) {
     if ((typeof value !== "string" && typeof value !== "number") || String(value).trim() === "") return false;
     const numericValue = Number(value);

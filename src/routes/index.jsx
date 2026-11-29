@@ -197,6 +197,10 @@ import UserPermissions from "../pages/Users/UserPermissions";
 // students
 import StudentList from "../pages/Students/StudentList.jsx";
 import StudentForm from "../pages/Students/StudentForm.jsx";
+import SchoolSmsSettings from "../pages/SchoolSms/SchoolSmsSettings.jsx";
+import SystemSmsTemplates from "../pages/SchoolSms/SystemSmsTemplates.jsx";
+import SchoolSmsOperations from "../pages/SchoolSms/SchoolSmsOperations.jsx";
+import CallReminderJobs from "../pages/CallReminders/CallReminderJobs.jsx";
 
 // schools
 import SchoolList from "../pages/Schools/SchoolList.jsx";
@@ -413,6 +417,10 @@ const authProtectedRoutes = [
   { path: "/students", component: <StudentList /> },
   { path: "/students/create", component: <StudentForm /> },
   { path: "/students/:id/edit", component: <StudentForm /> },
+  { path: "/settings/integrations/school-sms", component: <ProtectedRoute permissionAny={["school-sms.settings.show", "school-sms.templates.index"]}><SchoolSmsSettings /></ProtectedRoute> },
+  { path: "/settings/integrations/school-sms/system-templates", component: <ProtectedRoute permission="school-sms.settings.activate"><SystemSmsTemplates /></ProtectedRoute> },
+  { path: "/school-sms/jobs", component: <ProtectedRoute permission="school-sms.settings.activate"><SchoolSmsOperations /></ProtectedRoute> },
+  { path: "/call-reminders/jobs", component: <ProtectedRoute permission="support-forms.show"><CallReminderJobs /></ProtectedRoute> },
 
   // Managers
   { path: "/managers", component: <ManagerList /> },

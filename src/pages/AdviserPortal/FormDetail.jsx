@@ -21,6 +21,10 @@ import {
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "react-toastify";
 import moment from "moment-jalaali";
+import DatePicker from "react-multi-date-picker";
+import TimePicker from "react-multi-date-picker/plugins/time_picker";
+import persian from "react-date-object/calendars/persian";
+import persianFa from "react-date-object/locales/persian_fa";
 import Breadcrumbs from "../../components/Common/Breadcrumb";
 import Paginations from "../../components/Common/Paginations.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
@@ -50,6 +54,7 @@ import { buildAnswerPayload, createAnswerCallContext, getAnswerRequestError, get
 import { ADVISER_ACCOUNT_INACTIVE_MESSAGE, closeSupportForm, isAdviserAccountInactiveError, isSupportFormEndedError, SUPPORT_FORM_READ_ONLY_MESSAGE } from "./supportFormAvailability.js";
 import { parseFormHeadings } from "./supportFormHeadings.js";
 import "./support-form-list.scss";
+import { formatReminderDate, toTehranOffsetIso } from "../CallReminders/callReminderUtils.js";
 
 const formatJalali = (value, withTime = false) => {
   if (!value) return "—";
@@ -267,12 +272,12 @@ export const AnswerDrawer = ({ open, onClose, student, form, callContext, onSubm
                     <small className="text-muted fw-semibold">
                       {formatJalali(sess.createdAt || sess.created_at, true)}
                     </small>
-                    {(sess.answers || []).map((a, ai) => (
+                    {(sess.answers || []).map((a, ai) => { const answerQuestion = questions.find((item) => Number(item.id) === Number(a.questionId ?? a.question_id)); return (
                       <div key={ai} className="ms-2 mt-1 small">
                         <span className="text-muted">{a.questionText || a.question}: </span>
-                        <span>{a.answer || a.answerText || "—"}</span>
+                        <span>{Number(a.type ?? a.questionType ?? a.question_type ?? answerQuestion?.type) === 4 ? formatReminderDate(a.answer || a.answerText, form?.timezone) : (a.answer || a.answerText || "—")}</span>
                       </div>
-                    ))}
+                    ); })}
                   </div>
                 ))}
               </div>
@@ -315,6 +320,26 @@ export const AnswerDrawer = ({ open, onClose, student, form, callContext, onSubm
                   onChange={(e) => setAnswer(q.id, e.target.value)}
                   placeholder="پاسخ خود را بنویسید..."
                 />
+              )}
+
+              {q.type === 4 && (
+                <div>
+                  <DatePicker
+                    calendar={persian}
+                    locale={persianFa}
+                    format="YYYY/MM/DD HH:mm"
+                    plugins={[<TimePicker key="time" position="bottom" hideSeconds />]}
+                    value={answers[q.id] ? new Date(answers[q.id]) : null}
+                    onChange={(value) => setAnswer(q.id, toTehranOffsetIso(value))}
+                    inputClass={`form-control ${isInvalid ? "is-invalid" : ""}`}
+                    disabled={!canEdit}
+                    placeholder="تاریخ و ساعت تماس بعدی"
+                    calendarPosition="bottom-right"
+                    portal
+                    portalTarget={typeof document !== "undefined" ? document.body : undefined}
+                  />
+                  {canEdit && answers[q.id] && <div className="mt-2 d-flex gap-2 align-items-center"><Button type="button" size="sm" outline color="secondary" onClick={() => clearAnswer(q.id)}>پاک‌کردن</Button>{currentSession && <span className="text-warning small">یادآوری‌های قبلی لغو و دوباره زمان‌بندی می‌شوند</span>}</div>}
+                </div>
               )}
 
               {(q.type === 1 || q.type === 2) && !isMultiChoiceQuestion(q) && (

@@ -1,14 +1,18 @@
 import { apiDelete, apiGet, apiPatch, apiPost } from "../helpers/httpClient.jsx";
 import { API_ROUTES, getApiUrl } from "../helpers/apiRoutes.jsx";
 
+const notificationDefaults = (type) => type === "school_sms.low_balance"
+  ? { icon: "wallet", color: "#f1b44c", actionUrl: "/billing/wallet" }
+  : {};
+
 export const normalizeNotification = (item = {}) => ({
   id: item?.id ?? null,
   type: item?.type ?? "",
   title: item?.title ?? "",
   body: item?.body ?? "",
-  icon: item?.icon ?? null,
-  color: item?.color ?? null,
-  actionUrl: item?.actionUrl ?? item?.action_url ?? null,
+  icon: item?.icon ?? notificationDefaults(item?.type).icon ?? null,
+  color: item?.color ?? notificationDefaults(item?.type).color ?? null,
+  actionUrl: item?.actionUrl ?? item?.action_url ?? notificationDefaults(item?.type).actionUrl ?? null,
   isRead: item?.isRead ?? item?.is_read ?? false,
   readAt: item?.readAt ?? item?.read_at ?? null,
   createdAt: item?.createdAt ?? item?.created_at ?? null,

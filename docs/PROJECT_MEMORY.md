@@ -38,6 +38,7 @@ main.jsx
 - Layout selection is Redux-backed (`Layout.layoutType`); vertical is the default.
 - Business page data should remain local component state. Redux/sagas are mostly inherited template infrastructure plus layout/auth.
 - The UI is Persian RTL. Prefer Reactstrap/Bootstrap utilities and existing shared components.
+- Boolean controls have a durable RTL constraint: bare Reactstrap `FormGroup switch` controls can display normally while their input/label hit areas fail to toggle. New on/off controls must use `components/Common/AccessibleSwitch.jsx`; conventional checkboxes must use the repository's clickable-wrapper/read-only-input pattern. Include a click plus `aria-checked` regression test.
 
 ## Configuration and authentication
 
