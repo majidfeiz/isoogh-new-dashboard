@@ -66,6 +66,7 @@ import {
   getAllParentTagValues,
 } from "../../services/parentTagService.jsx";
 import { getGrades } from "../../services/gradeService.jsx";
+import CallReminderSettings from "../CallReminders/CallReminderSettings.jsx";
 
 const TAB = {
   OVERVIEW: "1",
@@ -74,6 +75,7 @@ const TAB = {
   STUDENTS: "4",
   ALL_STUDENTS: "5",
   INCOMPLETE: "6",
+  REMINDERS: "7",
 };
 
 const formatDate = (value) => {
@@ -318,9 +320,9 @@ const QuestionsTab = ({ formId }) => {
         required: !!editQ.required,
         title: editQ.title || null,
         type: Number(editQ.type) || 0,
-        multi_choice: !!editQ.multi_choice,
+        multi_choice: Number(editQ.type) === 4 ? false : !!editQ.multi_choice,
         rtl: !!editQ.rtl,
-        options: editQ.options.map((o) => ({
+        options: (Number(editQ.type) === 4 ? [] : editQ.options).map((o) => ({
           ...(o.id ? { id: o.id } : {}),
           answer: o.answer,
           is_correct: !!o.is_correct,
@@ -387,7 +389,7 @@ const QuestionsTab = ({ formId }) => {
                     </div>
                     <div className="d-flex flex-wrap gap-1 mt-1">
                       <Badge color={q.type === 0 ? "light" : "info"} className="text-dark border">
-                        {q.type === 0 ? "تشریحی" : "چندگزینه‌ای"}
+                        {q.type === 0 ? "تشریحی" : q.type === 4 ? "تاریخ و ساعت تماس بعدی" : "چندگزینه‌ای"}
                       </Badge>
                       {q.required && <Badge color="danger">اجباری</Badge>}
                       {q.multi_choice && <Badge color="warning">چندانتخابی</Badge>}
@@ -461,6 +463,7 @@ const QuestionsTab = ({ formId }) => {
                   >
                     <option value={0}>تشریحی</option>
                     <option value={1}>چندگزینه‌ای</option>
+                    <option value={4}>تاریخ و ساعت تماس بعدی</option>
                   </Input>
                 </FormGroup>
               </Col>
@@ -1922,6 +1925,7 @@ const IncompleteCallsTab = (props) => <AllStudentsTab {...props} incompleteOnly 
 const SupportFormDetail = () => {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { hasPermission } = useAuth();
 
   const [activeTab, setActiveTab] = useState(TAB.OVERVIEW);
   const [formData, setFormData] = useState(null);
@@ -1968,6 +1972,7 @@ const SupportFormDetail = () => {
     { id: TAB.STUDENTS, label: "دانش‌آموزان", icon: "bx bx-group" },
     { id: TAB.ALL_STUDENTS, label: "همه دانش‌آموزان", icon: "bx bx-list-ul" },
     { id: TAB.INCOMPLETE, label: "تماس‌های ناقص", icon: "bx bx-phone-off" },
+    ...(hasPermission("support-forms.show") ? [{ id: TAB.REMINDERS, label: "یادآوری تماس بعدی", icon: "bx bx-alarm" }] : []),
   ];
 
   return (
@@ -2052,6 +2057,9 @@ const SupportFormDetail = () => {
 
                   <TabPane tabId={TAB.INCOMPLETE}>
                     {activeTab === TAB.INCOMPLETE && <IncompleteCallsTab formId={id} schoolId={formData?.school_id ?? formData?.schoolId ?? formData?.school?.id} />}
+                  </TabPane>
+                  <TabPane tabId={TAB.REMINDERS}>
+                    {activeTab === TAB.REMINDERS && <CallReminderSettings supportFormId={id} schoolId={formData?.school_id ?? formData?.schoolId ?? formData?.school?.id} />}
                   </TabPane>
                 </TabContent>
               </CardBody>

@@ -245,6 +245,24 @@ const SidebarContent = (props) => {
       },
       {
         type: "group",
+        label: "پیامک مجموعه",
+        icon: "bx bx-message-square-dots",
+        permissionAny: ["school-sms.settings.show", "school-sms.templates.index"],
+        children: [
+          { label: "تنظیمات و قالب‌ها", to: "/settings/integrations/school-sms", permissionAny: ["school-sms.settings.show", "school-sms.templates.index"] },
+          { label: "قالب‌های پیش‌فرض", to: "/settings/integrations/school-sms/system-templates", permission: "school-sms.settings.activate" },
+          { label: "اتوماسیون و جاب‌ها", to: "/school-sms/jobs", permission: "school-sms.settings.activate" },
+        ],
+      },
+      {
+        type: "item",
+        label: "جاب‌های یادآوری تماس",
+        icon: "bx bx-alarm",
+        to: "/call-reminders/jobs",
+        permission: "support-forms.show",
+      },
+      {
+        type: "group",
         label: "دسترسی",
         icon: "bx bx-lock-alt",
         permissionAny: ["permissions.index", "roles.index"],

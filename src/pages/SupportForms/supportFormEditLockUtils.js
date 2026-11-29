@@ -7,9 +7,9 @@ export function supportFormQuestionPayload(questions = []) {
     required: !!question.required,
     title: question.title || null,
     type: Number(question.type) || 0,
-    multi_choice: !!question.multi_choice,
+    multi_choice: Number(question.type) === 4 ? false : !!question.multi_choice,
     rtl: !!question.rtl,
-    options: (question.options || []).map((option) => ({
+    options: (Number(question.type) === 4 ? [] : (question.options || [])).map((option) => ({
       ...(option.id != null ? { id: option.id } : {}),
       answer: option.answer,
       is_correct: !!option.is_correct,

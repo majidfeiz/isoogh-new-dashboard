@@ -354,6 +354,13 @@ After delete, re-fetch the current page: `await fetchData(meta.page, filters, so
 - Use existing Bootstrap utility classes first; add component-specific SCSS under `src/assets/scss/` when needed.
 - RTL layout is handled by the template — don't add `dir` or `text-align` manually unless isolated.
 
+### Checkbox and switch controls in RTL
+
+- Do not introduce new boolean controls with Reactstrap's bare `<FormGroup switch><Input type="switch" /></FormGroup>` pattern. In this RTL theme, the generated label/input hit areas can overlap or stop pointer events, so the switch may render correctly but ignore clicks.
+- Use `src/components/Common/AccessibleSwitch.jsx` for on/off controls. It uses a real `button`, `role="switch"`, `aria-checked`, and toggles from the whole visible control.
+- For a conventional checkbox that cannot use `AccessibleSwitch`, make the wrapper keyboard/clickable (`role="checkbox"`, `tabIndex={0}`, `aria-checked`), keep the input `readOnly`, and set the nested label to `pointerEvents: "none"`. See `ExternalApiClientList.jsx`.
+- Always test both mouse click and keyboard/accessibility state. At minimum assert the `aria-checked` state and that clicking the visible control invokes `onChange` with the inverse value.
+
 ---
 
 ## Backend API docs (Swagger)

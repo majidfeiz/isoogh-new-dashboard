@@ -1,0 +1,27 @@
+export const SERVICE_VARIABLE_LIMIT = 3;
+export const SMS_VARIABLES = [
+  { key: "student_name", label: "نام دانش‌آموز" },
+  { key: "student_username", label: "نام کاربری" },
+  { key: "student_code", label: "کد دانش‌آموز" },
+  { key: "student_phone", label: "شماره موبایل" },
+  { key: "student_ssn", label: "کد ملی" },
+];
+export const createIdempotencyKey = () => globalThis.crypto?.randomUUID?.() || "xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(/[xy]/g, (c) => { const r = Math.random() * 16 | 0; return (c === "x" ? r : (r & 3) | 8).toString(16); });
+export const settingsPayload = (schoolId, form) => ({
+  schoolId: Number(schoolId), lineType: form.lineType, sender: form.sender?.trim() || null,
+  ...(form.apiKey?.trim() ? { apiKey: form.apiKey.trim() } : {}),
+});
+export const defaultSettingsPayload = (form) => ({
+  sender: form.sender?.trim() || null,
+  unitPrice: Number(form.unitPrice),
+  ...(form.apiKey?.trim() ? { apiKey: form.apiKey.trim() } : {}),
+});
+export const defaultSystemAccountReady = (settings) => !!(
+  settings?.encryptionReady && settings?.hasApiKey && settings?.sender && Number(settings?.unitPrice) > 0
+);
+export const validateTemplate = (form) => {
+  if (!form.title?.trim() || !form.body?.trim()) return "عنوان و متن قالب الزامی است.";
+  if (form.lineType === "service" && !form.providerTemplate?.trim()) return "نام قالب کاوه‌نگار برای خط خدماتی الزامی است.";
+  if (form.lineType === "service" && form.variableKeys.length > SERVICE_VARIABLE_LIMIT) return "قالب خدماتی حداکثر سه token دارد.";
+  return null;
+};

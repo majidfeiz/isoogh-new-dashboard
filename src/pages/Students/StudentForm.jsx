@@ -37,6 +37,7 @@ import { useAuth } from "../../context/AuthContext.jsx"
 import { createdStudentId as getCreatedStudentId, createdUserId as getCreatedUserId, dispatchUserListInvalidation, findStudentId, isRegistrationPhoneLookupEligible, REGISTRATION_PHONE_DEBOUNCE_MS, REGISTRATION_USERNAME_DEBOUNCE_MS } from "./studentCreateUtils.js"
 import { createdUserMatchesStudentContract, toStudentCreatePayload, validateCreateUserPayload } from "../../services/userCreateContract.js"
 import { getUserApiErrors } from "../Users/userFormUtils.js"
+import StudentSmsPanel from "../SchoolSms/StudentSmsPanel.jsx"
 
 const toNum = (v) => {
   if (v === "" || v == null) return undefined
@@ -1107,6 +1108,8 @@ const StudentForm = () => {
                   )}
                 </CardBody>
               </Card>
+
+              {isEdit && selectedSchoolIds.length > 0 && <StudentSmsPanel studentId={id} schoolId={selectedSchoolIds.includes(String(auth?.selectedSchoolId)) ? String(auth.selectedSchoolId) : selectedSchoolIds[0]} />}
 
               {/* ── دکمه‌های عملیات ── */}
               <div className="d-flex justify-content-end gap-2 mb-4">
