@@ -1,4 +1,4 @@
-import { defaultSettingsPayload, defaultSystemAccountReady, settingsPayload, SMS_VARIABLES, validateTemplate } from "./schoolSmsUtils.js";
+import { apiErrorMessage, credentialStatusOf, defaultSettingsPayload, defaultSystemAccountReady, settingsPayload, SMS_VARIABLES, validateTemplate } from "./schoolSmsUtils.js";
 
 test("API key is omitted when editing without a new value", () => {
   expect(settingsPayload("94", { lineType: "promotional", sender: "1000", apiKey: "" })).toEqual({ schoolId: 94, lineType: "promotional", sender: "1000" });
@@ -8,6 +8,13 @@ test("default credential stays write-only and system readiness requires every se
   expect(defaultSettingsPayload({ sender: "1000", unitPrice: "1200", apiKey: "" })).toEqual({ sender: "1000", unitPrice: 1200 });
   expect(defaultSystemAccountReady({ encryptionReady: true, hasApiKey: true, sender: "1000", unitPrice: 1200 })).toBe(true);
   expect(defaultSystemAccountReady({ encryptionReady: false, hasApiKey: true, sender: "1000", unitPrice: 1200 })).toBe(false);
+  expect(defaultSystemAccountReady({ encryptionReady: true, hasApiKey: true, sender: "1000", unitPrice: 1200, credentialStatus: "requires_reentry" })).toBe(false);
+});
+
+test("legacy credential status and backend array errors are normalized", () => {
+  expect(credentialStatusOf({ hasApiKey: true })).toBe("ready");
+  expect(credentialStatusOf({ hasApiKey: false })).toBe("missing");
+  expect(apiErrorMessage({ response: { data: { message: ["خطای اول", "خطای دوم"] } } })).toBe("خطای اول، خطای دوم");
 });
 
 test("template variable list exposes phone and national id without client-side values", () => {

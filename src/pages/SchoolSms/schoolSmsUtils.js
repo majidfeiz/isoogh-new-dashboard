@@ -16,9 +16,14 @@ export const defaultSettingsPayload = (form) => ({
   unitPrice: Number(form.unitPrice),
   ...(form.apiKey?.trim() ? { apiKey: form.apiKey.trim() } : {}),
 });
+export const credentialStatusOf = (settings) => settings?.credentialStatus || (settings?.hasApiKey ? "ready" : "missing");
 export const defaultSystemAccountReady = (settings) => !!(
-  settings?.encryptionReady && settings?.hasApiKey && settings?.sender && Number(settings?.unitPrice) > 0
+  settings?.encryptionReady && ["ready", "fallback"].includes(credentialStatusOf(settings)) && settings?.hasApiKey && settings?.sender && Number(settings?.unitPrice) > 0
 );
+export const apiErrorMessage = (error, fallback = "انجام عملیات ناموفق بود.") => {
+  const value = error?.response?.data?.message ?? error?.response?.data?.error ?? error?.message;
+  return Array.isArray(value) ? value.join("، ") : value || fallback;
+};
 export const validateTemplate = (form) => {
   if (!form.title?.trim() || !form.body?.trim()) return "عنوان و متن قالب الزامی است.";
   if (form.lineType === "service" && !form.providerTemplate?.trim()) return "نام قالب کاوه‌نگار برای خط خدماتی الزامی است.";
