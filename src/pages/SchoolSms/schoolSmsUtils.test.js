@@ -1,4 +1,4 @@
-import { apiErrorMessage, credentialStatusOf, defaultSettingsPayload, defaultSystemAccountReady, settingsPayload, SMS_VARIABLES, validateTemplate } from "./schoolSmsUtils.js";
+import { addServiceToken, apiErrorMessage, canonicalServiceTemplate, credentialStatusOf, defaultSettingsPayload, defaultSystemAccountReady, setServiceToken, settingsPayload, SMS_VARIABLES, validateTemplate } from "./schoolSmsUtils.js";
 
 test("API key is omitted when editing without a new value", () => {
   expect(settingsPayload("94", { lineType: "promotional", sender: "1000", apiKey: "" })).toEqual({ schoolId: 94, lineType: "promotional", sender: "1000" });
@@ -30,4 +30,13 @@ test("service templates require provider template and permit at most three order
   expect(validateTemplate(base)).toMatch(/کاوه‌نگار/);
   expect(validateTemplate({ ...base, providerTemplate: "meeting", variableKeys: ["a", "b", "c", "d"] })).toMatch(/سه/);
   expect(validateTemplate({ ...base, providerTemplate: "meeting", variableKeys: ["student_name", "student_code"] })).toBeNull();
+});
+test("service token mapping inserts canonical tokens and compacts them after removal", () => {
+  let form = { body: "سلام", variableKeys: [] };
+  form = addServiceToken(form, "student_name"); form = addServiceToken(form, "student_ssn"); form = addServiceToken(form, "student_code");
+  expect(form.body).toBe("سلام {{token1}} {{token2}} {{token3}}");
+  expect(form.variableKeys).toEqual(["student_name", "student_ssn", "student_code"]);
+  form = setServiceToken(form, 1, "");
+  expect(form.body).toBe("سلام {{token1}} {{token2}}");
+  expect(canonicalServiceTemplate(form).variableKeys).toEqual(["student_name", "student_code"]);
 });
