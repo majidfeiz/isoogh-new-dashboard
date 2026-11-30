@@ -1,10 +1,12 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Alert, Badge, Button, Card, CardBody, CardHeader, Col, Container, FormGroup, Input, Label, Row, Spinner, Table } from "reactstrap";
 import Breadcrumbs from "../../components/Common/Breadcrumb.jsx";
+import { Link } from "react-router-dom";
+import { toast } from "react-toastify";
 import { SchoolPicker } from "../IncomingCalls/IncomingCallsCommon.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
-import { activateSchoolSms, createSchoolSmsTemplate, getDefaultSchoolSmsSettings, getSchoolSmsSettings, getSchoolSmsTemplates, saveDefaultSchoolSmsSettings, saveSchoolSmsSettings, testSchoolSmsConnection, testSendSchoolSms, updateSchoolSmsTemplate } from "../../services/schoolSmsService.jsx";
-import { createIdempotencyKey, defaultSettingsPayload, defaultSystemAccountReady, settingsPayload, SMS_VARIABLES, validateTemplate } from "./schoolSmsUtils.js";
+import { activateSchoolSms, createSchoolSmsTemplate, executeSchoolSmsTest, getDefaultSchoolSmsSettings, getSchoolSmsSettings, getSchoolSmsTemplates, saveDefaultSchoolSmsSettings, saveSchoolSmsSettings, testSchoolSmsConnection, testSendSchoolSms, updateSchoolSmsTemplate } from "../../services/schoolSmsService.jsx";
+import { apiErrorMessage, createIdempotencyKey, credentialStatusOf, defaultSettingsPayload, defaultSystemAccountReady, settingsPayload, SMS_VARIABLES, validateTemplate } from "./schoolSmsUtils.js";
 
 const emptyTemplate = { title: "", body: "", lineType: "promotional", providerTemplate: "", variableKeys: [] };
 const statusView = { connected: ["success", "متصل"], failed: ["danger", "ناموفق"], inactive: ["secondary", "غیرفعال"] };
@@ -19,6 +21,8 @@ export default function SchoolSmsSettings() {
   const [defaultForm, setDefaultForm] = useState({ sender: "", unitPrice: "", apiKey: "" });
   const [defaultLoading, setDefaultLoading] = useState(false);
   const [showDefaultKey, setShowDefaultKey] = useState(false);
+  const [defaultTest, setDefaultTest] = useState({ recipient: "", message: "پیام آزمایشی سامانه پیامکی" });
+  const [defaultTestResult, setDefaultTestResult] = useState(null);
   const [form, setForm] = useState({ lineType: "promotional", sender: "", apiKey: "" });
   const [templates, setTemplates] = useState([]);
   const [template, setTemplate] = useState(emptyTemplate);
@@ -37,8 +41,11 @@ export default function SchoolSmsSettings() {
     try {
       const next = await getDefaultSchoolSmsSettings({ signal });
       if (signal?.aborted) return;
-      setDefaultSettings(next);
-      setDefaultForm({ sender: next?.sender || "", unitPrice: next?.unitPrice || "", apiKey: "" });
+      const normalized = next || { sender: null, unitPrice: 0, hasApiKey: false, encryptionReady: false, updatedAt: null };
+      setDefaultSettings(normalized);
+      setDefaultForm({ sender: normalized.sender || "", unitPrice: normalized.unitPrice ?? "", apiKey: "" });
+    } catch (e) {
+      if (e?.code !== "ERR_CANCELED") setError(apiErrorMessage(e, "دریافت تنظیمات حساب پیش‌فرض ناموفق بود."));
     } finally { if (!signal?.aborted) setDefaultLoading(false); }
   }, [canManageDefaults]);
   useEffect(() => { const controller = new AbortController(); loadDefaults(controller.signal); return () => controller.abort(); }, [loadDefaults]);
@@ -71,18 +78,36 @@ export default function SchoolSmsSettings() {
     try {
       await saveDefaultSchoolSmsSettings(defaultSettingsPayload(defaultForm));
       await loadDefaults(new AbortController().signal);
+      setDefaultForm((old) => ({ ...old, apiKey: "" }));
+      setShowDefaultKey(false);
+      toast.success("تنظیمات حساب پیش‌فرض ذخیره شد.");
       if (schoolId) await load(schoolId, new AbortController().signal);
       window.dispatchEvent(new CustomEvent("school-sms:default-settings-updated"));
       window.dispatchEvent(new CustomEvent("billing-wallet:invalidate"));
-    } finally { setBusy(""); }
+    } catch (e) { setError(apiErrorMessage(e, "ذخیره تنظیمات حساب پیش‌فرض ناموفق بود.")); } finally { setBusy(""); }
   };
+  const sendDefaultTest = async () => {
+    if (!schoolId || !defaultTest.recipient.trim() || !defaultTest.message.trim()) { setError("برای ارسال تست، مجموعه، شماره گیرنده و متن پیام را وارد کنید."); return; }
+    setBusy("default-test"); setDefaultTestResult(null); setError("");
+    try {
+      const result = await executeSchoolSmsTest({ schoolId: Number(schoolId), recipient: defaultTest.recipient.trim(), message: defaultTest.message.trim(), idempotencyKey: createIdempotencyKey() });
+      setDefaultTestResult(result); toast.success("پیامک آزمایشی در صف ارسال قرار گرفت.");
+    } catch (e) { setError(apiErrorMessage(e, "ارسال پیامک آزمایشی ناموفق بود.")); }
+    finally { setBusy(""); }
+  };
+  const defaultCredentialStatus = credentialStatusOf(defaultSettings);
 
   return <div className="page-content"><Container fluid><Breadcrumbs title="تنظیمات" breadcrumbItem="پیامک مجموعه" />
     {canManageDefaults && <Card><CardHeader><h5 className="mb-0">تنظیمات سراسری حساب پیش‌فرض سیستم</h5></CardHeader><CardBody>
       {defaultLoading ? <div className="text-center py-3"><Spinner /></div> : defaultSettings && <>
-        {!defaultSettings.encryptionReady && <Alert color="danger">کلید زیرساختی رمزنگاری روی سرور تنظیم نشده است</Alert>}
+        {defaultCredentialStatus === "ready" && <Alert color="success">API Key فعال و قابل استفاده است.</Alert>}
+        {defaultCredentialStatus === "fallback" && <Alert color="warning">{defaultSettings.credentialMessage || "کلید ذخیره‌شده قابل رمزگشایی نبود و سامانه موقتاً از API Key سرویس OTP استفاده می‌کند. لطفاً API Key را مجدداً ذخیره کنید."}</Alert>}
+        {defaultCredentialStatus === "requires_reentry" && <Alert color="danger">{defaultSettings.credentialMessage || "API Key ذخیره‌شده قابل استفاده نیست. لطفاً API Key را مجدداً وارد و ذخیره کنید."}</Alert>}
+        {defaultCredentialStatus === "missing" && <Alert color="danger">API Key حساب پیش‌فرض تنظیم نشده است.</Alert>}
+        {!defaultSettings.encryptionReady && <Alert color="danger">کلید رمزنگاری سامانه پیامکی روی Backend تنظیم نشده است. قبل از ذخیره API Key، متغیر SCHOOL_SMS_ENCRYPTION_KEY را تنظیم و Backend را restart کنید.</Alert>}
         <Row><Col md="4"><FormGroup><Label>فرستنده پیش‌فرض</Label><Input value={defaultForm.sender} onChange={(e) => setDefaultForm({ ...defaultForm, sender: e.target.value })} /></FormGroup></Col><Col md="4"><FormGroup><Label>قیمت ریالی هر segment</Label><Input type="number" min="1" step="1" value={defaultForm.unitPrice} onChange={(e) => setDefaultForm({ ...defaultForm, unitPrice: e.target.value })} /></FormGroup></Col><Col md="4"><FormGroup><Label>API Key پیش‌فرض</Label><div className="input-group"><Input type={showDefaultKey ? "text" : "password"} autoComplete="new-password" value={defaultForm.apiKey} disabled={!defaultSettings.encryptionReady} placeholder={defaultSettings.hasApiKey ? "کلید قبلی حفظ می‌شود" : "کلید API"} onChange={(e) => setDefaultForm({ ...defaultForm, apiKey: e.target.value })} /><Button type="button" outline disabled={!defaultSettings.encryptionReady} onClick={() => setShowDefaultKey(!showDefaultKey)}>{showDefaultKey ? "پنهان" : "نمایش"}</Button></div></FormGroup></Col></Row>
-        <Button color="primary" disabled={!!busy || !defaultSettings.encryptionReady} onClick={saveDefaults}>ذخیره تنظیمات سراسری</Button>
+        <div className="d-flex gap-2 flex-wrap"><Button color={defaultCredentialStatus === "requires_reentry" ? "danger" : "primary"} disabled={!!busy || !defaultSettings.encryptionReady} onClick={saveDefaults}>{["fallback","requires_reentry"].includes(defaultCredentialStatus) ? "ثبت مجدد API Key" : "ذخیره تنظیمات سراسری"}</Button><Badge color={defaultSettings.hasApiKey ? "success" : "secondary"} className="align-self-center">{defaultSettings.hasApiKey ? "API Key ثبت شده" : "API Key ثبت نشده"}</Badge></div>
+        <div className="border-top mt-4 pt-4"><h6>ارسال تست حساب پیش‌فرض</h6><Row className="g-3"><Col md="4"><Label>شماره گیرنده</Label><Input inputMode="tel" value={defaultTest.recipient} onChange={(e) => setDefaultTest({ ...defaultTest, recipient: e.target.value })} /></Col><Col md="8"><Label>متن آزمایشی</Label><Input value={defaultTest.message} onChange={(e) => setDefaultTest({ ...defaultTest, message: e.target.value })} /></Col></Row><Button outline color="warning" className="mt-3" disabled={!!busy || !schoolId || !defaultSystemAccountReady(defaultSettings) || defaultCredentialStatus === "requires_reentry"} onClick={sendDefaultTest}>ارسال تست</Button>{defaultTestResult && <Alert color="success" className="mt-3"><div>پیامک آزمایشی در صف ارسال قرار گرفت.</div><div>شناسه جاب: {defaultTestResult.job?.id || defaultTestResult.jobId || "—"}</div>{defaultTestResult.preview && <div>{defaultTestResult.preview.characterCount ?? "—"} کاراکتر، {defaultTestResult.preview.encoding || "—"}، {defaultTestResult.preview.segmentCount ?? "—"} بخش</div>}<div className="mt-2"><Button tag={Link} to={`/school-sms/jobs?schoolId=${schoolId}`} size="sm" color="link">مشاهده جاب‌ها و پیام‌ها</Button></div></Alert>}</div>
       </>}
     </CardBody></Card>}
     <Card><CardBody><Row><Col lg="5"><SchoolPicker value={schoolId} onChange={changeSchool} disabled={busy || loading} /></Col></Row></CardBody></Card>

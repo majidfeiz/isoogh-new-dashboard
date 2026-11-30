@@ -13,7 +13,6 @@ import withRouter from "../Common/withRouter";
 import { withTranslation } from "react-i18next";
 
 // access control
-import Can from "../Access/Can"; // مسیرت اگر فرق دارد تغییر بده
 import { useAuth } from "../../context/AuthContext.jsx"; // مسیرت اگر فرق دارد تغییر بده
 
 const SidebarContent = (props) => {
@@ -47,7 +46,7 @@ const SidebarContent = (props) => {
     }
 
     return Array.from(merged);
-  }, [auth]);
+  }, [auth?.permissions, auth?.user?.effectivePermissions, auth?.user?.permissions]);
 
   const hasPermission = useCallback(
     (perm) => permissionList.includes(perm),
@@ -714,6 +713,14 @@ const SidebarContent = (props) => {
       .filter(Boolean);
   }, [menuItems, permissionsReady, hasPermission, hasAnyPermission, hasAnyRole]);
 
+  // Re-initialize the imperative menu only when its actual DOM structure changes.
+  // AuthContext also changes for unrelated API loading states; using the array
+  // reference here used to detach MetisMenu while a page request was pending.
+  const menuStructureKey = useMemo(
+    () => filteredMenu.map((item) => `${item.type}:${item.to || item.label}:${(item.children || []).map((child) => child.to).join(",")}`).join("|"),
+    [filteredMenu]
+  );
+
   // نگه داشتن instance در ref تا dispose همیشه درست انجام بشه
   const menuInstanceRef = useRef(null);
 
@@ -739,8 +746,14 @@ const SidebarContent = (props) => {
       activeMenu();
     }, 0);
 
-    return () => clearTimeout(timer);
-  }, [filteredMenu]); // eslint-disable-line react-hooks/exhaustive-deps
+    return () => {
+      clearTimeout(timer);
+      if (menuInstanceRef.current?.dispose) {
+        try { menuInstanceRef.current.dispose(); } catch {}
+        menuInstanceRef.current = null;
+      }
+    };
+  }, [menuStructureKey]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // active item رو روی هر navigation آپدیت کن بدون re-init کردن MetisMenu
   useEffect(() => {
@@ -779,11 +792,9 @@ const SidebarContent = (props) => {
 
                   <ul className="sub-menu" aria-expanded="false">
                     {item.children?.map((ch, cIdx) => (
-                      <Can key={`m-child-${idx}-${cIdx}`} permission={ch.permission}>
-                        <li>
-                          <Link to={ch.to}>{props.t(ch.label)}</Link>
-                        </li>
-                      </Can>
+                      <li key={ch.to || `m-child-${idx}-${cIdx}`}>
+                        <Link to={ch.to}>{props.t(ch.label)}</Link>
+                      </li>
                     ))}
                   </ul>
                 </li>
