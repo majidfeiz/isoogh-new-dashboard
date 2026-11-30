@@ -8,7 +8,7 @@ export const getSchoolSmsSettings = async (schoolId, config = {}) => dataOf(awai
 export const saveSchoolSmsSettings = async (payload) => dataOf(await apiPut(getApiUrl(API_ROUTES.schoolSms.settings), payload));
 export const testSchoolSmsConnection = async (schoolId) => dataOf(await apiPost(getApiUrl(API_ROUTES.schoolSms.test), { schoolId }));
 export const testSendSchoolSms = async (schoolId, idempotencyKey) => dataOf(await apiPost(getApiUrl(API_ROUTES.schoolSms.testSend), { schoolId, idempotencyKey }));
-export const activateSchoolSms = async (payload) => dataOf(await apiPatch(getApiUrl(API_ROUTES.schoolSms.activation), payload));
+export const activateSchoolSms = async (payload) => dataOf(await apiPatch(getApiUrl(API_ROUTES.schoolSms.activation), { ...payload, schoolId: Number(payload.schoolId), isEnabled: payload.isEnabled === true }));
 export const getSchoolSmsTemplates = async (schoolId, config = {}) => {
   const payload = dataOf(await apiGet(getApiUrl(API_ROUTES.schoolSms.templates), { ...config, params: { schoolId } }));
   return payload?.items ?? payload?.data ?? (Array.isArray(payload) ? payload : []);
@@ -34,6 +34,7 @@ export const getSmsAutomationSettings = async (schoolId, config = {}) => dataOf(
 export const saveSmsAutomationSettings = async (payload) => dataOf(await apiPut(getApiUrl(API_ROUTES.schoolSms.adminAutomationSettings), payload));
 export const executeInvoiceSmsReminders = async (payload) => dataOf(await apiPost(getApiUrl(API_ROUTES.schoolSms.invoiceReminders), payload));
 export const getSchoolSmsJobs = async (params, config = {}) => { const data = dataOf(await apiGet(getApiUrl(API_ROUTES.schoolSms.jobs), { ...config, params: { schoolId: params.schoolId || undefined, supportFormId: params.supportFormId || undefined, event: params.event || undefined, status: params.status || undefined, page: params.page || 1, limit: params.limit || 20 } })); const items = data?.items ?? data?.data ?? []; const meta = data?.meta ?? data?.pagination ?? {}; return { items, pagination: { page: meta.page ?? params.page ?? 1, limit: meta.limit ?? params.limit ?? 20, total: meta.total ?? items.length, lastPage: meta.lastPage ?? 1 } }; };
+export const getSchoolSmsJob = async (id, config = {}) => dataOf(await apiGet(getApiUrl(API_ROUTES.schoolSms.job(id)), config));
 export const retrySchoolSmsJob = async (id, schoolId) => dataOf(await apiPost(getApiUrl(API_ROUTES.schoolSms.jobRetry(id)), { schoolId: Number(schoolId) }));
 export const getSchoolSmsAccounting = async (params, config = {}) => dataOf(await apiGet(getApiUrl(API_ROUTES.schoolSms.accounting), { ...config, params: { schoolId: params.schoolId || undefined, supportFormId: params.supportFormId || undefined, from: params.from || undefined, to: params.to || undefined } }));
 export const getGlobalSmsAutomationSettings = async (config = {}) => dataOf(await apiGet(getApiUrl(API_ROUTES.schoolSms.globalAutomationSettings), config));

@@ -6,7 +6,7 @@ import { toast } from "react-toastify";
 import { SchoolPicker } from "../IncomingCalls/IncomingCallsCommon.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { activateSchoolSms, createSchoolSmsTemplate, executeSchoolSmsTest, getDefaultSchoolSmsSettings, getSchoolSmsSettings, getSchoolSmsTemplates, saveDefaultSchoolSmsSettings, saveSchoolSmsSettings, testSchoolSmsConnection, testSendSchoolSms, updateSchoolSmsTemplate } from "../../services/schoolSmsService.jsx";
-import { apiErrorMessage, createIdempotencyKey, credentialStatusOf, defaultSettingsPayload, defaultSystemAccountReady, settingsPayload, SMS_VARIABLES, validateTemplate } from "./schoolSmsUtils.js";
+import { addServiceToken, apiErrorMessage, canonicalServiceTemplate, createIdempotencyKey, credentialStatusOf, defaultSettingsPayload, defaultSystemAccountReady, settingsPayload, SMS_VARIABLES, validateTemplate } from "./schoolSmsUtils.js";
 
 const emptyTemplate = { title: "", body: "", lineType: "promotional", providerTemplate: "", variableKeys: [] };
 const statusView = { connected: ["success", "متصل"], failed: ["danger", "ناموفق"], inactive: ["secondary", "غیرفعال"] };
@@ -59,7 +59,7 @@ export default function SchoolSmsSettings() {
         hasPermission("school-sms.templates.index") ? getSchoolSmsTemplates(id, { signal }) : [],
       ]);
       if (signal.aborted) return;
-      setSettings(nextSettings); setTemplates(nextTemplates);
+      setSettings(nextSettings ? { ...nextSettings, isEnabled: nextSettings.isEnabled === true } : null); setTemplates(nextTemplates);
       if (nextSettings) setForm({ lineType: nextSettings.lineType || "promotional", sender: nextSettings.sender || "", apiKey: "" });
     } catch (e) { if (e?.code !== "ERR_CANCELED") setError("دریافت اطلاعات پیامک ناموفق بود."); }
     finally { if (!signal.aborted) setLoading(false); }
@@ -69,8 +69,8 @@ export default function SchoolSmsSettings() {
   const run = async (name, task, definitive = true) => { setBusy(name); try { const result = await task(); if (definitive) testSendKey.current = null; await load(schoolId, new AbortController().signal); return result; } finally { setBusy(""); } };
   const saveSettings = () => run("save", () => saveSchoolSmsSettings(settingsPayload(schoolId, form)));
   const testSend = async () => { testSendKey.current ||= createIdempotencyKey(); try { await run("test-send", () => testSendSchoolSms(Number(schoolId), testSendKey.current), false); testSendKey.current = null; } catch (e) { if (e?.code !== "ECONNABORTED" && e?.code !== "ERR_NETWORK") testSendKey.current = null; } };
-  const insertVariable = (key) => { const el = bodyRef.current; const token = `{{${key}}}`; const start = el?.selectionStart ?? template.body.length; const end = el?.selectionEnd ?? start; setTemplate((old) => ({ ...old, body: old.body.slice(0, start) + token + old.body.slice(end), variableKeys: old.variableKeys.includes(key) ? old.variableKeys : [...old.variableKeys, key].slice(0, old.lineType === "service" ? 3 : undefined) })); requestAnimationFrame(() => el?.focus()); };
-  const saveTemplate = async () => { const message = validateTemplate(template); if (message) { setError(message); return; } const payload = { schoolId: Number(schoolId), title: template.title.trim(), body: template.body, lineType: template.lineType, providerTemplate: template.lineType === "service" ? template.providerTemplate.trim() : null, variableKeys: template.variableKeys }; await run("template", () => editingId ? updateSchoolSmsTemplate(editingId, payload) : createSchoolSmsTemplate(payload)); };
+  const insertVariable = (key) => { if (template.lineType === "service") { setTemplate((old) => addServiceToken(old, key)); return; } const el = bodyRef.current; const token = `{{${key}}}`; const start = el?.selectionStart ?? template.body.length; const end = el?.selectionEnd ?? start; setTemplate((old) => ({ ...old, body: old.body.slice(0, start) + token + old.body.slice(end), variableKeys: old.variableKeys.includes(key) ? old.variableKeys : [...old.variableKeys, key] })); requestAnimationFrame(() => el?.focus()); };
+  const saveTemplate = async () => { const canonical = template.lineType === "service" ? canonicalServiceTemplate(template) : template; const message = validateTemplate(canonical); if (message) { setError(message); return; } const payload = { schoolId: Number(schoolId), title: canonical.title.trim(), body: canonical.body, lineType: canonical.lineType, providerTemplate: canonical.lineType === "service" ? canonical.providerTemplate.trim() : null, variableKeys: canonical.variableKeys }; await run("template", () => editingId ? updateSchoolSmsTemplate(editingId, payload) : createSchoolSmsTemplate(payload)); };
   const saveDefaults = async () => {
     const unitPrice = Number(defaultForm.unitPrice);
     if (!Number.isInteger(unitPrice) || unitPrice <= 0) { setError("قیمت هر segment باید عدد صحیح مثبت باشد."); return; }

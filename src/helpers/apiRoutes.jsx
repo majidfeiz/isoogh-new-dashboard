@@ -111,6 +111,7 @@ export const API_ROUTES = {
     adminAutomationSettings: "/school-sms/admin/automation-settings",
     invoiceReminders: "/school-sms/admin/invoices/execute-reminders",
     jobs: "/school-sms/jobs",
+    job: (id) => `/school-sms/jobs/${id}`,
     jobRetry: (id) => `/school-sms/jobs/${id}/execute-retry`,
     accounting: "/school-sms/accounting",
     messages: "/school-sms/messages",
@@ -131,6 +132,7 @@ export const API_ROUTES = {
   callReminders: {
     settings: "/call-reminders/settings",
     jobs: "/call-reminders/jobs",
+    job: (id) => `/call-reminders/jobs/${id}`,
     retry: (id) => `/call-reminders/jobs/${id}/execute-retry`,
   },
   managers: {
