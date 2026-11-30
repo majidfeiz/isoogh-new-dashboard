@@ -956,4 +956,12 @@ aside.EmojiPickerReact.epr-main {
 .backup-date-picker-popup {
   z-index: 11000 !important;
 }
+
+// Type-4 support-form picker is portalled to body from inside a Bootstrap
+// modal. It must stay above both the modal (1055) and its backdrop (1050).
+.adviser-call-date-picker-popup,
+.rmdp-container.adviser-call-date-picker-popup,
+.rmdp-wrapper.adviser-call-date-picker-popup {
+  z-index: 11000 !important;
+}
 @import "../../pages/Tickets/tickets";
