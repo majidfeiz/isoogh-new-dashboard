@@ -335,8 +335,11 @@ export const AnswerDrawer = ({ open, onClose, student, form, callContext, onSubm
                     disabled={!canEdit}
                     placeholder="تاریخ و ساعت تماس بعدی"
                     calendarPosition="bottom-right"
+                    className="adviser-call-date-picker-popup"
+                    zIndex={11000}
                     portal
                     portalTarget={typeof document !== "undefined" ? document.body : undefined}
+                    fixRelativePosition
                   />
                   {canEdit && answers[q.id] && <div className="mt-2 d-flex gap-2 align-items-center"><Button type="button" size="sm" outline color="secondary" onClick={() => clearAnswer(q.id)}>پاک‌کردن</Button>{currentSession && <span className="text-warning small">یادآوری‌های قبلی لغو و دوباره زمان‌بندی می‌شوند</span>}</div>}
                 </div>
