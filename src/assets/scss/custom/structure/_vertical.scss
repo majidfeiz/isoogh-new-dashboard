@@ -63,6 +63,7 @@
 .main-content {
   margin-left: $sidebar-width;
   overflow: hidden;
+  min-height: calc(100vh - #{$footer-height});
 
   .content {
     padding: 0 15px 10px 15px;
@@ -552,10 +553,10 @@ body[data-sidebar-size="small"] {
   }
 
   .footer {
-    left: $sidebar-width-sm;
+    margin-left: $sidebar-width-sm;
 
     @media (max-width: 991.98px) {
-      left: 0;
+      margin-left: 0;
     }
   }
 
@@ -617,7 +618,7 @@ body[data-sidebar-size="small"] {
     }
 
     .footer {
-      left: $sidebar-collapsed-width;
+      margin-left: $sidebar-collapsed-width;
     }
   }
 }

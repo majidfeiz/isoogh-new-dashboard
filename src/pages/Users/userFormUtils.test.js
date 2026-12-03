@@ -49,7 +49,7 @@ test("omits accountType on edit and manager-controlled schoolIds", () => {
 test("validates the create-user contract", () => {
   const form = { name: "", username: "", password: "123", phone: "", ssn: "۱۲۳", email: "bad", accountType: "student", schoolIds: [] };
   expect(validateUserForm(form, { isAdmin: true })).toMatchObject({ name: expect.any(Array), username: expect.any(Array), password: expect.any(Array), phone: expect.any(Array), ssn: expect.any(Array), email: expect.any(Array), schoolIds: expect.any(Array) });
-  const valid = validateUserForm({ ...form, name: "علی", username: "ali_12", password: "123456", confirmPassword: "123456", phone: "+9821", ssn: "", email: "" }, { isAdmin: false });
+  const valid = validateUserForm({ ...form, name: "علی", username: "ali_12", password: "1234567890", confirmPassword: "1234567890", phone: "+9821", ssn: "", email: "" }, { isAdmin: false });
   expect(valid).not.toHaveProperty("username");
   expect(valid).not.toHaveProperty("phone");
   expect(valid).not.toHaveProperty("schoolIds");

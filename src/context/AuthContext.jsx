@@ -89,7 +89,7 @@ export const AuthProvider = ({ children }) => {
 
       return freshUser;
     } catch (e) {
-      console.error("[Auth] GET /auth/me failed:", e);
+      // پاسخ خام احراز هویت ممکن است حاوی داده حساس باشد؛ آن را در console ثبت نکنید.
 
       const status = e?.response?.status;
       if (status === 401 || status === 403) {

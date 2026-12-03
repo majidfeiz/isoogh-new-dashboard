@@ -197,6 +197,10 @@ import UserPermissions from "../pages/Users/UserPermissions";
 // students
 import StudentList from "../pages/Students/StudentList.jsx";
 import StudentForm from "../pages/Students/StudentForm.jsx";
+import SchoolSmsSettings from "../pages/SchoolSms/SchoolSmsSettings.jsx";
+import SystemSmsTemplates from "../pages/SchoolSms/SystemSmsTemplates.jsx";
+import SchoolSmsOperations from "../pages/SchoolSms/SchoolSmsOperations.jsx";
+import CallReminderJobs from "../pages/CallReminders/CallReminderJobs.jsx";
 
 // schools
 import SchoolList from "../pages/Schools/SchoolList.jsx";
@@ -296,6 +300,7 @@ import BaleConfigurationPage from "../pages/BaleAdmin/BaleConfigurationPage.jsx"
 
 // admin - sessions
 import AdminUserSessions from "../pages/Sessions/AdminUserSessions.jsx";
+import AdminSessions from "../pages/Sessions/AdminSessions.jsx";
 
 // super adviser portal
 import SuperAdviserSchools from "../pages/SuperAdviserPortal/Schools.jsx";
@@ -413,6 +418,10 @@ const authProtectedRoutes = [
   { path: "/students", component: <StudentList /> },
   { path: "/students/create", component: <StudentForm /> },
   { path: "/students/:id/edit", component: <StudentForm /> },
+  { path: "/settings/integrations/school-sms", component: <ProtectedRoute permissionAny={["school-sms.settings.show", "school-sms.templates.index"]}><SchoolSmsSettings /></ProtectedRoute> },
+  { path: "/settings/integrations/school-sms/system-templates", component: <ProtectedRoute permission="school-sms.settings.activate"><SystemSmsTemplates /></ProtectedRoute> },
+  { path: "/school-sms/jobs", component: <ProtectedRoute permission="school-sms.settings.activate"><SchoolSmsOperations /></ProtectedRoute> },
+  { path: "/call-reminders/jobs", component: <ProtectedRoute permission="support-forms.show"><CallReminderJobs /></ProtectedRoute> },
 
   // Managers
   { path: "/managers", component: <ManagerList /> },
@@ -535,6 +544,7 @@ const authProtectedRoutes = [
 
   // admin - user sessions
   { path: "/admin/users/:userId/sessions", component: <AdminUserSessions /> },
+  { path: "/admin/sessions", component: <ProtectedRoute permission="auth.sessions.index"><AdminSessions /></ProtectedRoute> },
 
   // super adviser portal
   { path: "/super-adviser-portal/schools", component: <SuperAdviserSchools /> },

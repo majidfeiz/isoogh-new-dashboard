@@ -34,6 +34,8 @@ Compact locator for active product features. Routes not listed here are mostly i
 | Adviser portal | `pages/AdviserPortal` | `adviserPortalService` | `adviserPortal` | `/adviser-calls*` |
 | Super-adviser portal | `pages/SuperAdviserPortal` | `superAdviserPortalService` | `superAdviserPortal` | `/super-adviser-portal*` |
 | Bale integration | `pages/BaleMiniApp`, `pages/BaleAdmin` | `baleService` | `bale` | `/bale-mini-app`, `/settings/integrations/bale/*` (schools, connections, health, outbox), `/logs/bale`, `/profile/bale` |
+| School SMS | `pages/SchoolSms`, student edit profile, billing invoice bulk action | `schoolSmsService` | `schoolSms` | `/settings/integrations/school-sms`, `/settings/integrations/school-sms/system-templates`, `/school-sms/jobs`, `/students/:id/edit` |
+| Next-call reminders | `pages/CallReminders`, `pages/SupportForms`, `pages/AdviserPortal` | `callReminderService` | `callReminders` | `/call-reminders/jobs`, `/support-forms/:id`, adviser answer drawer |
 
 ## Cross-cutting ownership
 

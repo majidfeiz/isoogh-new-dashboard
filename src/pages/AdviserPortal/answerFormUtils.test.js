@@ -6,6 +6,13 @@ const questions = [
   { id: 12, type: 2, multiChoice: true, options: [{ id: 61 }, { id: 62 }] },
 ];
 
+test("type 4 requires an ISO value with timezone and submits it as text", () => {
+  const question = { id: 44, type: 4, required: true, options: [] };
+  expect(hasQuestionAnswer(question, "2026-12-01T14:30:00")).toBe(false);
+  expect(hasQuestionAnswer(question, "2026-12-01T14:30:00+03:30")).toBe(true);
+  expect(buildAnswerPayload([question], { 44: "2026-12-01T14:30:00+03:30" })).toEqual([{ questionId: 44, answer: "2026-12-01T14:30:00+03:30" }]);
+});
+
 test("validates text, single choice and multi choice answers", () => {
   expect(hasQuestionAnswer(questions[0], "   ")).toBe(false);
   expect(hasQuestionAnswer(questions[1], 0)).toBe(false);

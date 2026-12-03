@@ -12,7 +12,7 @@ const values = {
   phone: " 09121234567 ",
   ssn: "۰۰۱۲۳۴۵۶۷۸",
   email: " ali@example.com ",
-  password: "secret123",
+  password: "secret1234",
   schoolIds: ["12"],
   isSuperAdviser: true,
 };
@@ -25,7 +25,7 @@ test("student mapper always sends the student account type without adviser field
     phone: "09121234567",
     ssn: "0012345678",
     email: "ali@example.com",
-    password: "secret123",
+    password: "secret1234",
     accountType: ACCOUNT_TYPES.STUDENT,
     schoolIds: [12],
   });

@@ -358,7 +358,9 @@ const SupportFormForm = () => {
   const handleQuestionChange = (index, field, value) => {
     if (questionsLocked || formLoading) return;
     setQuestions((prev) =>
-      prev.map((q, idx) => (idx === index ? { ...q, [field]: value } : q))
+      prev.map((q, idx) => idx === index
+        ? (field === "type" && Number(value) === 4 ? { ...q, type: 4, multi_choice: false, options: [] } : { ...q, [field]: value })
+        : q)
     );
   };
 
@@ -1586,6 +1588,7 @@ const SupportFormForm = () => {
                                         <option value={0}>تشریحی</option>
                                         <option value={1}>چند گزینه ای</option>
                                         <option value={2}>لیست کشویی</option>
+                                        <option value={4}>تاریخ و ساعت تماس بعدی</option>
                                       </Input>
                                     </FormGroup>
                                   </Col>
@@ -1594,7 +1597,7 @@ const SupportFormForm = () => {
                                       className="form-check mt-4 support-form-question-check"
                                       role="button"
                                       tabIndex={0}
-                                      onClick={() =>
+                                      onClick={() => q.type !== 4 &&
                                         handleQuestionChange(index, "required", !q.required)
                                       }
                                       onKeyDown={(e) => {
@@ -1646,7 +1649,8 @@ const SupportFormForm = () => {
                                         id={`question-multi-${index}`}
                                         className="form-check-input"
                                         type="checkbox"
-                                        checked={!!q.multi_choice}
+                                        checked={q.type !== 4 && !!q.multi_choice}
+                                        disabled={q.type === 4}
                                         readOnly
                                       />
                                       <label
@@ -1687,7 +1691,7 @@ const SupportFormForm = () => {
                                   </Col>
                                 </Row>
 
-                                <div className="mt-4">
+                                {q.type !== 4 && <div className="mt-4">
                                   <div className="d-flex align-items-center justify-content-between mb-2">
                                     <h6 className="mb-0">گزینه‌ها</h6>
                                     <Button
@@ -1751,7 +1755,7 @@ const SupportFormForm = () => {
                                       </Col>
                                     </Row>
                                   ))}
-                                </div>
+                                </div>}
                               </CardBody>
                             </Card>
                           ))}

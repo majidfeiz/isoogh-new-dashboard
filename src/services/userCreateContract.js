@@ -59,7 +59,7 @@ export function validateCreateUserPayload(payload = {}, { requireSchoolIds = fal
   if (name.length < 2 || name.length > 255) errors.name = ["نام باید بین ۲ تا ۲۵۵ کاراکتر باشد"];
   if (!/^[A-Za-z][A-Za-z0-9._]{2,}$/.test(username)) errors.username = ["نام کاربری باید با حرف انگلیسی شروع شود، حداقل ۳ کاراکتر باشد و فقط حروف انگلیسی، عدد، نقطه و زیرخط داشته باشد"];
   if (!phone || phone.length > 20) errors.phone = ["شماره تماس الزامی است و حداکثر می‌تواند ۲۰ کاراکتر باشد"];
-  if (password.length < 6) errors.password = ["رمز عبور باید حداقل ۶ کاراکتر باشد"];
+  if (password.length < 10) errors.password = ["رمز عبور باید حداقل ۱۰ کاراکتر باشد"];
   if (ssn && !/^\d{10}$/.test(ssn)) errors.ssn = ["کد ملی باید دقیقاً ۱۰ رقم باشد"];
   if (![ACCOUNT_TYPES.STUDENT, ACCOUNT_TYPES.ADVISER].includes(payload.accountType)) errors.accountType = ["نوع حساب ارسالی نامعتبر است؛ صفحه را تازه‌سازی کنید"];
   if (requireSchoolIds && (!Array.isArray(payload.schoolIds) || payload.schoolIds.length === 0 || payload.schoolIds.some((id) => !Number.isInteger(id) || id < 1))) {

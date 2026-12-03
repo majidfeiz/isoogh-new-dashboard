@@ -7,15 +7,11 @@ import { setAuthData, clearAuthData } from "../helpers/authStorage.jsx";
 export async function getLoginCaptcha() {
   const url = getApiUrl(API_ROUTES.auth.captcha);
   const response = await apiGet(url, { silent: true });
-  return response?.data?.data ?? response?.data ?? { enabled: false };
+  return response?.data?.data ?? response?.data ?? { enabled: true };
 }
 
-export async function requestPasswordReset(identifier, captcha = null) {
-  const payload = { identifier };
-  if (captcha?.captchaToken && captcha?.captchaAnswer) {
-    payload.captchaToken = captcha.captchaToken;
-    payload.captchaAnswer = captcha.captchaAnswer;
-  }
+export async function requestPasswordReset(identifier, captcha) {
+  const payload = { identifier, captchaToken: captcha?.captchaToken, captchaAnswer: captcha?.captchaAnswer };
   const response = await apiPost(
     getApiUrl(API_ROUTES.auth.forgotPassword),
     payload,
@@ -24,23 +20,21 @@ export async function requestPasswordReset(identifier, captcha = null) {
   return response?.data?.data;
 }
 
-export async function resetPassword({ resetToken, code, newPassword }) {
+export async function resetPassword({ resetToken, code, newPassword, captchaToken, captchaAnswer }) {
   await apiPost(
     getApiUrl(API_ROUTES.auth.resetPassword),
-    { resetToken, code, newPassword },
+    { resetToken, code, newPassword, captchaToken, captchaAnswer },
     { silent: true, preserveAuthOn401: true }
   );
 }
 
 // مرحله اول ورود: ارسال identifier + password، دریافت otpToken
-export async function login(identifier, password, rememberMe = false, captcha = null) {
+export async function login(identifier, password, rememberMe = false, captcha) {
   const url = getApiUrl(API_ROUTES.auth.login);
-  const payload = { identifier, password, rememberMe };
+  const payload = { identifier: String(identifier ?? "").trim(), password, rememberMe };
 
-  if (captcha?.captchaToken && captcha?.captchaAnswer) {
-    payload.captchaToken = captcha.captchaToken;
-    payload.captchaAnswer = captcha.captchaAnswer;
-  }
+  payload.captchaToken = captcha?.captchaToken;
+  payload.captchaAnswer = captcha?.captchaAnswer;
 
   const response = await apiPost(url, payload, { silent: true });
   // response: { data: { otpToken, maskedPhone, expiresIn, resendAfter } }
@@ -48,9 +42,9 @@ export async function login(identifier, password, rememberMe = false, captcha = 
 }
 
 // مرحله دوم ورود: ارسال otpToken + کد OTP، دریافت JWT
-export async function verifyOtp(otpToken, code, rememberMe = false) {
+export async function verifyOtp(otpToken, code, rememberMe = false, captcha) {
   const url = getApiUrl(API_ROUTES.auth.verifyOtp);
-  const response = await apiPost(url, { otpToken, code, rememberMe }, { silent: true });
+  const response = await apiPost(url, { otpToken, code, rememberMe, captchaToken: captcha?.captchaToken, captchaAnswer: captcha?.captchaAnswer }, { silent: true });
   const { accessToken, user } = response?.data?.data;
   setAuthData({ accessToken, user, rememberMe });
   return { accessToken, user };

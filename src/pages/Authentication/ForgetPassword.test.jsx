@@ -14,57 +14,99 @@ const LoginResult = () => {
   const location = useLocation()
   return <div>{location.state?.message || "login"}</div>
 }
-const renderPage = () => render(<MemoryRouter initialEntries={["/forgot-password"]}><Routes>
+const renderPage = (initialEntry = "/forgot-password") => render(<MemoryRouter initialEntries={[initialEntry]}><Routes>
   <Route path="/forgot-password" element={<ForgetPassword />} />
   <Route path="/login" element={<LoginResult />} />
 </Routes></MemoryRouter>)
 
 beforeEach(() => {
   jest.clearAllMocks()
-  getLoginCaptcha.mockResolvedValue({ enabled: false })
+  getLoginCaptcha.mockResolvedValue({ enabled: true, captchaToken: "captcha-token", imageDataUrl: "data:image/svg+xml;base64,PHN2Zy8+", expiresIn: 120 })
   requestPasswordReset.mockResolvedValue({ resetToken: "memory-only", expiresIn: 120, resendAfter: 60, message: "پیام عمومی" })
 })
 
 async function reachResetStep() {
   renderPage()
   fireEvent.change(await screen.findByLabelText("نام کاربری یا شماره موبایل"), { target: { value: "09123456789" } })
+  fireEvent.change(screen.getByLabelText("پاسخ کپچا"), { target: { value: "۲۲۲۲۲۲" } })
   fireEvent.click(screen.getByRole("button", { name: "ارسال کد بازیابی" }))
   await screen.findByText("پیام عمومی")
 }
 
 test("requests code, displays server countdowns and disables early resend", async () => {
   await reachResetStep()
-  expect(requestPasswordReset).toHaveBeenCalledWith("09123456789", null)
+  expect(requestPasswordReset).toHaveBeenCalledWith("09123456789", { captchaToken: "captcha-token", captchaAnswer: "222222" })
   expect(screen.getByText("اعتبار کد: 2:00")).toBeInTheDocument()
   expect(screen.getByRole("button", { name: "ارسال مجدد (1:00)" })).toBeDisabled()
 })
 
-test("keeps reset submit disabled while passwords mismatch", async () => {
+test("prefills only the identifier for a forced reset and receives a fresh captcha", async () => {
+  renderPage({ pathname: "/forgot-password", state: { reason: "PASSWORD_RESET_REQUIRED", identifier: "forced-user", password: "must-not-be-used" } })
+  expect(await screen.findByDisplayValue("forced-user")).toBeInTheDocument()
+  expect(screen.getByText(/بروزرسانی امنیتی/)).toBeInTheDocument()
+  expect(getLoginCaptcha).toHaveBeenCalledTimes(1)
+  expect(screen.getByLabelText("پاسخ کپچا")).toHaveValue("")
+})
+
+test("enables submit after fields are complete and shows password mismatch on validation", async () => {
   await reachResetStep()
-  fireEvent.change(screen.getByLabelText("کد بازیابی پنج‌رقمی"), { target: { value: "76290" } })
+  fireEvent.change(screen.getByLabelText("کد بازیابی شش‌رقمی"), { target: { value: "762900" } })
   fireEvent.change(screen.getByLabelText("رمز عبور جدید"), { target: { value: "NewPassword123" } })
   fireEvent.change(screen.getByLabelText("تکرار رمز عبور جدید"), { target: { value: "different" } })
-  expect(screen.getByRole("button", { name: "ثبت رمز جدید" })).toBeDisabled()
+  fireEvent.change(screen.getByLabelText("پاسخ کپچای بازیابی"), { target: { value: "222222" } })
+  expect(screen.getByRole("button", { name: "ثبت رمز جدید" })).toBeEnabled()
+  fireEvent.click(screen.getByRole("button", { name: "ثبت رمز جدید" }))
   expect(screen.getByText("تکرار رمز عبور مطابقت ندارد")).toBeInTheDocument()
+})
+
+test("explains the ten-character password requirement instead of silently disabling submit", async () => {
+  await reachResetStep()
+  fireEvent.change(screen.getByLabelText("کد بازیابی شش‌رقمی"), { target: { value: "762900" } })
+  fireEvent.change(screen.getByLabelText("رمز عبور جدید"), { target: { value: "12345678" } })
+  fireEvent.change(screen.getByLabelText("تکرار رمز عبور جدید"), { target: { value: "12345678" } })
+  fireEvent.change(screen.getByLabelText("پاسخ کپچای بازیابی"), { target: { value: "222222" } })
+  expect(screen.getByRole("button", { name: "ثبت رمز جدید" })).toBeEnabled()
+  expect(screen.getByText("رمز جدید باید حداقل ۱۰ کاراکتر باشد")).toBeInTheDocument()
 })
 
 test("offers a new code after a 401 reset failure", async () => {
   resetPassword.mockRejectedValue({ response: { status: 401 } })
   await reachResetStep()
-  fireEvent.change(screen.getByLabelText("کد بازیابی پنج‌رقمی"), { target: { value: "76290" } })
+  fireEvent.change(screen.getByLabelText("کد بازیابی شش‌رقمی"), { target: { value: "762900" } })
   fireEvent.change(screen.getByLabelText("رمز عبور جدید"), { target: { value: "NewPassword123" } })
   fireEvent.change(screen.getByLabelText("تکرار رمز عبور جدید"), { target: { value: "NewPassword123" } })
+  fireEvent.change(screen.getByLabelText("پاسخ کپچای بازیابی"), { target: { value: "222222" } })
   fireEvent.click(screen.getByRole("button", { name: "ثبت رمز جدید" }))
   expect(await screen.findByText(/کد بازیابی اشتباه/)).toBeInTheDocument()
+  await waitFor(() => expect(getLoginCaptcha).toHaveBeenCalledTimes(3))
+})
+
+test("prevents parallel reset requests while the first request is pending", async () => {
+  let resolveReset
+  resetPassword.mockImplementation(() => new Promise((resolve) => { resolveReset = resolve }))
+  await reachResetStep()
+  fireEvent.change(screen.getByLabelText("کد بازیابی شش‌رقمی"), { target: { value: "762900" } })
+  fireEvent.change(screen.getByLabelText("رمز عبور جدید"), { target: { value: "  NewPassword123  " } })
+  fireEvent.change(screen.getByLabelText("تکرار رمز عبور جدید"), { target: { value: "  NewPassword123  " } })
+  fireEvent.change(screen.getByLabelText("پاسخ کپچای بازیابی"), { target: { value: "222222" } })
+  const submit = screen.getByRole("button", { name: "ثبت رمز جدید" })
+  fireEvent.click(submit)
+  fireEvent.click(submit)
+  expect(resetPassword).toHaveBeenCalledTimes(1)
+  expect(resetPassword.mock.calls[0][0].newPassword).toBe("  NewPassword123  ")
+  expect(submit).toBeDisabled()
+  resolveReset()
+  await waitFor(() => expect(clearAuthData).toHaveBeenCalled())
 })
 
 test("clears prior auth and redirects after a successful reset", async () => {
   resetPassword.mockResolvedValue(undefined)
   await reachResetStep()
-  fireEvent.change(screen.getByLabelText("کد بازیابی پنج‌رقمی"), { target: { value: "76290" } })
+  fireEvent.change(screen.getByLabelText("کد بازیابی شش‌رقمی"), { target: { value: "762900" } })
   fireEvent.change(screen.getByLabelText("رمز عبور جدید"), { target: { value: "NewPassword123" } })
   fireEvent.change(screen.getByLabelText("تکرار رمز عبور جدید"), { target: { value: "NewPassword123" } })
+  fireEvent.change(screen.getByLabelText("پاسخ کپچای بازیابی"), { target: { value: "222222" } })
   fireEvent.click(screen.getByRole("button", { name: "ثبت رمز جدید" }))
   await waitFor(() => expect(clearAuthData).toHaveBeenCalled())
-  expect(await screen.findByText("رمز عبور با موفقیت تغییر کرد؛ وارد شوید")).toBeInTheDocument()
+  expect(await screen.findByText("رمز عبور با موفقیت تغییر کرد؛ با رمز جدید وارد شوید")).toBeInTheDocument()
 })

@@ -37,6 +37,7 @@ import { useAuth } from "../../context/AuthContext.jsx"
 import { createdStudentId as getCreatedStudentId, createdUserId as getCreatedUserId, dispatchUserListInvalidation, findStudentId, isRegistrationPhoneLookupEligible, REGISTRATION_PHONE_DEBOUNCE_MS, REGISTRATION_USERNAME_DEBOUNCE_MS } from "./studentCreateUtils.js"
 import { createdUserMatchesStudentContract, toStudentCreatePayload, validateCreateUserPayload } from "../../services/userCreateContract.js"
 import { getUserApiErrors } from "../Users/userFormUtils.js"
+import StudentSmsPanel from "../SchoolSms/StudentSmsPanel.jsx"
 
 const toNum = (v) => {
   if (v === "" || v == null) return undefined
@@ -390,7 +391,7 @@ const StudentForm = () => {
     if (!isEdit) {
       if (cleanedName.length < 2 || cleanedName.length > 255) newErrors.name = ["نام باید بین ۲ تا ۲۵۵ کاراکتر باشد"]
       if (!/^[A-Za-z][A-Za-z0-9._]{2,}$/.test(cleanedUsername)) newErrors.username = ["نام کاربری باید با حرف انگلیسی شروع شود و حداقل ۳ کاراکتر باشد"]
-      if (form.password.trim().length < 6) newErrors.password = ["رمز عبور باید حداقل ۶ کاراکتر باشد"]
+      if (form.password.length < 10) newErrors.password = ["رمز عبور باید حداقل ۱۰ کاراکتر باشد"]
       if (!phone || phone.length > 20) newErrors.phone = ["شماره تماس الزامی است و حداکثر می‌تواند ۲۰ کاراکتر باشد"]
       if (ssn && !/^\d{10}$/.test(ssn)) newErrors.ssn = ["کد ملی باید دقیقاً ۱۰ رقم باشد"]
       if (form.email.trim() && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()) || form.email.trim().length > 255)) newErrors.email = ["ایمیل معتبر وارد کنید"]
@@ -1107,6 +1108,8 @@ const StudentForm = () => {
                   )}
                 </CardBody>
               </Card>
+
+              {isEdit && selectedSchoolIds.length > 0 && <StudentSmsPanel studentId={id} schoolId={selectedSchoolIds.includes(String(auth?.selectedSchoolId)) ? String(auth.selectedSchoolId) : selectedSchoolIds[0]} />}
 
               {/* ── دکمه‌های عملیات ── */}
               <div className="d-flex justify-content-end gap-2 mb-4">

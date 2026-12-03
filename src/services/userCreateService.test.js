@@ -7,7 +7,7 @@ const payload = {
   name: "علی محمدی",
   username: "ali.mohammadi",
   phone: "02112345678",
-  password: "secret123",
+  password: "secret1234",
   accountType: "student",
   schoolIds: [12],
 };

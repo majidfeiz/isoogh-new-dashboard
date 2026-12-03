@@ -30,8 +30,8 @@
 }
 
 .footer {
-  left: 0px;
-  right: $sidebar-width;
+  margin-left: 0;
+  margin-right: $sidebar-width;
 }
 
 // Sidebar
@@ -78,8 +78,8 @@
   }
 
   .footer {
-    left: 0px;
-    right: $sidebar-collapsed-width;
+    margin-left: 0;
+    margin-right: $sidebar-collapsed-width;
   }
 
   .vertical-menu {
@@ -120,7 +120,7 @@
     margin-right: 0 !important;
   }
   .footer {
-    right: 0;
+    margin-right: 0;
   }
 }
 
@@ -202,7 +202,8 @@ body[data-sidebar-size="small"] {
     }
 
     body[data-sidebar-size="small"].vertical-collpsed .footer {
-      left: 70px;
+      margin-left: 0;
+      margin-right: $sidebar-collapsed-width;
     }
   }
 
@@ -223,7 +224,8 @@ body[data-layout="horizontal"] {
   }
 
   .footer {
-    right: 0 !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
   }
 }
 

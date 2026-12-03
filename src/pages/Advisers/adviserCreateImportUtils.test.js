@@ -11,10 +11,15 @@ test("creates the exact adviser template contract without forbidden columns", ()
 
 test("builds multipart fields with selected school and optional default password", () => {
   const file = new File(["xlsx"], "advisers.xlsx", { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
-  const formData = buildAdviserImportFormData({ file, schoolId: "94", defaultPassword: "secret12" });
+  const formData = buildAdviserImportFormData({ file, schoolId: "94", defaultPassword: "secret1234" });
   expect(formData.get("file").name).toBe("advisers.xlsx");
   expect(formData.get("schoolId")).toBe("94");
-  expect(formData.get("defaultPassword")).toBe("secret12");
+  expect(formData.get("defaultPassword")).toBe("secret1234");
+});
+
+test("keeps leading and trailing spaces in the default password", () => {
+  const formData = buildAdviserImportFormData({ schoolId: "94", defaultPassword: "  secret 123  " });
+  expect(formData.get("defaultPassword")).toBe("  secret 123  ");
 });
 
 test("maps backend field prefixes without exposing unrelated fields", () => {

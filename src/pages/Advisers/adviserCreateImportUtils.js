@@ -5,7 +5,7 @@ export const ADVISER_IMPORT_SAMPLE_ROW = Object.freeze({
   phone: "09121234567",
   username: "ali.ahmadi",
   email: "ali@example.com",
-  password: "secret123",
+  password: "secret1234",
   grades: "دهم|یازدهم",
 });
 
@@ -18,7 +18,7 @@ export const buildAdviserImportFormData = ({ file, schoolId, defaultPassword } =
   const formData = new FormData();
   if (file) formData.append("file", file, file.name || "advisers.xlsx");
   if (schoolId) formData.append("schoolId", String(schoolId));
-  if (defaultPassword?.trim()) formData.append("defaultPassword", defaultPassword.trim());
+  if (defaultPassword) formData.append("defaultPassword", defaultPassword);
   return formData;
 };
 
