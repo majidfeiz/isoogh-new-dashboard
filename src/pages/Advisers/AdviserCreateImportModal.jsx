@@ -39,7 +39,7 @@ const AdviserCreateImportModal = ({ isOpen, toggle, mode = "register", schoolId,
     if (!schoolId) nextErrors.general = "ابتدا یک مجموعه مشخص انتخاب کنید.";
     if (!form.name.trim()) nextErrors.name = "نام و نام خانوادگی الزامی است.";
     if (!form.phone.trim()) nextErrors.phone = "شماره موبایل الزامی است.";
-    if (form.password && form.password.length < 6) nextErrors.password = "رمز عبور باید حداقل ۶ کاراکتر باشد.";
+    if (form.password && form.password.length < 10) nextErrors.password = "رمز عبور باید حداقل ۱۰ کاراکتر باشد.";
     if (Object.keys(nextErrors).length) return setErrors(nextErrors);
     setSubmitting(true); setErrors({});
     try {
@@ -78,7 +78,7 @@ const AdviserCreateImportModal = ({ isOpen, toggle, mode = "register", schoolId,
   const upload = async () => {
     if (!schoolId) return setImportError("ابتدا یک مجموعه مشخص انتخاب کنید.");
     if (!file) return setImportError("فایل Excel را انتخاب کنید.");
-    if (defaultPassword && defaultPassword.length < 6) return setImportError("رمز عبور پیش‌فرض باید حداقل ۶ کاراکتر باشد.");
+    if (defaultPassword && defaultPassword.length < 10) return setImportError("رمز عبور پیش‌فرض باید حداقل ۱۰ کاراکتر باشد.");
     setSubmitting(true); setImportError(""); setImportResult(null); setUploadProgress(0);
     try {
       const result = await importAdvisers(buildAdviserImportFormData({ file, schoolId, defaultPassword }), {
@@ -112,7 +112,7 @@ const AdviserCreateImportModal = ({ isOpen, toggle, mode = "register", schoolId,
               <Col md="6"><FormGroup><Label for="adviser-phone">شماره موبایل *</Label><Input id="adviser-phone" type="text" inputMode="tel" dir="ltr" value={form.phone} onChange={(e) => setValue("phone", e.target.value)} invalid={Boolean(errors.phone)} /><div className="invalid-feedback">{errors.phone}</div></FormGroup></Col>
               <Col md="6"><FormGroup><Label for="adviser-username">نام کاربری</Label><Input id="adviser-username" value={form.username} onChange={(e) => setValue("username", e.target.value)} invalid={Boolean(errors.username)} /><div className="invalid-feedback">{errors.username}</div></FormGroup></Col>
               <Col md="6"><FormGroup><Label for="adviser-email">ایمیل</Label><Input id="adviser-email" type="email" value={form.email} onChange={(e) => setValue("email", e.target.value)} invalid={Boolean(errors.email)} /><div className="invalid-feedback">{errors.email}</div></FormGroup></Col>
-              <Col md="6"><FormGroup><Label for="adviser-password">رمز عبور</Label><Input id="adviser-password" type="password" value={form.password} onChange={(e) => setValue("password", e.target.value)} invalid={Boolean(errors.password)} autoComplete="new-password" /><div className="invalid-feedback">{errors.password}</div><small className="text-muted">برای شماره‌ای که هنوز حساب کاربری ندارد، رمز عبور لازم است.</small></FormGroup></Col>
+              <Col md="6"><FormGroup><Label for="adviser-password">رمز عبور</Label><Input id="adviser-password" type="password" minLength={10} value={form.password} onChange={(e) => setValue("password", e.target.value)} invalid={Boolean(errors.password)} autoComplete="new-password" /><div className="invalid-feedback">{errors.password}</div><small className="text-muted">برای شماره‌ای که هنوز حساب کاربری ندارد، رمز عبور حداقل ۱۰ کاراکتری لازم است.</small></FormGroup></Col>
               <Col md="6"><FormGroup><Label for="adviser-grades">پایه‌ها (اختیاری)</Label><Input id="adviser-grades" type="select" multiple value={form.grades} onChange={(e) => setValue("grades", Array.from(e.target.selectedOptions, (option) => option.value))}>{grades.map((grade) => <option key={grade.id} value={grade.id}>{grade.name}</option>)}</Input><div className="invalid-feedback d-block">{errors.grades}</div></FormGroup></Col>
             </Row>
           </Form>
@@ -125,7 +125,7 @@ const AdviserCreateImportModal = ({ isOpen, toggle, mode = "register", schoolId,
             <div className="small text-muted mt-2">فایل را انتخاب کنید یا داخل این بخش رها کنید. حداکثر ۱۵ مگابایت.</div>
             {file && <div className="mt-2 fw-semibold">{file.name}</div>}
           </div>
-          <FormGroup><Label for="adviser-default-password">رمز عبور پیش‌فرض</Label><Input id="adviser-default-password" type="password" autoComplete="new-password" value={defaultPassword} onChange={(e) => setDefaultPassword(e.target.value)} placeholder="اختیاری، حداقل ۶ کاراکتر" /></FormGroup>
+          <FormGroup><Label for="adviser-default-password">رمز عبور پیش‌فرض</Label><Input id="adviser-default-password" type="password" minLength={10} autoComplete="new-password" value={defaultPassword} onChange={(e) => setDefaultPassword(e.target.value)} placeholder="اختیاری، حداقل ۱۰ کاراکتر" /></FormGroup>
           {uploadProgress !== null && <Progress animated={uploadProgress < 100} value={uploadProgress} className="mb-3">{uploadProgress}%</Progress>}
           {importResult && <Alert color={Number(importResult.failedRows) > 0 ? "warning" : "success"}><div className="d-flex flex-wrap gap-4">{counts.map(([label, key]) => <div key={key}><small className="d-block text-muted">{label}</small><strong>{Number(importResult[key] ?? 0).toLocaleString("fa-IR")}</strong></div>)}</div>{importResult.errorMessage && <div className="mt-3">{importResult.errorMessage}</div>}{importResult.logId != null && <div className="mt-3"><Link to={`/import-logs/${importResult.logId}`}>مشاهده جزئیات خطاها (لاگ {importResult.logId})</Link></div>}</Alert>}
         </TabPane>
