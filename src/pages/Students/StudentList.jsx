@@ -603,7 +603,7 @@ const StudentList = () => {
       return;
     }
 
-    if (importMode === "create" && importDefaultPassword && importDefaultPassword.trim().length < 10) {
+    if (importMode === "create" && importDefaultPassword && importDefaultPassword.length < 10) {
       setImportError("رمز عبور پیش‌فرض باید حداقل ۱۰ کاراکتر باشد.");
       return;
     }

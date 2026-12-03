@@ -78,6 +78,25 @@ test("offers a new code after a 401 reset failure", async () => {
   fireEvent.change(screen.getByLabelText("پاسخ کپچای بازیابی"), { target: { value: "222222" } })
   fireEvent.click(screen.getByRole("button", { name: "ثبت رمز جدید" }))
   expect(await screen.findByText(/کد بازیابی اشتباه/)).toBeInTheDocument()
+  await waitFor(() => expect(getLoginCaptcha).toHaveBeenCalledTimes(3))
+})
+
+test("prevents parallel reset requests while the first request is pending", async () => {
+  let resolveReset
+  resetPassword.mockImplementation(() => new Promise((resolve) => { resolveReset = resolve }))
+  await reachResetStep()
+  fireEvent.change(screen.getByLabelText("کد بازیابی شش‌رقمی"), { target: { value: "762900" } })
+  fireEvent.change(screen.getByLabelText("رمز عبور جدید"), { target: { value: "  NewPassword123  " } })
+  fireEvent.change(screen.getByLabelText("تکرار رمز عبور جدید"), { target: { value: "  NewPassword123  " } })
+  fireEvent.change(screen.getByLabelText("پاسخ کپچای بازیابی"), { target: { value: "222222" } })
+  const submit = screen.getByRole("button", { name: "ثبت رمز جدید" })
+  fireEvent.click(submit)
+  fireEvent.click(submit)
+  expect(resetPassword).toHaveBeenCalledTimes(1)
+  expect(resetPassword.mock.calls[0][0].newPassword).toBe("  NewPassword123  ")
+  expect(submit).toBeDisabled()
+  resolveReset()
+  await waitFor(() => expect(clearAuthData).toHaveBeenCalled())
 })
 
 test("clears prior auth and redirects after a successful reset", async () => {
@@ -89,5 +108,5 @@ test("clears prior auth and redirects after a successful reset", async () => {
   fireEvent.change(screen.getByLabelText("پاسخ کپچای بازیابی"), { target: { value: "222222" } })
   fireEvent.click(screen.getByRole("button", { name: "ثبت رمز جدید" }))
   await waitFor(() => expect(clearAuthData).toHaveBeenCalled())
-  expect(await screen.findByText("رمز عبور با موفقیت تغییر کرد؛ وارد شوید")).toBeInTheDocument()
+  expect(await screen.findByText("رمز عبور با موفقیت تغییر کرد؛ با رمز جدید وارد شوید")).toBeInTheDocument()
 })

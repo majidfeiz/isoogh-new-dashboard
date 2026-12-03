@@ -391,7 +391,7 @@ const StudentForm = () => {
     if (!isEdit) {
       if (cleanedName.length < 2 || cleanedName.length > 255) newErrors.name = ["نام باید بین ۲ تا ۲۵۵ کاراکتر باشد"]
       if (!/^[A-Za-z][A-Za-z0-9._]{2,}$/.test(cleanedUsername)) newErrors.username = ["نام کاربری باید با حرف انگلیسی شروع شود و حداقل ۳ کاراکتر باشد"]
-      if (form.password.trim().length < 10) newErrors.password = ["رمز عبور باید حداقل ۱۰ کاراکتر باشد"]
+      if (form.password.length < 10) newErrors.password = ["رمز عبور باید حداقل ۱۰ کاراکتر باشد"]
       if (!phone || phone.length > 20) newErrors.phone = ["شماره تماس الزامی است و حداکثر می‌تواند ۲۰ کاراکتر باشد"]
       if (ssn && !/^\d{10}$/.test(ssn)) newErrors.ssn = ["کد ملی باید دقیقاً ۱۰ رقم باشد"]
       if (form.email.trim() && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email.trim()) || form.email.trim().length > 255)) newErrors.email = ["ایمیل معتبر وارد کنید"]
