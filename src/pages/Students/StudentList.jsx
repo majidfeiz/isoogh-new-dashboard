@@ -603,9 +603,20 @@ const StudentList = () => {
       return;
     }
 
-    if (importMode === "create" && importDefaultPassword && importDefaultPassword.trim().length < 6) {
-      setImportError("رمز عبور پیش‌فرض باید حداقل ۶ کاراکتر باشد.");
+    if (importMode === "create" && importDefaultPassword && importDefaultPassword.trim().length < 10) {
+      setImportError("رمز عبور پیش‌فرض باید حداقل ۱۰ کاراکتر باشد.");
       return;
+    }
+
+    if (importMode === "create") {
+      const shortPasswordIndex = importRows.findIndex((row) => {
+        const password = String(row?.password ?? "");
+        return password.length > 0 && password.length < 10;
+      });
+      if (shortPasswordIndex >= 0) {
+        setImportError(`رمز عبور ردیف ${shortPasswordIndex + 2} باید حداقل ۱۰ کاراکتر باشد.`);
+        return;
+      }
     }
 
     setImportLoading(true);
@@ -1164,7 +1175,7 @@ const StudentList = () => {
                         type="text"
                         value={importDefaultPassword}
                         onChange={(e) => setImportDefaultPassword(e.target.value)}
-                        placeholder="اختیاری — حداقل ۶ کاراکتر"
+                        placeholder="اختیاری — حداقل ۱۰ کاراکتر"
                         disabled={importLoading}
                       />
                     </Col>

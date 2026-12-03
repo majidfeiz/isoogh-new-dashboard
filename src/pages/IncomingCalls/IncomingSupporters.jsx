@@ -18,7 +18,9 @@ const IncomingSupporters = () => {
   const selectSchool = (id) => { setSchoolId(id); setItems([]); if (id) load(id); };
   const openCreate = () => { setEditing(null); setForm(emptyForm); setModal(true); };
   const openEdit = (item) => { setEditing(item); setForm({ name: item.name || "", phone: item.phone || "", username: item.username || "", password: "", extension: item.extension || "", isActive: item.isActive ?? true }); setModal(true); };
-  const submit = async (e) => { e.preventDefault(); setSaving(true); try {
+  const submit = async (e) => { e.preventDefault();
+    if (form.password && form.password.length < 10) { toast.error("رمز عبور باید حداقل ۱۰ کاراکتر باشد."); return; }
+    setSaving(true); try {
     const payload = { ...form, extension: form.extension || undefined }; if (editing && !payload.password) delete payload.password;
     if (editing) await updateIncomingSupporter(editing.id, schoolId, payload); else await createIncomingSupporter(schoolId, payload);
     setForm(emptyForm); setModal(false); toast.success(editing ? "پشتیبان ویرایش شد." : "پشتیبان ایجاد شد."); await load();
@@ -29,7 +31,7 @@ const IncomingSupporters = () => {
       {!!items.length && !loading && <div className="table-responsive mt-4"><Table hover><thead><tr><th>نام</th><th>تلفن</th><th>نام کاربری</th><th>داخلی</th><th>وضعیت</th><th /></tr></thead><tbody>{items.map((item) => <tr key={item.id}><td>{item.name}</td><td>{item.phone}</td><td>{item.username}</td><td>{item.extension || "—"}</td><td><span className={`badge bg-${item.isActive === false ? "secondary" : "success"}`}>{item.isActive === false ? "غیرفعال" : "فعال"}</span></td><td>{hasPermission("incoming-calls.supporters.update") && <Button size="sm" outline onClick={() => openEdit(item)}>ویرایش</Button>}</td></tr>)}</tbody></Table></div>}
     </CardBody></Card>
     <Modal isOpen={modal} toggle={() => setModal(false)}><form onSubmit={submit}><ModalHeader toggle={() => setModal(false)}>{editing ? "ویرایش پشتیبان" : "پشتیبان جدید"}</ModalHeader><ModalBody>
-      {[{ key: "name", label: "نام" }, { key: "phone", label: "تلفن" }, { key: "username", label: "نام کاربری" }, { key: "password", label: editing ? "رمز جدید (اختیاری)" : "رمز عبور", type: "password" }, { key: "extension", label: "داخلی (اختیاری)" }].map((field) => <FormGroup key={field.key}><Label>{field.label}</Label><Input type={field.type || "text"} required={!editing && field.key !== "extension" || ["name", "phone", "username"].includes(field.key)} autoComplete={field.key === "password" ? "new-password" : "off"} value={form[field.key]} onChange={(e) => setForm((old) => ({ ...old, [field.key]: e.target.value }))} /></FormGroup>)}
+      {[{ key: "name", label: "نام" }, { key: "phone", label: "تلفن" }, { key: "username", label: "نام کاربری" }, { key: "password", label: editing ? "رمز جدید (اختیاری، حداقل ۱۰ کاراکتر)" : "رمز عبور (حداقل ۱۰ کاراکتر)", type: "password" }, { key: "extension", label: "داخلی (اختیاری)" }].map((field) => <FormGroup key={field.key}><Label>{field.label}</Label><Input type={field.type || "text"} minLength={field.key === "password" ? 10 : undefined} required={!editing && field.key !== "extension" || ["name", "phone", "username"].includes(field.key)} autoComplete={field.key === "password" ? "new-password" : "off"} value={form[field.key]} onChange={(e) => setForm((old) => ({ ...old, [field.key]: e.target.value }))} /></FormGroup>)}
       {editing && <FormGroup switch><Input type="switch" checked={form.isActive} onChange={(e) => setForm((old) => ({ ...old, isActive: e.target.checked }))} /><Label check>فعال</Label></FormGroup>}
     </ModalBody><ModalFooter><Button type="submit" color="primary" disabled={saving}>{saving ? "در حال ذخیره..." : "ذخیره"}</Button><Button type="button" color="secondary" onClick={() => setModal(false)}>انصراف</Button></ModalFooter></form></Modal>
   </div></div>;

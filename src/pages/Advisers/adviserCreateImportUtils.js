@@ -5,7 +5,7 @@ export const ADVISER_IMPORT_SAMPLE_ROW = Object.freeze({
   phone: "09121234567",
   username: "ali.ahmadi",
   email: "ali@example.com",
-  password: "secret123",
+  password: "secret1234",
   grades: "دهم|یازدهم",
 });
 

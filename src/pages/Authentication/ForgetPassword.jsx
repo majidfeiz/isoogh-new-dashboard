@@ -14,8 +14,9 @@ const formatTime = (seconds) => `${Math.floor(seconds / 60)}:${String(seconds % 
 
 const ForgetPasswordPage = ({ router }) => {
   document.title = "بازیابی رمز عبور | آیسوق";
+  const resetRequired = router.location.state?.reason === "PASSWORD_RESET_REQUIRED";
   const [step, setStep] = useState(1);
-  const [identifier, setIdentifier] = useState("");
+  const [identifier, setIdentifier] = useState(() => resetRequired ? String(router.location.state?.identifier || "") : "");
   const [resetToken, setResetToken] = useState(null);
   const [code, setCode] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -152,6 +153,7 @@ const ForgetPasswordPage = ({ router }) => {
       <Card className="overflow-hidden"><div className="bg-primary-subtle"><Row><Col xs={7}><div className="text-primary p-4"><h5 className="text-primary">بازیابی رمز عبور</h5><p>{step === 1 ? "شناسه حساب خود را وارد کنید" : "کد بازیابی و رمز جدید را وارد کنید"}</p></div></Col><Col xs={5} className="align-self-end"><img src={profile} alt="" className="img-fluid" /></Col></Row></div>
         <CardBody className="pt-0"><div className="avatar-md profile-user-wid mb-4 mx-auto"><span className="avatar-title rounded-circle bg-light"><img src={logo} alt="آیسوق" height="34" /></span></div>
           {message && <Alert color="info">{message}</Alert>}{errors.form && <Alert color="danger">{errors.form}</Alert>}
+          {resetRequired && step === 1 && <Alert color="warning">به‌دلیل بروزرسانی امنیتی، تعیین رمز عبور جدید از مسیر فراموشی رمز الزامی است. برای ادامه کپچای جدید را وارد کنید.</Alert>}
           {securityDelay.seconds > 0 && <Alert color={securityDelay.code === "AUTH_IP_BLOCKED" ? "danger" : "warning"}>{securityDelay.code === "AUTH_IP_BLOCKED" ? `دسترسی این شبکه موقتاً مسدود شده است${securityDelay.blockedUntil ? ` تا ${new Date(securityDelay.blockedUntil).toLocaleString("fa-IR", { timeZone: "Asia/Tehran" })}` : ""}.` : "تعداد درخواست‌ها بیش از حد مجاز است."} تلاش مجدد تا <strong dir="ltr">{formatTime(securityDelay.seconds)}</strong></Alert>}
           {step === 1 ? <Form onSubmit={sendCode}>
             <div className="mb-3"><Label>نام کاربری یا شماره موبایل</Label><Input aria-label="نام کاربری یا شماره موبایل" autoComplete="username" value={identifier} onChange={(e) => setIdentifier(e.target.value)} invalid={!!errors.identifier} disabled={loading || securityDelay.code === "AUTH_IP_BLOCKED" && securityDelay.seconds > 0} /><FormFeedback>{errors.identifier}</FormFeedback></div>

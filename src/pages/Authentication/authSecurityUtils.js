@@ -15,6 +15,11 @@ export const authSecurityError = (error) => {
   };
 };
 
+export const isPasswordResetRequired = (error) => {
+  const payload = error?.response?.data?.data ?? error?.response?.data ?? {};
+  return error?.response?.status === 401 && payload?.code === "PASSWORD_RESET_REQUIRED";
+};
+
 export const captchaPayload = (challenge, answer) => ({
   captchaToken: challenge?.captchaToken || "",
   captchaAnswer: captchaAnswerValue(answer),

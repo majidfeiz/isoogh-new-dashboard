@@ -14,7 +14,7 @@ const LoginResult = () => {
   const location = useLocation()
   return <div>{location.state?.message || "login"}</div>
 }
-const renderPage = () => render(<MemoryRouter initialEntries={["/forgot-password"]}><Routes>
+const renderPage = (initialEntry = "/forgot-password") => render(<MemoryRouter initialEntries={[initialEntry]}><Routes>
   <Route path="/forgot-password" element={<ForgetPassword />} />
   <Route path="/login" element={<LoginResult />} />
 </Routes></MemoryRouter>)
@@ -38,6 +38,14 @@ test("requests code, displays server countdowns and disables early resend", asyn
   expect(requestPasswordReset).toHaveBeenCalledWith("09123456789", { captchaToken: "captcha-token", captchaAnswer: "222222" })
   expect(screen.getByText("اعتبار کد: 2:00")).toBeInTheDocument()
   expect(screen.getByRole("button", { name: "ارسال مجدد (1:00)" })).toBeDisabled()
+})
+
+test("prefills only the identifier for a forced reset and receives a fresh captcha", async () => {
+  renderPage({ pathname: "/forgot-password", state: { reason: "PASSWORD_RESET_REQUIRED", identifier: "forced-user", password: "must-not-be-used" } })
+  expect(await screen.findByDisplayValue("forced-user")).toBeInTheDocument()
+  expect(screen.getByText(/بروزرسانی امنیتی/)).toBeInTheDocument()
+  expect(getLoginCaptcha).toHaveBeenCalledTimes(1)
+  expect(screen.getByLabelText("پاسخ کپچا")).toHaveValue("")
 })
 
 test("enables submit after fields are complete and shows password mismatch on validation", async () => {

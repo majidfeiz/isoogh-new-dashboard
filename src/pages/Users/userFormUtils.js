@@ -63,7 +63,7 @@ export function validateUserForm(form = {}, { isEdit = false, isAdmin = false } 
   const email = String(form.email ?? "").trim();
   if (!String(form.name ?? "").trim()) errors.name = ["نام الزامی است"];
   if (!username) errors.username = ["نام کاربری الزامی است"];
-  if ((!isEdit || password) && password.trim().length < 6) errors.password = ["رمز عبور باید حداقل ۶ کاراکتر باشد"];
+  if ((!isEdit || password) && password.trim().length < 10) errors.password = ["رمز عبور باید حداقل ۱۰ کاراکتر باشد"];
   if (password && password !== String(form.confirmPassword ?? "")) errors.confirmPassword = ["تکرار رمز عبور با رمز عبور مطابقت ندارد"];
   if (!phone) errors.phone = ["شماره موبایل الزامی است"];
   if (ssn && !/^\d{10}$/.test(ssn)) errors.ssn = ["کد ملی باید دقیقاً ۱۰ رقم باشد"];

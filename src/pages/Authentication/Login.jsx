@@ -28,7 +28,7 @@ import {
   verifyOtp as verifyOtpApi,
 } from "../../services/authService.jsx";
 import { setAuthData } from "../../helpers/authStorage.jsx";
-import { asciiDigits, authSecurityError, captchaAnswerValue } from "./authSecurityUtils.js";
+import { asciiDigits, authSecurityError, captchaAnswerValue, isPasswordResetRequired } from "./authSecurityUtils.js";
 
 const blockedUntilText = (value) => value
   ? new Date(value).toLocaleString("fa-IR", { timeZone: "Asia/Tehran" })
@@ -251,6 +251,15 @@ const Login = (props) => {
         setStep(2);
         await fetchCaptcha({ showError: true });
       } catch (err) {
+        if (isPasswordResetRequired(err)) {
+          props.router.navigate("/forgot-password", {
+            state: {
+              reason: "PASSWORD_RESET_REQUIRED",
+              identifier: values.identifier.trim(),
+            },
+          });
+          return;
+        }
         const delayed = applySecurityDelay(err);
         if (!delayed) setServerErrors(extractErrors(err));
         if (!delayed && captcha.enabled) {

@@ -11,7 +11,7 @@ export const STUDENT_IMPORT_HEADERS = Object.freeze([
 export const STUDENT_IMPORT_SAMPLE_ROW = Object.freeze({
   username: "student.sample",
   name: "دانش‌آموز نمونه",
-  password: "Pass1234",
+  password: "Pass123456",
   phone: "09120000000",
   ssn: "0012345678",
   email: "student.sample@example.com",

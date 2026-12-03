@@ -1,8 +1,14 @@
-import { asciiDigits, authSecurityError, captchaAnswerValue, captchaPayload } from "./authSecurityUtils.js";
+import { asciiDigits, authSecurityError, captchaAnswerValue, captchaPayload, isPasswordResetRequired } from "./authSecurityUtils.js";
 
 test("normalizes Persian and Arabic digits without evaluating captcha question", () => {
   expect(asciiDigits("۱۲٣۴۵")).toBe("12345");
   expect(captchaAnswerValue(" ۱۲٣-۴۵۶۷ ")).toBe("123456");
+});
+
+test("detects only the dedicated forced password-reset response", () => {
+  expect(isPasswordResetRequired({ response: { status: 401, data: { code: "PASSWORD_RESET_REQUIRED" } } })).toBe(true);
+  expect(isPasswordResetRequired({ response: { status: 401, data: { data: { code: "PASSWORD_RESET_REQUIRED" } } } })).toBe(true);
+  expect(isPasswordResetRequired({ response: { status: 401, data: { code: "INVALID_CREDENTIALS" } } })).toBe(false);
 });
 
 test("builds an in-memory captcha payload and normalizes security errors", () => {
