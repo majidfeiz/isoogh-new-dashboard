@@ -28,6 +28,11 @@ import {
   verifyOtp as verifyOtpApi,
 } from "../../services/authService.jsx";
 import { setAuthData } from "../../helpers/authStorage.jsx";
+import { authSecurityError, captchaAnswerValue } from "./authSecurityUtils.js";
+
+const blockedUntilText = (value) => value
+  ? new Date(value).toLocaleString("fa-IR", { timeZone: "Asia/Tehran" })
+  : null;
 
 const Login = (props) => {
   document.title = "سیستم ورود به آیسوق";
@@ -42,11 +47,12 @@ const Login = (props) => {
   const [serverErrors, setServerErrors] = useState([]);
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
-  const [captcha, setCaptcha] = useState({ enabled: false });
+  const [captcha, setCaptcha] = useState({ enabled: true });
   const [captchaAnswer, setCaptchaAnswer] = useState("");
   const [captchaLoading, setCaptchaLoading] = useState(true);
   const [captchaExpiresLeft, setCaptchaExpiresLeft] = useState(0);
   const [captchaTouched, setCaptchaTouched] = useState(false);
+  const [securityDelay, setSecurityDelay] = useState({ code: "", seconds: 0, blockedUntil: null });
 
   // تایمر انقضای OTP
   const [expiresLeft, setExpiresLeft] = useState(0);
@@ -56,6 +62,14 @@ const Login = (props) => {
   const expTimerRef = useRef(null);
   const resendTimerRef = useRef(null);
   const captchaTimerRef = useRef(null);
+
+  const applySecurityDelay = useCallback((error) => {
+    const security = authSecurityError(error);
+    if (security.status !== 429 || !["AUTH_IP_BLOCKED", "AUTH_RATE_LIMITED"].includes(security.code)) return false;
+    setSecurityDelay({ code: security.code, seconds: Math.max(1, security.retryAfter), blockedUntil: security.blockedUntil });
+    setServerErrors([]);
+    return true;
+  }, []);
 
   useEffect(() => {
     if (expiresLeft > 0) {
@@ -116,28 +130,46 @@ const Login = (props) => {
     setCaptchaLoading(true);
     try {
       const data = await getLoginCaptcha();
-      const nextCaptcha = data?.enabled ? data : { enabled: false };
+      const nextCaptcha = data?.captchaToken ? { ...data, enabled: true } : { enabled: true };
       setCaptcha(nextCaptcha);
       setCaptchaAnswer("");
       setCaptchaTouched(false);
       setCaptchaExpiresLeft(nextCaptcha.enabled ? nextCaptcha.expiresIn ?? 120 : 0);
       return nextCaptcha;
     } catch (err) {
-      if (showError) {
+      const delayed = applySecurityDelay(err);
+      if (showError && !delayed) {
         setServerErrors(["دریافت کپچا ناموفق بود. لطفا دوباره تلاش کنید."]);
       }
-      setCaptcha({ enabled: false });
+      setCaptcha({ enabled: true });
       setCaptchaAnswer("");
       setCaptchaExpiresLeft(0);
-      return { enabled: false };
+      return { enabled: true };
     } finally {
       setCaptchaLoading(false);
     }
-  }, []);
+  }, [applySecurityDelay]);
 
   useEffect(() => {
     fetchCaptcha();
   }, [fetchCaptcha]);
+
+  useEffect(() => {
+    if (securityDelay.seconds <= 0) return undefined;
+    const timer = setTimeout(() => setSecurityDelay((current) => ({ ...current, seconds: Math.max(0, current.seconds - 1) })), 1000);
+    return () => clearTimeout(timer);
+  }, [securityDelay.seconds]);
+
+  useEffect(() => {
+    if (securityDelay.code && securityDelay.seconds === 0) {
+      setSecurityDelay({ code: "", seconds: 0, blockedUntil: null });
+      fetchCaptcha();
+    }
+  }, [securityDelay.code, securityDelay.seconds, fetchCaptcha]);
+
+  useEffect(() => {
+    if (captcha.captchaToken && captchaExpiresLeft === 0 && !captchaLoading && securityDelay.seconds === 0) fetchCaptcha();
+  }, [captcha.captchaToken, captchaExpiresLeft, captchaLoading, fetchCaptcha, securityDelay.seconds]);
 
   const refreshCaptcha = async () => {
     setServerErrors([]);
@@ -150,7 +182,10 @@ const Login = (props) => {
       return false;
     }
 
-    if (!captcha.enabled) return null;
+    if (!captcha.captchaToken) {
+      setServerErrors(["دریافت کپچا کامل نشده است. سؤال جدید دریافت کنید."]);
+      return false;
+    }
 
     if (captchaExpiresLeft <= 0) {
       await fetchCaptcha({ showError: true });
@@ -214,9 +249,11 @@ const Login = (props) => {
         setOtpCode("");
         startTimers({ expiresIn: data.expiresIn, resendAfter: data.resendAfter });
         setStep(2);
+        await fetchCaptcha({ showError: true });
       } catch (err) {
-        setServerErrors(extractErrors(err));
-        if (captcha.enabled) {
+        const delayed = applySecurityDelay(err);
+        if (!delayed) setServerErrors(extractErrors(err));
+        if (!delayed && captcha.enabled) {
           await fetchCaptcha();
         }
       } finally {
@@ -233,9 +270,11 @@ const Login = (props) => {
       return;
     }
     setServerErrors([]);
+    const captchaPayload = await buildCaptchaPayload();
+    if (captchaPayload === false) return;
     setLoading(true);
     try {
-      const result = await verifyOtpApi(otpState.otpToken, otpCode.trim(), rememberMe);
+      const result = await verifyOtpApi(otpState.otpToken, otpCode.trim(), rememberMe, captchaPayload);
       const perms = Array.isArray(result?.user?.effectivePermissions)
         ? result.user.effectivePermissions.filter((x) => typeof x === "string" && x.length > 0)
         : Array.isArray(result?.user?.permissions)
@@ -245,7 +284,9 @@ const Login = (props) => {
       setPermissions(perms);
       props.router.navigate("/dashboard");
     } catch (err) {
-      setServerErrors(extractErrors(err));
+      const delayed = applySecurityDelay(err);
+      if (!delayed) setServerErrors(extractErrors(err));
+      if (!delayed) await fetchCaptcha();
     } finally {
       setLoading(false);
     }
@@ -345,6 +386,14 @@ const Login = (props) => {
                             <li key={idx}>{msg}</li>
                           ))}
                         </ul>
+                      </Alert>
+                    )}
+                    {securityDelay.seconds > 0 && (
+                      <Alert color={securityDelay.code === "AUTH_IP_BLOCKED" ? "danger" : "warning"}>
+                        {securityDelay.code === "AUTH_IP_BLOCKED"
+                          ? `دسترسی این شبکه موقتاً مسدود شده است${blockedUntilText(securityDelay.blockedUntil) ? ` تا ${blockedUntilText(securityDelay.blockedUntil)}` : ""}.`
+                          : "تعداد درخواست‌ها بیش از حد مجاز است."}{" "}
+                        تلاش مجدد تا <strong dir="ltr">{formatTime(securityDelay.seconds)}</strong>
                       </Alert>
                     )}
                     {props.router.location.state?.message && (
@@ -452,17 +501,17 @@ const Login = (props) => {
                                     value={captchaAnswer}
                                     onBlur={() => setCaptchaTouched(true)}
                                     onChange={(e) =>
-                                      setCaptchaAnswer(e.target.value.replace(/[^\d-]/g, ""))
+                                      setCaptchaAnswer(captchaAnswerValue(e.target.value))
                                     }
                                     invalid={captchaTouched && !captchaAnswer.trim()}
-                                    disabled={captchaLoading || captchaExpiresLeft <= 0}
+                                    disabled={captchaLoading || captchaExpiresLeft <= 0 || securityDelay.seconds > 0}
                                     dir="ltr"
                                   />
                                   <button
                                     type="button"
                                     className="btn btn-light auth-input-icon-btn"
                                     onClick={refreshCaptcha}
-                                    disabled={captchaLoading}
+                                    disabled={captchaLoading || securityDelay.seconds > 0}
                                     aria-label="دریافت کپچای جدید"
                                     title="دریافت کپچای جدید"
                                   >
@@ -499,7 +548,7 @@ const Login = (props) => {
                           <button
                             className="btn btn-primary btn-block"
                             type="submit"
-                            disabled={loading || captchaLoading}
+                            disabled={loading || securityDelay.seconds > 0 || captchaLoading || !captcha.captchaToken || !captchaAnswer.trim() || !validation.values.identifier.trim() || !validation.values.password}
                           >
                             {loading ? (
                               <>
@@ -564,14 +613,25 @@ const Login = (props) => {
                             className="form-control text-center fs-4 letter-spacing-3"
                             dir="ltr"
                             autoFocus
+                            disabled={securityDelay.seconds > 0}
                           />
+                        </div>
+
+                        <div className="mb-3">
+                          <Label className="form-label">کپچای تأیید OTP</Label>
+                          <div className="input-group auth-captcha-inputgroup">
+                            <span className="input-group-text fw-bold" dir="ltr">{captcha.question || "در حال دریافت…"}</span>
+                            <Input inputMode="numeric" dir="ltr" value={captchaAnswer} onChange={(e) => setCaptchaAnswer(captchaAnswerValue(e.target.value))} disabled={captchaLoading || captchaExpiresLeft <= 0 || securityDelay.seconds > 0} placeholder="پاسخ" />
+                            <button type="button" className="btn btn-light" onClick={refreshCaptcha} disabled={captchaLoading || securityDelay.seconds > 0} aria-label="دریافت کپچای جدید"><i className="bx bx-reset" /></button>
+                          </div>
+                          <small className={captchaExpiresLeft > 0 ? "text-muted" : "text-danger"}>{captchaExpiresLeft > 0 ? `اعتبار کپچا: ${formatTime(captchaExpiresLeft)}` : "کپچا منقضی شده است."}</small>
                         </div>
 
                         <div className="mt-3 d-grid">
                           <button
                             className="btn btn-primary btn-block"
                             type="submit"
-                            disabled={loading || !otpCode}
+                            disabled={loading || securityDelay.seconds > 0 || captchaLoading || !otpCode || !captcha.captchaToken || !captchaAnswer.trim()}
                           >
                             {loading ? (
                               <>

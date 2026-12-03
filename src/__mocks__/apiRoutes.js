@@ -11,6 +11,12 @@ export const API_ROUTES = {
     logout: "/auth/logout",
     forgotPassword: "/auth/password/forgot",
     resetPassword: "/auth/password/reset",
+    sessions: "/auth/sessions",
+    session: (id) => `/auth/sessions/${id}`,
+    adminUserSessions: (userId) => `/auth/admin/users/${userId}/sessions`,
+    adminSession: (id) => `/auth/admin/sessions/${id}`,
+    adminSessions: "/auth/admin/sessions",
+    adminRevokeAllSessions: "/auth/admin/sessions/execute-revoke-all",
   },
   profile: {
     me: "/profile",
