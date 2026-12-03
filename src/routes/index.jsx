@@ -300,6 +300,7 @@ import BaleConfigurationPage from "../pages/BaleAdmin/BaleConfigurationPage.jsx"
 
 // admin - sessions
 import AdminUserSessions from "../pages/Sessions/AdminUserSessions.jsx";
+import AdminSessions from "../pages/Sessions/AdminSessions.jsx";
 
 // super adviser portal
 import SuperAdviserSchools from "../pages/SuperAdviserPortal/Schools.jsx";
@@ -543,6 +544,7 @@ const authProtectedRoutes = [
 
   // admin - user sessions
   { path: "/admin/users/:userId/sessions", component: <AdminUserSessions /> },
+  { path: "/admin/sessions", component: <ProtectedRoute permission="auth.sessions.index"><AdminSessions /></ProtectedRoute> },
 
   // super adviser portal
   { path: "/super-adviser-portal/schools", component: <SuperAdviserSchools /> },

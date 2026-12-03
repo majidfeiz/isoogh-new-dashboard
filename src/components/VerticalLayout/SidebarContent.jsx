@@ -264,10 +264,11 @@ const SidebarContent = (props) => {
         type: "group",
         label: "دسترسی",
         icon: "bx bx-lock-alt",
-        permissionAny: ["permissions.index", "roles.index"],
+        permissionAny: ["permissions.index", "roles.index", "auth.sessions.index"],
         children: [
           { label: "سطح دسترسی ها", to: "/permissions", permission: "permissions.index" },
           { label: "نقش ها", to: "/roles", permission: "roles.index" },
+          { label: "امنیت و نشست‌های فعال", to: "/admin/sessions", permission: "auth.sessions.index" },
         ],
       },
       {

@@ -36,6 +36,8 @@ export const API_ROUTES = {
     session: (id) => `${API_VERSION.v1}/auth/sessions/${id}`,
     adminUserSessions: (userId) => `${API_VERSION.v1}/auth/admin/users/${userId}/sessions`,
     adminSession: (id) => `${API_VERSION.v1}/auth/admin/sessions/${id}`,
+    adminSessions: `${API_VERSION.v1}/auth/admin/sessions`,
+    adminRevokeAllSessions: `${API_VERSION.v1}/auth/admin/sessions/execute-revoke-all`,
   },
   // ------------------------
   // 🔐 Permissions
