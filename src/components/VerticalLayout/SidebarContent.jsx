@@ -272,6 +272,14 @@ const SidebarContent = (props) => {
         ],
       },
       {
+        type: "item",
+        label: "IPهای مسدودشده",
+        icon: "bx bx-shield-x",
+        to: "/security/ip-bans",
+        permission: "auth.ip-bans.index",
+        roles: ["admin"],
+      },
+      {
         type: "group",
         label: "کاربران",
         icon: "bx bx-user",
