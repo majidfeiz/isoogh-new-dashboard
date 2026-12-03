@@ -138,18 +138,15 @@ const UserProfile = () => {
     enableReinitialize: true,
     initialValues: {
       name: profile?.name || "",
-      phone: profile?.phone || "",
       email: profile?.email || "",
     },
     validationSchema: Yup.object({
       name: Yup.string().max(255),
-      phone: Yup.string().max(20),
       email: Yup.string().email("ایمیل معتبر نیست").max(255),
     }),
     onSubmit: async (values, { setSubmitting }) => {
       const payload = {};
       if (values.name !== profile?.name) payload.name = values.name;
-      if (values.phone !== profile?.phone) payload.phone = values.phone;
       if (values.email !== profile?.email) payload.email = values.email;
 
       if (Object.keys(payload).length === 0) {
@@ -476,14 +473,12 @@ const UserProfile = () => {
             <div className="mb-3">
               <Label>شماره موبایل</Label>
               <Input
-                name="phone"
-                value={editForm.values.phone}
-                onChange={editForm.handleChange}
-                onBlur={editForm.handleBlur}
-                invalid={editForm.touched.phone && !!editForm.errors.phone}
-                placeholder="09xxxxxxxxx"
+                value={profile?.phone || ""}
+                readOnly
+                disabled
+                aria-describedby="profile-phone-help"
               />
-              <FormFeedback>{editForm.errors.phone}</FormFeedback>
+              <small id="profile-phone-help" className="text-muted">شماره موبایل از این بخش قابل تغییر نیست.</small>
             </div>
             <div className="mb-3">
               <Label>ایمیل</Label>

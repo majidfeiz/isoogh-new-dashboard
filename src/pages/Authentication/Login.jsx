@@ -28,7 +28,7 @@ import {
   verifyOtp as verifyOtpApi,
 } from "../../services/authService.jsx";
 import { setAuthData } from "../../helpers/authStorage.jsx";
-import { authSecurityError, captchaAnswerValue } from "./authSecurityUtils.js";
+import { asciiDigits, authSecurityError, captchaAnswerValue } from "./authSecurityUtils.js";
 
 const blockedUntilText = (value) => value
   ? new Date(value).toLocaleString("fa-IR", { timeZone: "Asia/Tehran" })
@@ -193,9 +193,9 @@ const Login = (props) => {
       return false;
     }
 
-    if (!captchaAnswer.trim()) {
+    if (!/^\d{6}$/.test(captchaAnswer)) {
       setCaptchaTouched(true);
-      setServerErrors(["لطفا پاسخ کپچا را وارد کنید."]);
+      setServerErrors(["پاسخ کپچا باید دقیقاً ۶ رقم باشد."]);
       return false;
     }
 
@@ -265,8 +265,8 @@ const Login = (props) => {
   // ── مرحله ۲: ارسال کد OTP ────────────────────────────────
   const handleOtpSubmit = async (e) => {
     e.preventDefault();
-    if (!otpCode.trim()) {
-      setServerErrors(["لطفا کد تأیید را وارد کنید"]);
+    if (!/^\d{6}$/.test(otpCode)) {
+      setServerErrors(["کد تأیید باید دقیقاً ۶ رقم باشد"]);
       return;
     }
     setServerErrors([]);
@@ -489,13 +489,16 @@ const Login = (props) => {
                             <div className="d-flex align-items-start gap-2">
                               <div className="flex-grow-1">
                                 <div className="input-group auth-captcha-inputgroup">
-                                  <span className="input-group-text fw-bold" dir="ltr">
-                                    {captcha.question}
+                                  <span className="input-group-text bg-white p-1">
+                                    {captcha.imageDataUrl
+                                      ? <img src={captcha.imageDataUrl} alt="تصویر کپچای ورود" height="42" />
+                                      : <span className="text-muted px-2">در حال دریافت…</span>}
                                   </span>
                                   <Input
                                     name="captchaAnswer"
                                     type="text"
                                     inputMode="numeric"
+                                    maxLength={6}
                                     className="form-control"
                                     placeholder="پاسخ"
                                     value={captchaAnswer}
@@ -503,7 +506,7 @@ const Login = (props) => {
                                     onChange={(e) =>
                                       setCaptchaAnswer(captchaAnswerValue(e.target.value))
                                     }
-                                    invalid={captchaTouched && !captchaAnswer.trim()}
+                                    invalid={captchaTouched && !/^\d{6}$/.test(captchaAnswer)}
                                     disabled={captchaLoading || captchaExpiresLeft <= 0 || securityDelay.seconds > 0}
                                     dir="ltr"
                                   />
@@ -525,9 +528,9 @@ const Login = (props) => {
                                     )}
                                   </button>
                                 </div>
-                                {captchaTouched && !captchaAnswer.trim() && (
+                                {captchaTouched && !/^\d{6}$/.test(captchaAnswer) && (
                                   <div className="invalid-feedback d-block">
-                                    لطفا پاسخ کپچا را وارد کنید
+                                    پاسخ کپچا باید دقیقاً ۶ رقم باشد
                                   </div>
                                 )}
                                 <small
@@ -548,7 +551,7 @@ const Login = (props) => {
                           <button
                             className="btn btn-primary btn-block"
                             type="submit"
-                            disabled={loading || securityDelay.seconds > 0 || captchaLoading || !captcha.captchaToken || !captchaAnswer.trim() || !validation.values.identifier.trim() || !validation.values.password}
+                            disabled={loading || securityDelay.seconds > 0 || captchaLoading || !captcha.captchaToken || !/^\d{6}$/.test(captchaAnswer) || !validation.values.identifier.trim() || !validation.values.password}
                           >
                             {loading ? (
                               <>
@@ -605,10 +608,10 @@ const Login = (props) => {
                             inputMode="numeric"
                             pattern="[0-9]*"
                             maxLength={6}
-                            placeholder="کد ۵ یا ۶ رقمی"
+                            placeholder="کد ۶ رقمی"
                             value={otpCode}
                             onChange={(e) =>
-                              setOtpCode(e.target.value.replace(/\D/g, ""))
+                              setOtpCode(asciiDigits(e.target.value).replace(/\D/g, "").slice(0, 6))
                             }
                             className="form-control text-center fs-4 letter-spacing-3"
                             dir="ltr"
@@ -620,8 +623,8 @@ const Login = (props) => {
                         <div className="mb-3">
                           <Label className="form-label">کپچای تأیید OTP</Label>
                           <div className="input-group auth-captcha-inputgroup">
-                            <span className="input-group-text fw-bold" dir="ltr">{captcha.question || "در حال دریافت…"}</span>
-                            <Input inputMode="numeric" dir="ltr" value={captchaAnswer} onChange={(e) => setCaptchaAnswer(captchaAnswerValue(e.target.value))} disabled={captchaLoading || captchaExpiresLeft <= 0 || securityDelay.seconds > 0} placeholder="پاسخ" />
+                            <span className="input-group-text bg-white p-1">{captcha.imageDataUrl ? <img src={captcha.imageDataUrl} alt="تصویر کپچای تأیید کد" height="42" /> : <span className="text-muted px-2">در حال دریافت…</span>}</span>
+                            <Input inputMode="numeric" maxLength={6} dir="ltr" value={captchaAnswer} onChange={(e) => setCaptchaAnswer(captchaAnswerValue(e.target.value))} disabled={captchaLoading || captchaExpiresLeft <= 0 || securityDelay.seconds > 0} placeholder="پاسخ ۶ رقمی" />
                             <button type="button" className="btn btn-light" onClick={refreshCaptcha} disabled={captchaLoading || securityDelay.seconds > 0} aria-label="دریافت کپچای جدید"><i className="bx bx-reset" /></button>
                           </div>
                           <small className={captchaExpiresLeft > 0 ? "text-muted" : "text-danger"}>{captchaExpiresLeft > 0 ? `اعتبار کپچا: ${formatTime(captchaExpiresLeft)}` : "کپچا منقضی شده است."}</small>
@@ -631,7 +634,7 @@ const Login = (props) => {
                           <button
                             className="btn btn-primary btn-block"
                             type="submit"
-                            disabled={loading || securityDelay.seconds > 0 || captchaLoading || !otpCode || !captcha.captchaToken || !captchaAnswer.trim()}
+                            disabled={loading || securityDelay.seconds > 0 || captchaLoading || !/^\d{6}$/.test(otpCode) || !captcha.captchaToken || !/^\d{6}$/.test(captchaAnswer)}
                           >
                             {loading ? (
                               <>
