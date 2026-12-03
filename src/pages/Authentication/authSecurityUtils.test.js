@@ -2,7 +2,7 @@ import { asciiDigits, authSecurityError, captchaAnswerValue, captchaPayload } fr
 
 test("normalizes Persian and Arabic digits without evaluating captcha question", () => {
   expect(asciiDigits("۱۲٣۴۵")).toBe("12345");
-  expect(captchaAnswerValue(" ۱۲٣-۴ ")).toBe("123-4");
+  expect(captchaAnswerValue(" ۱۲٣-۴۵۶۷ ")).toBe("123456");
 });
 
 test("builds an in-memory captcha payload and normalizes security errors", () => {

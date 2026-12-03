@@ -7,7 +7,7 @@ import { setAuthData, clearAuthData } from "../helpers/authStorage.jsx";
 export async function getLoginCaptcha() {
   const url = getApiUrl(API_ROUTES.auth.captcha);
   const response = await apiGet(url, { silent: true });
-  return response?.data?.data ?? response?.data ?? { enabled: false };
+  return response?.data?.data ?? response?.data ?? { enabled: true };
 }
 
 export async function requestPasswordReset(identifier, captcha) {
