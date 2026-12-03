@@ -62,6 +62,7 @@ const Login = (props) => {
   const expTimerRef = useRef(null);
   const resendTimerRef = useRef(null);
   const captchaTimerRef = useRef(null);
+  const submitLockRef = useRef(false);
 
   const applySecurityDelay = useCallback((error) => {
     const security = authSecurityError(error);
@@ -107,7 +108,7 @@ const Login = (props) => {
   };
 
   const extractErrors = (err) => {
-    const data = err?.response?.data;
+    const data = err?.response?.data?.data ?? err?.response?.data;
     const status = err?.response?.status;
     const messages = Array.isArray(data?.message)
       ? data.message
@@ -121,6 +122,9 @@ const Login = (props) => {
     if (status === 400 && hasCaptchaError) {
       return ["پاسخ کپچا صحیح نیست یا منقضی شده است. لطفا دوباره تلاش کنید."];
     }
+
+    if (status === 401) return ["نام کاربری یا رمز عبور اشتباه است."];
+    if (status >= 500) return ["خطای داخلی سرویس رخ داد. لطفا کمی بعد دوباره تلاش کنید."];
 
     if (messages.length > 0) return messages;
     return ["خطای ناشناخته. لطفا دوباره تلاش کنید."];
@@ -217,14 +221,19 @@ const Login = (props) => {
       password: Yup.string().required("لطفا رمز عبور خود را وارد کنید"),
     }),
     onSubmit: async (values) => {
+      if (submitLockRef.current) return;
+      submitLockRef.current = true;
       setServerErrors([]);
       const captchaPayload = await buildCaptchaPayload();
-      if (captchaPayload === false) return;
+      if (captchaPayload === false) {
+        submitLockRef.current = false;
+        return;
+      }
 
       setLoading(true);
       try {
         const data = await loginApi(
-          values.identifier,
+          values.identifier.trim(),
           values.password,
           rememberMe,
           captchaPayload
@@ -252,10 +261,12 @@ const Login = (props) => {
         await fetchCaptcha({ showError: true });
       } catch (err) {
         if (isPasswordResetRequired(err)) {
+          const resetError = authSecurityError(err);
           props.router.navigate("/forgot-password", {
             state: {
               reason: "PASSWORD_RESET_REQUIRED",
               identifier: values.identifier.trim(),
+              message: resetError.message,
             },
           });
           return;
@@ -267,6 +278,7 @@ const Login = (props) => {
         }
       } finally {
         setLoading(false);
+        submitLockRef.current = false;
       }
     },
   });
@@ -274,13 +286,18 @@ const Login = (props) => {
   // ── مرحله ۲: ارسال کد OTP ────────────────────────────────
   const handleOtpSubmit = async (e) => {
     e.preventDefault();
+    if (submitLockRef.current) return;
     if (!/^\d{6}$/.test(otpCode)) {
       setServerErrors(["کد تأیید باید دقیقاً ۶ رقم باشد"]);
       return;
     }
     setServerErrors([]);
+    submitLockRef.current = true;
     const captchaPayload = await buildCaptchaPayload();
-    if (captchaPayload === false) return;
+    if (captchaPayload === false) {
+      submitLockRef.current = false;
+      return;
+    }
     setLoading(true);
     try {
       const result = await verifyOtpApi(otpState.otpToken, otpCode.trim(), rememberMe, captchaPayload);
@@ -298,6 +315,7 @@ const Login = (props) => {
       if (!delayed) await fetchCaptcha();
     } finally {
       setLoading(false);
+      submitLockRef.current = false;
     }
   };
 
@@ -444,7 +462,9 @@ const Login = (props) => {
                           <div className="input-group auth-pass-inputgroup">
                             <Input
                               name="password"
-                              autoComplete="off"
+                              autoComplete="current-password"
+                              autoCapitalize="none"
+                              autoCorrect="off"
                               value={validation.values.password}
                               type={showPassword ? "text" : "password"}
                               placeholder="رمز عبور را وارد کنید"

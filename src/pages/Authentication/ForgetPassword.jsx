@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import PropTypes from "prop-types";
 import { Link } from "react-router-dom";
 import { Alert, Button, Card, CardBody, Col, Container, Form, FormFeedback, Input, Label, Row, Spinner } from "reactstrap";
@@ -31,6 +31,7 @@ const ForgetPasswordPage = ({ router }) => {
   const [captchaLoading, setCaptchaLoading] = useState(true);
   const [captchaExpiresLeft, setCaptchaExpiresLeft] = useState(0);
   const [securityDelay, setSecurityDelay] = useState({ code: "", seconds: 0, blockedUntil: null });
+  const actionLockRef = useRef(false);
 
   const applySecurityDelay = useCallback((error) => {
     const security = authSecurityError(error);
@@ -97,6 +98,8 @@ const ForgetPasswordPage = ({ router }) => {
     if (!captcha.captchaToken || captchaExpiresLeft <= 0) nextErrors.captchaAnswer = "کپچا منقضی یا دریافت نشده است";
     else if (!/^\d{6}$/.test(captchaAnswer)) nextErrors.captchaAnswer = "پاسخ کپچا باید دقیقاً ۶ رقم باشد";
     if (Object.keys(nextErrors).length) { setErrors(nextErrors); return; }
+    if (actionLockRef.current) return;
+    actionLockRef.current = true;
     setLoading(true);
     setErrors({});
     try {
@@ -112,7 +115,7 @@ const ForgetPasswordPage = ({ router }) => {
       const delayed = applySecurityDelay(error);
       if (!delayed) setErrors({ form: "ارسال درخواست ممکن نشد. اتصال خود را بررسی و دوباره تلاش کنید." });
       if (!delayed && captcha.enabled) await fetchCaptcha();
-    } finally { setLoading(false); }
+    } finally { setLoading(false); actionLockRef.current = false; }
   };
 
   const submitReset = async (event) => {
@@ -125,13 +128,16 @@ const ForgetPasswordPage = ({ router }) => {
     if (!resetToken) nextErrors.form = "برای ادامه، کد بازیابی جدید درخواست کنید";
     if (!captcha.captchaToken || captchaExpiresLeft <= 0 || !/^\d{6}$/.test(captchaAnswer)) nextErrors.captchaAnswer = "پاسخ کپچای جدید باید دقیقاً ۶ رقم باشد";
     if (Object.keys(nextErrors).length) { setErrors(nextErrors); return; }
+    if (actionLockRef.current) return;
+    actionLockRef.current = true;
     setLoading(true);
     setErrors({});
     try {
       await resetPassword({ resetToken, code, newPassword, captchaToken: captcha.captchaToken, captchaAnswer: captchaAnswerValue(captchaAnswer) });
       setResetToken(null); setCode(""); setNewPassword(""); setConfirmPassword("");
+      setCaptcha({ enabled: true }); setCaptchaAnswer(""); setCaptchaExpiresLeft(0);
       clearAuthData();
-      router.navigate("/login", { replace: true, state: { message: "رمز عبور با موفقیت تغییر کرد؛ وارد شوید" } });
+      router.navigate("/login", { replace: true, state: { message: "رمز عبور با موفقیت تغییر کرد؛ با رمز جدید وارد شوید" } });
     } catch (error) {
       const delayed = applySecurityDelay(error);
       if (delayed) {
@@ -141,7 +147,7 @@ const ForgetPasswordPage = ({ router }) => {
         setExpiresLeft(0);
       } else setErrors({ form: "تغییر رمز انجام نشد. اتصال خود را بررسی و دوباره تلاش کنید." });
       if (!delayed) await fetchCaptcha();
-    } finally { setLoading(false); }
+    } finally { setLoading(false); actionLockRef.current = false; }
   };
 
   const mismatch = confirmPassword.length > 0 && newPassword !== confirmPassword;
@@ -153,7 +159,7 @@ const ForgetPasswordPage = ({ router }) => {
       <Card className="overflow-hidden"><div className="bg-primary-subtle"><Row><Col xs={7}><div className="text-primary p-4"><h5 className="text-primary">بازیابی رمز عبور</h5><p>{step === 1 ? "شناسه حساب خود را وارد کنید" : "کد بازیابی و رمز جدید را وارد کنید"}</p></div></Col><Col xs={5} className="align-self-end"><img src={profile} alt="" className="img-fluid" /></Col></Row></div>
         <CardBody className="pt-0"><div className="avatar-md profile-user-wid mb-4 mx-auto"><span className="avatar-title rounded-circle bg-light"><img src={logo} alt="آیسوق" height="34" /></span></div>
           {message && <Alert color="info">{message}</Alert>}{errors.form && <Alert color="danger">{errors.form}</Alert>}
-          {resetRequired && step === 1 && <Alert color="warning">به‌دلیل بروزرسانی امنیتی، تعیین رمز عبور جدید از مسیر فراموشی رمز الزامی است. برای ادامه کپچای جدید را وارد کنید.</Alert>}
+          {resetRequired && step === 1 && <Alert color="warning">{router.location.state?.message || "به‌دلیل بروزرسانی امنیتی، تعیین رمز عبور جدید از مسیر فراموشی رمز الزامی است"}. برای ادامه کپچای جدید را وارد کنید.</Alert>}
           {securityDelay.seconds > 0 && <Alert color={securityDelay.code === "AUTH_IP_BLOCKED" ? "danger" : "warning"}>{securityDelay.code === "AUTH_IP_BLOCKED" ? `دسترسی این شبکه موقتاً مسدود شده است${securityDelay.blockedUntil ? ` تا ${new Date(securityDelay.blockedUntil).toLocaleString("fa-IR", { timeZone: "Asia/Tehran" })}` : ""}.` : "تعداد درخواست‌ها بیش از حد مجاز است."} تلاش مجدد تا <strong dir="ltr">{formatTime(securityDelay.seconds)}</strong></Alert>}
           {step === 1 ? <Form onSubmit={sendCode}>
             <div className="mb-3"><Label>نام کاربری یا شماره موبایل</Label><Input aria-label="نام کاربری یا شماره موبایل" autoComplete="username" value={identifier} onChange={(e) => setIdentifier(e.target.value)} invalid={!!errors.identifier} disabled={loading || securityDelay.code === "AUTH_IP_BLOCKED" && securityDelay.seconds > 0} /><FormFeedback>{errors.identifier}</FormFeedback></div>
@@ -162,8 +168,8 @@ const ForgetPasswordPage = ({ router }) => {
           </Form> : <Form onSubmit={submitReset}>
             <div className="d-flex justify-content-between mb-3"><span className={expiresLeft ? "text-muted" : "text-danger"}>{expiresLeft ? `اعتبار کد: ${formatTime(expiresLeft)}` : "اعتبار کد پایان یافته است"}</span><Button type="button" color="link" className="p-0" onClick={sendCode} disabled={loading || resendLeft > 0}>{resendLeft > 0 ? `ارسال مجدد (${formatTime(resendLeft)})` : "ارسال مجدد کد"}</Button></div>
             <div className="mb-3"><Label>کد بازیابی شش‌رقمی</Label><Input aria-label="کد بازیابی شش‌رقمی" autoComplete="one-time-code" inputMode="numeric" dir="ltr" maxLength={6} value={code} onChange={(e) => setCode(captchaAnswerValue(e.target.value))} invalid={!!errors.code} /><FormFeedback>{errors.code}</FormFeedback></div>
-            <div className="mb-3"><Label>رمز عبور جدید</Label><Input aria-label="رمز عبور جدید" type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} invalid={passwordTooShort || !!errors.newPassword} /><FormFeedback>{errors.newPassword || "رمز جدید باید حداقل ۱۰ کاراکتر باشد"}</FormFeedback>{!passwordTooShort && !errors.newPassword && <small className="text-muted">حداقل ۱۰ کاراکتر</small>}</div>
-            <div className="mb-3"><Label>تکرار رمز عبور جدید</Label><Input aria-label="تکرار رمز عبور جدید" type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} invalid={mismatch || !!errors.confirmPassword} /><FormFeedback>{errors.confirmPassword || "تکرار رمز عبور مطابقت ندارد"}</FormFeedback></div>
+            <div className="mb-3"><Label>رمز عبور جدید</Label><Input aria-label="رمز عبور جدید" type="password" autoComplete="new-password" autoCapitalize="none" autoCorrect="off" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} invalid={passwordTooShort || !!errors.newPassword} /><FormFeedback>{errors.newPassword || "رمز جدید باید حداقل ۱۰ کاراکتر باشد"}</FormFeedback>{!passwordTooShort && !errors.newPassword && <small className="text-muted">حداقل ۱۰ کاراکتر</small>}</div>
+            <div className="mb-3"><Label>تکرار رمز عبور جدید</Label><Input aria-label="تکرار رمز عبور جدید" type="password" autoComplete="new-password" autoCapitalize="none" autoCorrect="off" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} invalid={mismatch || !!errors.confirmPassword} /><FormFeedback>{errors.confirmPassword || "تکرار رمز عبور مطابقت ندارد"}</FormFeedback></div>
             <div className="mb-3"><Label>کپچای بازیابی رمز</Label><div className="input-group"><span className="input-group-text bg-white p-1">{captcha.imageDataUrl ? <img src={captcha.imageDataUrl} alt="تصویر کپچای بازیابی رمز" height="42" /> : <span className="text-muted px-2">در حال دریافت…</span>}</span><Input aria-label="پاسخ کپچای بازیابی" inputMode="numeric" maxLength={6} dir="ltr" value={captchaAnswer} onChange={(e) => setCaptchaAnswer(captchaAnswerValue(e.target.value))} invalid={!!errors.captchaAnswer} disabled={captchaLoading || captchaExpiresLeft <= 0 || securityDelay.seconds > 0} /><Button type="button" color="light" onClick={() => fetchCaptcha(true)} disabled={captchaLoading || securityDelay.seconds > 0}><i className="bx bx-reset" /></Button></div>{errors.captchaAnswer && <div className="invalid-feedback d-block">{errors.captchaAnswer}</div>}<small className={captchaExpiresLeft > 0 ? "text-muted" : "text-danger"}>{captchaExpiresLeft > 0 ? `اعتبار کپچا: ${formatTime(captchaExpiresLeft)}` : "کپچا منقضی شده است."}</small></div>
             <div className="d-grid"><Button color="primary" type="submit" disabled={resetDisabled}>{loading ? <Spinner size="sm" /> : "ثبت رمز جدید"}</Button></div>
           </Form>}

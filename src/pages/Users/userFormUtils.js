@@ -26,7 +26,7 @@ export function buildUserPayload(form = {}, { isEdit = false, isAdmin = false } 
     result[field] = value || null;
     return result;
   }, {});
-  if (form.password?.trim()) payload.password = form.password;
+  if (String(form.password ?? "").length > 0) payload.password = form.password;
   if (isAdmin) payload.schoolIds = (form.schoolIds || []).map(Number).filter((id) => Number.isInteger(id) && id > 0);
   return payload;
 }
@@ -63,7 +63,7 @@ export function validateUserForm(form = {}, { isEdit = false, isAdmin = false } 
   const email = String(form.email ?? "").trim();
   if (!String(form.name ?? "").trim()) errors.name = ["نام الزامی است"];
   if (!username) errors.username = ["نام کاربری الزامی است"];
-  if ((!isEdit || password) && password.trim().length < 10) errors.password = ["رمز عبور باید حداقل ۱۰ کاراکتر باشد"];
+  if ((!isEdit || password) && password.length < 10) errors.password = ["رمز عبور باید حداقل ۱۰ کاراکتر باشد"];
   if (password && password !== String(form.confirmPassword ?? "")) errors.confirmPassword = ["تکرار رمز عبور با رمز عبور مطابقت ندارد"];
   if (!phone) errors.phone = ["شماره موبایل الزامی است"];
   if (ssn && !/^\d{10}$/.test(ssn)) errors.ssn = ["کد ملی باید دقیقاً ۱۰ رقم باشد"];

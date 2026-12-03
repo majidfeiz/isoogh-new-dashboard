@@ -31,7 +31,7 @@ export async function resetPassword({ resetToken, code, newPassword, captchaToke
 // مرحله اول ورود: ارسال identifier + password، دریافت otpToken
 export async function login(identifier, password, rememberMe = false, captcha) {
   const url = getApiUrl(API_ROUTES.auth.login);
-  const payload = { identifier, password, rememberMe };
+  const payload = { identifier: String(identifier ?? "").trim(), password, rememberMe };
 
   payload.captchaToken = captcha?.captchaToken;
   payload.captchaAnswer = captcha?.captchaAnswer;

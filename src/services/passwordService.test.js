@@ -38,6 +38,23 @@ test("sends captcha in both login and OTP verification payloads", async () => {
   expect(apiPost).toHaveBeenNthCalledWith(2, "http://127.0.0.1:8040/auth/verify-otp", expect.objectContaining({ otpToken: "otp-token", code: "12345", captchaToken: "otp-cap", captchaAnswer: "4" }), { silent: true })
 })
 
+test("trims only identifier and sends a password with spaces and special characters unchanged", async () => {
+  apiPost.mockResolvedValue({ data: { data: { otpRequired: true, otpToken: "otp-token" } } })
+  await login("  user-name  ", "  P@ss فارسی ۱۲۳  ", false, { captchaToken: "login-cap", captchaAnswer: "123456" })
+  expect(apiPost).toHaveBeenCalledWith("http://127.0.0.1:8040/auth/login", {
+    identifier: "user-name", password: "  P@ss فارسی ۱۲۳  ", rememberMe: false,
+    captchaToken: "login-cap", captchaAnswer: "123456",
+  }, { silent: true })
+})
+
+test("sends the new password unchanged and never sends confirmPassword", async () => {
+  apiPost.mockResolvedValue({ data: { data: null } })
+  await resetPassword({ resetToken: "memory-token", code: "123456", newPassword: "  New P@ss ۱۲۳  ", confirmPassword: "must-not-be-sent", captchaToken: "reset-cap", captchaAnswer: "654321" })
+  const body = apiPost.mock.calls[0][1]
+  expect(body.newPassword).toBe("  New P@ss ۱۲۳  ")
+  expect(body).not.toHaveProperty("confirmPassword")
+})
+
 test("change password excludes confirmation and preserves auth on a wrong-current-password response", async () => {
   apiPatch.mockResolvedValue({ data: { data: null } })
   await changePassword({ current_password: "old", new_password: "new-password", confirm_password: "ignored" })
