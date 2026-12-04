@@ -1,5 +1,5 @@
 import { API_ROUTES, getApiUrl } from "../helpers/apiRoutes.jsx";
-import { apiGet, apiPost } from "../helpers/httpClient.jsx";
+import { apiGet, apiPost, apiPut } from "../helpers/httpClient.jsx";
 
 const unwrap = (response) => response?.data?.data ?? response?.data ?? {};
 
@@ -28,4 +28,12 @@ export async function unblockIpBan(ip, { reason, resetStrikes = false }) {
     { reason, resetStrikes: resetStrikes === true },
     { silent: true }
   ));
+}
+
+export async function getIpBanSettings() {
+  return unwrap(await apiGet(getApiUrl(API_ROUTES.auth.adminIpBanSettings), { silent: true }));
+}
+
+export async function updateIpBanSettings(payload) {
+  return unwrap(await apiPut(getApiUrl(API_ROUTES.auth.adminIpBanSettings), payload, { silent: true }));
 }

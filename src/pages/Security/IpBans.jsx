@@ -10,6 +10,7 @@ import Paginations from "../../components/Common/Paginations.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { getIpBan, getIpBans, unblockIpBan } from "../../services/ipBanService.jsx";
 import { formatIpBanDate, IP_BAN_REASON, IP_BAN_STATUS, ipBanErrorMessage, remainingDuration, toIsoOrUndefined } from "./ipBanUtils.js";
+import IpBanSettings from "./IpBanSettings.jsx";
 
 const INITIAL_FILTERS = {
   search: "", status: "active", reason: "", minStrikeCount: "", from: "", to: "",
@@ -71,6 +72,7 @@ export default function IpBans() {
   document.title = "IPهای مسدودشده | آیسوق";
   const { hasPermission } = useAuth();
   const canUnblock = hasPermission("auth.ip-bans.unblock");
+  const canManageSettings = hasPermission("auth.ip-bans.settings");
   const [filters, setFilters] = useState(INITIAL_FILTERS);
   const [applied, setApplied] = useState(INITIAL_FILTERS);
   const [items, setItems] = useState([]);
@@ -115,6 +117,7 @@ export default function IpBans() {
 
   return <div className="page-content"><Container fluid>
     <Breadcrumbs title="امنیت" breadcrumbItem="IPهای مسدودشده" />
+    {canManageSettings && <IpBanSettings />}
     <Card><CardBody><Form onSubmit={applyFilters}><Row className="g-3">
       <Col lg="3" md="6"><FormGroup><Label for="ip-search">جست‌وجوی IP</Label><Input id="ip-search" value={filters.search} onChange={(e) => setFilter("search", e.target.value)} placeholder="IPv4 یا IPv6" dir="ltr" /></FormGroup></Col>
       <Col lg="2" md="6"><FormGroup><Label for="ip-status">وضعیت</Label><Input id="ip-status" type="select" value={filters.status} onChange={(e) => setFilter("status", e.target.value)}><option value="active">فعال</option><option value="expired">منقضی</option><option value="unblocked">رفع‌شده</option><option value="all">همه</option></Input></FormGroup></Col>

@@ -1,7 +1,7 @@
-import { apiGet, apiPost } from "../helpers/httpClient.jsx";
-import { getIpBan, getIpBans, unblockIpBan } from "./ipBanService.jsx";
+import { apiGet, apiPost, apiPut } from "../helpers/httpClient.jsx";
+import { getIpBan, getIpBans, getIpBanSettings, unblockIpBan, updateIpBanSettings } from "./ipBanService.jsx";
 
-jest.mock("../helpers/httpClient.jsx", () => ({ apiGet: jest.fn(), apiPost: jest.fn() }));
+jest.mock("../helpers/httpClient.jsx", () => ({ apiGet: jest.fn(), apiPost: jest.fn(), apiPut: jest.fn() }));
 
 beforeEach(() => jest.clearAllMocks());
 
@@ -10,6 +10,15 @@ test("sends every list filter and unwraps server pagination", async () => {
   apiGet.mockResolvedValue({ data: { data: { items: [{ ipAddress: "2001:db8::1" }], meta: { page: 3, limit: 100, total: 201, lastPage: 3 } } } });
   await expect(getIpBans(params)).resolves.toEqual(expect.objectContaining({ items: [{ ipAddress: "2001:db8::1" }], meta: expect.objectContaining({ page: 3, total: 201 }) }));
   expect(apiGet).toHaveBeenCalledWith("http://127.0.0.1:8040/auth/admin/ip-bans", { params });
+});
+
+test("gets and fully updates security settings", async () => {
+  apiGet.mockResolvedValue({ data: { data: { initialFailureThreshold: 3 } } });
+  await expect(getIpBanSettings()).resolves.toEqual({ initialFailureThreshold: 3 });
+  const payload = { rateLimits: {}, initialFailureThreshold: 3 };
+  apiPut.mockResolvedValue({ data: { data: payload } });
+  await updateIpBanSettings(payload);
+  expect(apiPut).toHaveBeenCalledWith("http://127.0.0.1:8040/auth/admin/ip-bans/settings", payload, { silent: true });
 });
 
 test("encodes IPv6 in detail and unblock URLs and sends resetStrikes", async () => {

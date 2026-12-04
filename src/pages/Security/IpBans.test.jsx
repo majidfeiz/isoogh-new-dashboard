@@ -5,7 +5,7 @@ import IpBans from "./IpBans.jsx";
 import { getIpBan, getIpBans, unblockIpBan } from "../../services/ipBanService.jsx";
 
 let mockCanUnblock = true;
-jest.mock("../../context/AuthContext.jsx", () => ({ useAuth: () => ({ hasPermission: (permission) => permission !== "auth.ip-bans.unblock" || mockCanUnblock }) }));
+jest.mock("../../context/AuthContext.jsx", () => ({ useAuth: () => ({ hasPermission: (permission) => permission === "auth.ip-bans.settings" ? false : permission !== "auth.ip-bans.unblock" || mockCanUnblock }) }));
 jest.mock("../../services/ipBanService.jsx", () => ({ getIpBans: jest.fn(), getIpBan: jest.fn(), unblockIpBan: jest.fn() }));
 jest.mock("react-toastify", () => ({ toast: { success: jest.fn(), error: jest.fn() } }));
 
@@ -49,6 +49,11 @@ test("requests the selected server page", async () => {
 test("hides unblock operation without permission", async () => {
   mockCanUnblock = false; renderPage(); await screen.findByText("2001:db8::1");
   expect(screen.queryByRole("button", { name: "رفع مسدودی" })).not.toBeInTheDocument();
+});
+
+test("hides security settings without its permission", async () => {
+  renderPage(); await screen.findByText("2001:db8::1");
+  expect(screen.queryByText("تنظیمات امنیت ورود")).not.toBeInTheDocument();
 });
 
 test("validates reason and submits resetStrikes once", async () => {
