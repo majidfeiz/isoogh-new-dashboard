@@ -1,0 +1,3 @@
+import { isValidIp, validateWhitelist, whitelistError } from "./ipWhitelistUtils.js";
+test("accepts IPv4 and IPv6 and rejects invalid addresses and CIDR", () => { expect(isValidIp("192.0.2.20")).toBe(true); expect(isValidIp("2001:db8::1")).toBe(true); expect(isValidIp("999.1.1.1")).toBe(false); expect(isValidIp("192.0.2.0/24")).toBe(false); });
+test("validates fields and maps duplicate error", () => { expect(validateWhitelist({ ipAddress: "bad", title: "x", reason: "a".repeat(501) })).toEqual(expect.objectContaining({ ipAddress: expect.any(String), title: expect.any(String), reason: expect.any(String) })); expect(whitelistError({ response: { status: 409 } }, "x")).toBe("این IP قبلاً در لیست سفید ثبت شده است"); });

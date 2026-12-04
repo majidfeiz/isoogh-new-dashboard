@@ -19,6 +19,8 @@ export const API_ROUTES = {
     adminRevokeAllSessions: "/auth/admin/sessions/execute-revoke-all",
     adminIpBans: "/auth/admin/ip-bans",
     adminIpBanSettings: "/auth/admin/ip-bans/settings",
+    adminIpBanWhitelist: "/auth/admin/ip-bans/whitelist",
+    adminIpBanWhitelistItem: (id) => `/auth/admin/ip-bans/whitelist/${id}`,
     adminIpBan: (ip) => `/auth/admin/ip-bans/${encodeURIComponent(ip)}`,
     adminIpBanUnblock: (ip) => `/auth/admin/ip-bans/${encodeURIComponent(ip)}/execute-unblock`,
   },

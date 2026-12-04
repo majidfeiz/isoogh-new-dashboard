@@ -40,6 +40,8 @@ export const API_ROUTES = {
     adminRevokeAllSessions: `${API_VERSION.v1}/auth/admin/sessions/execute-revoke-all`,
     adminIpBans: `${API_VERSION.v1}/auth/admin/ip-bans`,
     adminIpBanSettings: `${API_VERSION.v1}/auth/admin/ip-bans/settings`,
+    adminIpBanWhitelist: `${API_VERSION.v1}/auth/admin/ip-bans/whitelist`,
+    adminIpBanWhitelistItem: (id) => `${API_VERSION.v1}/auth/admin/ip-bans/whitelist/${id}`,
     adminIpBan: (ip) => `${API_VERSION.v1}/auth/admin/ip-bans/${encodeURIComponent(ip)}`,
     adminIpBanUnblock: (ip) => `${API_VERSION.v1}/auth/admin/ip-bans/${encodeURIComponent(ip)}/execute-unblock`,
   },
