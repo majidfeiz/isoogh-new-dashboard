@@ -39,6 +39,7 @@ export const API_ROUTES = {
     adminSessions: `${API_VERSION.v1}/auth/admin/sessions`,
     adminRevokeAllSessions: `${API_VERSION.v1}/auth/admin/sessions/execute-revoke-all`,
     adminIpBans: `${API_VERSION.v1}/auth/admin/ip-bans`,
+    adminIpBanSettings: `${API_VERSION.v1}/auth/admin/ip-bans/settings`,
     adminIpBan: (ip) => `${API_VERSION.v1}/auth/admin/ip-bans/${encodeURIComponent(ip)}`,
     adminIpBanUnblock: (ip) => `${API_VERSION.v1}/auth/admin/ip-bans/${encodeURIComponent(ip)}/execute-unblock`,
   },
