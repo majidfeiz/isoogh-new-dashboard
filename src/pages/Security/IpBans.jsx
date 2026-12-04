@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Alert, Badge, Button, Card, CardBody, Col, Container, Form, FormGroup, Input, Label,
   Modal, ModalBody, ModalFooter, ModalHeader, Offcanvas, OffcanvasBody, OffcanvasHeader,
-  Row, Spinner, Table,
+  Nav, NavItem, NavLink, Row, Spinner, Table,
 } from "reactstrap";
 import { toast } from "react-toastify";
 import Breadcrumbs from "../../components/Common/Breadcrumb.jsx";
@@ -11,6 +11,7 @@ import { useAuth } from "../../context/AuthContext.jsx";
 import { getIpBan, getIpBans, unblockIpBan } from "../../services/ipBanService.jsx";
 import { formatIpBanDate, IP_BAN_REASON, IP_BAN_STATUS, ipBanErrorMessage, remainingDuration, toIsoOrUndefined } from "./ipBanUtils.js";
 import IpBanSettings from "./IpBanSettings.jsx";
+import IpWhitelist from "./IpWhitelist.jsx";
 
 const INITIAL_FILTERS = {
   search: "", status: "active", reason: "", minStrikeCount: "", from: "", to: "",
@@ -73,6 +74,9 @@ export default function IpBans() {
   const { hasPermission } = useAuth();
   const canUnblock = hasPermission("auth.ip-bans.unblock");
   const canManageSettings = hasPermission("auth.ip-bans.settings");
+  const canViewWhitelist = hasPermission("auth.ip-bans.whitelist.index");
+  const canManageWhitelist = hasPermission("auth.ip-bans.whitelist.manage");
+  const [activeTab, setActiveTab] = useState("bans");
   const [filters, setFilters] = useState(INITIAL_FILTERS);
   const [applied, setApplied] = useState(INITIAL_FILTERS);
   const [items, setItems] = useState([]);
@@ -117,7 +121,10 @@ export default function IpBans() {
 
   return <div className="page-content"><Container fluid>
     <Breadcrumbs title="امنیت" breadcrumbItem="IPهای مسدودشده" />
-    {canManageSettings && <IpBanSettings />}
+    <Nav tabs className="mb-4"><NavItem><NavLink href="#" active={activeTab === "bans"} onClick={(event) => { event.preventDefault(); setActiveTab("bans"); }}>IPهای مسدودشده</NavLink></NavItem>{canManageSettings && <NavItem><NavLink href="#" active={activeTab === "settings"} onClick={(event) => { event.preventDefault(); setActiveTab("settings"); }}>تنظیمات امنیت ورود</NavLink></NavItem>}{canViewWhitelist && <NavItem><NavLink href="#" active={activeTab === "whitelist"} onClick={(event) => { event.preventDefault(); setActiveTab("whitelist"); }}>لیست سفید IP</NavLink></NavItem>}</Nav>
+    {activeTab === "settings" && canManageSettings && <IpBanSettings />}
+    {activeTab === "whitelist" && canViewWhitelist && <IpWhitelist canManage={canManageWhitelist} onBanRefresh={load} />}
+    {activeTab === "bans" && <>
     <Card><CardBody><Form onSubmit={applyFilters}><Row className="g-3">
       <Col lg="3" md="6"><FormGroup><Label for="ip-search">جست‌وجوی IP</Label><Input id="ip-search" value={filters.search} onChange={(e) => setFilter("search", e.target.value)} placeholder="IPv4 یا IPv6" dir="ltr" /></FormGroup></Col>
       <Col lg="2" md="6"><FormGroup><Label for="ip-status">وضعیت</Label><Input id="ip-status" type="select" value={filters.status} onChange={(e) => setFilter("status", e.target.value)}><option value="active">فعال</option><option value="expired">منقضی</option><option value="unblocked">رفع‌شده</option><option value="all">همه</option></Input></FormGroup></Col>
@@ -143,6 +150,7 @@ export default function IpBans() {
       <FormGroup check><Input id="reset-strikes" type="checkbox" checked={resetStrikes} onChange={(e) => setResetStrikes(e.target.checked)} /><Label for="reset-strikes" check>پاک کردن سابقه strike</Label></FormGroup>
       {resetStrikes && <Alert color="danger" className="mt-3 mb-0">با انتخاب این گزینه، سابقه دفعات مسدودی این IP نیز صفر می‌شود.</Alert>}
     </ModalBody><ModalFooter><Button color="light" onClick={closeUnblock} disabled={submitting}>انصراف</Button><Button color="danger" onClick={submitUnblock} disabled={!reasonValid || submitting}>{submitting ? <><Spinner size="sm" className="me-1" />در حال ارسال...</> : "رفع مسدودی"}</Button></ModalFooter></Modal>
+    </>}
   </Container></div>;
 }
 

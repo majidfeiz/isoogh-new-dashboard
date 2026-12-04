@@ -5,7 +5,8 @@ import IpBans from "./IpBans.jsx";
 import { getIpBan, getIpBans, unblockIpBan } from "../../services/ipBanService.jsx";
 
 let mockCanUnblock = true;
-jest.mock("../../context/AuthContext.jsx", () => ({ useAuth: () => ({ hasPermission: (permission) => permission === "auth.ip-bans.settings" ? false : permission !== "auth.ip-bans.unblock" || mockCanUnblock }) }));
+let mockCanViewWhitelist = false;
+jest.mock("../../context/AuthContext.jsx", () => ({ useAuth: () => ({ hasPermission: (permission) => permission === "auth.ip-bans.settings" ? false : permission === "auth.ip-bans.whitelist.index" ? mockCanViewWhitelist : permission !== "auth.ip-bans.unblock" || mockCanUnblock }) }));
 jest.mock("../../services/ipBanService.jsx", () => ({ getIpBans: jest.fn(), getIpBan: jest.fn(), unblockIpBan: jest.fn() }));
 jest.mock("react-toastify", () => ({ toast: { success: jest.fn(), error: jest.fn() } }));
 
@@ -14,7 +15,7 @@ const response = (overrides = {}) => ({ items: [item], meta: { page: 1, limit: 2
 const renderPage = () => render(<MemoryRouter><IpBans /></MemoryRouter>);
 
 beforeEach(() => {
-  jest.clearAllMocks(); mockCanUnblock = true;
+  jest.clearAllMocks(); mockCanUnblock = true; mockCanViewWhitelist = false;
   getIpBans.mockResolvedValue(response()); getIpBan.mockResolvedValue(item); unblockIpBan.mockResolvedValue({});
 });
 
@@ -54,6 +55,11 @@ test("hides unblock operation without permission", async () => {
 test("hides security settings without its permission", async () => {
   renderPage(); await screen.findByText("2001:db8::1");
   expect(screen.queryByText("تنظیمات امنیت ورود")).not.toBeInTheDocument();
+});
+
+test("shows whitelist tab only with view permission", async () => {
+  mockCanViewWhitelist = true; renderPage(); await screen.findByText("2001:db8::1");
+  expect(screen.getByText("لیست سفید IP")).toBeInTheDocument();
 });
 
 test("validates reason and submits resetStrikes once", async () => {

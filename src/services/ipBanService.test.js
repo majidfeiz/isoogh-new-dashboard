@@ -1,7 +1,7 @@
-import { apiGet, apiPost, apiPut } from "../helpers/httpClient.jsx";
-import { getIpBan, getIpBans, getIpBanSettings, unblockIpBan, updateIpBanSettings } from "./ipBanService.jsx";
+import { apiDelete, apiGet, apiPatch, apiPost, apiPut } from "../helpers/httpClient.jsx";
+import { createIpWhitelist, deleteIpWhitelist, getIpBan, getIpBans, getIpBanSettings, getIpWhitelist, unblockIpBan, updateIpBanSettings, updateIpWhitelist } from "./ipBanService.jsx";
 
-jest.mock("../helpers/httpClient.jsx", () => ({ apiGet: jest.fn(), apiPost: jest.fn(), apiPut: jest.fn() }));
+jest.mock("../helpers/httpClient.jsx", () => ({ apiGet: jest.fn(), apiPost: jest.fn(), apiPut: jest.fn(), apiPatch: jest.fn(), apiDelete: jest.fn() }));
 
 beforeEach(() => jest.clearAllMocks());
 
@@ -19,6 +19,16 @@ test("gets and fully updates security settings", async () => {
   apiPut.mockResolvedValue({ data: { data: payload } });
   await updateIpBanSettings(payload);
   expect(apiPut).toHaveBeenCalledWith("http://127.0.0.1:8040/auth/admin/ip-bans/settings", payload, { silent: true });
+});
+
+test("supports whitelist list and mutations", async () => {
+  apiGet.mockResolvedValue({ data: { data: { items: [], meta: { total: 0 } } } });
+  await getIpWhitelist({ status: "active", page: 1, limit: 20 });
+  expect(apiGet).toHaveBeenCalledWith(expect.stringContaining("/auth/admin/ip-bans/whitelist"), { params: { status: "active", page: 1, limit: 20 }, silent: true });
+  apiPost.mockResolvedValue({ data: {} }); apiPatch.mockResolvedValue({ data: {} }); apiDelete.mockResolvedValue({ data: {} });
+  await createIpWhitelist({ ipAddress: "192.0.2.20", title: "دفتر" }); await updateIpWhitelist(2, { isActive: false }); await deleteIpWhitelist(2);
+  expect(apiPatch).toHaveBeenCalledWith(expect.stringContaining("/whitelist/2"), { isActive: false }, { silent: true });
+  expect(apiDelete).toHaveBeenCalledWith(expect.stringContaining("/whitelist/2"), { silent: true });
 });
 
 test("encodes IPv6 in detail and unblock URLs and sends resetStrikes", async () => {
