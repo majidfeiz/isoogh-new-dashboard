@@ -145,8 +145,10 @@ test("keeps an adviser selectable and allows another invoice when the period was
   await screen.findByText("مریم احمدی");
   const adviserCheckbox = screen.getByLabelText("انتخاب مریم احمدی");
   expect(adviserCheckbox).not.toBeDisabled();
+  expect(adviserCheckbox).toHaveAttribute("aria-checked", "false");
   expect(screen.queryByText(/برای مشاور انتخاب‌شده در این دوره قبلاً فاکتور صادر شده است/)).not.toBeInTheDocument();
   fireEvent.click(adviserCheckbox);
+  expect(adviserCheckbox).toHaveAttribute("aria-checked", "true");
   fireEvent.change(screen.getByLabelText("نام و نام خانوادگی"), { target: { value: "کاربر تست" } });
   fireEvent.change(screen.getByLabelText("کد ملی"), { target: { value: "0012345678" } });
 
