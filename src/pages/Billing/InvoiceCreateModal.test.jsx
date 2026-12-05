@@ -182,7 +182,7 @@ test("includes the base amount by default and explains it before submit", async 
   createBillingInvoice.mockResolvedValue({ id: 10 });
   render(<InvoiceCreateModal {...props} />);
   await prepareValidInvoice();
-  expect(screen.getByLabelText("محاسبه مبلغ ظرفیت پایه هر مشاور")).toBeChecked();
+  expect(screen.getByRole("switch", { name: /محاسبه مبلغ ظرفیت پایه هر مشاور/ })).toHaveAttribute("aria-checked", "true");
   expect(screen.getByText("مبلغ پایه محاسبه می‌شود.")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "صدور فاکتور" }));
   await waitFor(() => expect(createBillingInvoice).toHaveBeenCalledWith(expect.objectContaining({ includeBaseAmount: true })));
@@ -192,7 +192,8 @@ test("can exclude the base amount and submits only the backend pricing choice", 
   createBillingInvoice.mockResolvedValue({ id: 11 });
   render(<InvoiceCreateModal {...props} />);
   await prepareValidInvoice();
-  fireEvent.click(screen.getByLabelText("محاسبه مبلغ ظرفیت پایه هر مشاور"));
+  fireEvent.click(screen.getByRole("switch", { name: /محاسبه مبلغ ظرفیت پایه هر مشاور/ }));
+  expect(screen.getByRole("switch", { name: /محاسبه مبلغ ظرفیت پایه هر مشاور/ })).toHaveAttribute("aria-checked", "false");
   expect(screen.getByText(/مبلغ پایه محاسبه نمی‌شود؛ فقط پله‌های مازاد/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "صدور فاکتور" }));
   await waitFor(() => expect(createBillingInvoice).toHaveBeenCalledWith(expect.objectContaining({ includeBaseAmount: false })));
@@ -202,7 +203,7 @@ test("shows the backend error when excluding base produces no billable excess", 
   createBillingInvoice.mockRejectedValue({ response: { status: 400, data: { message: "هیچ ظرفیت مازادی برای صدور فاکتور بدون مبلغ پایه وجود ندارد" } } });
   render(<InvoiceCreateModal {...props} />);
   await prepareValidInvoice();
-  fireEvent.click(screen.getByLabelText("محاسبه مبلغ ظرفیت پایه هر مشاور"));
+  fireEvent.click(screen.getByRole("switch", { name: /محاسبه مبلغ ظرفیت پایه هر مشاور/ }));
   fireEvent.click(screen.getByRole("button", { name: "صدور فاکتور" }));
   expect(await screen.findByText("هیچ ظرفیت مازادی برای صدور فاکتور بدون مبلغ پایه وجود ندارد")).toBeInTheDocument();
   expect(props.toggle).not.toHaveBeenCalled();
