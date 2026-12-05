@@ -19,6 +19,7 @@ Compact locator for active product features. Routes not listed here are mostly i
 | Files | `pages/Files` | `fileService` | `files` | `/files*` |
 | Tickets | `pages/Tickets` | `ticketService` | `tickets` | `/tickets*` |
 | School chat | `pages/Chat` | `chatService` | `chat` | `/chat` |
+| Chat AI assistant | `pages/ChatAi`, `pages/Chat` | `chatAiService` | `chat.ai*` | `/settings/chat-ai`, `/chat` |
 | Notifications | `pages/Notifications` | `notificationService` | `notifications` | `/notifications*` |
 | Audit logs | `pages/AuditLogs` | `auditLogService` | `auditLogs` | `/audit-logs` |
 | Import logs | `pages/ImportLogs` | `importLogService` | `importLogs` | `/import-logs*` |

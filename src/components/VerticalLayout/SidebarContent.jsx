@@ -230,6 +230,15 @@ const SidebarContent = (props) => {
       },
       {
         type: "group",
+        label: "ربات هوشمند چت",
+        icon: "bx bx-bot",
+        permissionAny: ["chat.ai.settings.show", "chat.ai.runs.index"],
+        children: [
+          { label: "تنظیمات و مانیتورینگ", to: "/settings/chat-ai", permission: "chat.ai.settings.show" },
+        ],
+      },
+      {
+        type: "group",
         label: "یکپارچه‌سازی بله",
         icon: "bx bx-message-rounded-dots",
         permissionAny: ["bale.admin.settings.show", "bale.admin.global-settings.show", "bale.admin.connections.index", "bale.admin.health.show", "bale.admin.messages.index", "bale.logs.index"],
