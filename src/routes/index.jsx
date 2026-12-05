@@ -3,6 +3,7 @@ import { Navigate } from "react-router-dom";
 
 // Pages Component
 import Chat from "../pages/Chat/Chat";
+import ChatAiSettings from "../pages/ChatAi/ChatAiSettings.jsx";
 
 // // File Manager
 import FileManager from "../pages/FileManager/index";
@@ -373,6 +374,7 @@ const authProtectedRoutes = [
 
   //chat
   { path: "/chat", component: <Chat /> },
+  { path: "/settings/chat-ai", component: <ProtectedRoute permission="chat.ai.settings.show"><ChatAiSettings /></ProtectedRoute> },
 
   //File Manager
   { path: "/apps-filemanager", component: <FileManager /> },

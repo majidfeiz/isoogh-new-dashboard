@@ -67,6 +67,12 @@ import {
   updateChatMessage,
   uploadChatFile,
 } from "../../services/chatService.jsx";
+import { sendChatAiMessage } from "../../services/chatAiService.jsx";
+import {
+  getLastPersistedMessageId,
+  isPersistedMessageId,
+  isReceiptAtOrAfterMessage,
+} from "./chatRealtimeUtils.js";
 
 const DEFAULT_SETTINGS = {
   isEnabled: true,
@@ -104,6 +110,17 @@ const CHAT_USER_ROLE_LABELS = {
   manager: "مدیر",
   super_adviser: "سرمشاور",
   adviser: "مشاور",
+};
+const AI_TOOL_LABELS = {
+  list_students: "دانش‌آموزان",
+  list_advisers: "مشاوران",
+  list_calls: "تماس‌ها",
+  list_parent_tags: "تگ‌های مجموعه",
+  list_support_forms: "فرم‌های تماس",
+  list_adviser_students: "دانش‌آموزان مشاور",
+  list_support_form_students: "دانش‌آموزان فرم تماس",
+  list_support_form_questions: "سوالات فرم تماس",
+  list_answer_sheets: "پاسخ‌نامه‌ها",
 };
 
 const getId = (item) => item?.id ?? item?._id ?? null;
@@ -887,6 +904,7 @@ const Chat = () => {
   const canDeleteChatMessages = canManageChat || auth?.hasAnyPermission?.(["chat.messages.delete"]);
   const canDeleteConversation = auth?.hasAnyPermission?.(["chat.conversations.delete"]);
   const canManagePersonalBlocks = auth?.hasAnyPermission?.(["chat.personal-blocks.manage"]);
+  const canCreateAiMessages = auth?.hasPermission?.("chat.ai.messages.create");
 
   const socketRef = useRef(null);
   const activeConversationIdRef = useRef(null);
@@ -912,6 +930,7 @@ const Chat = () => {
   const readReceiptLastSentRef = useRef({});
   const localConversationTitlesRef = useRef({});
   const confirmResolverRef = useRef(null);
+  const aiProcessingRef = useRef(false);
 
   const [schools, setSchools] = useState([]);
   const [schoolsLoading, setSchoolsLoading] = useState(false);
@@ -960,6 +979,10 @@ const Chat = () => {
   const [composerBody, setComposerBody] = useState("");
   const [pendingFiles, setPendingFiles] = useState([]);
   const [sending, setSending] = useState(false);
+  const [aiMode, setAiMode] = useState(false);
+  const [aiProcessing, setAiProcessing] = useState(false);
+  const [aiError, setAiError] = useState(null);
+  const [aiToolsByMessageId, setAiToolsByMessageId] = useState({});
   const [forbiddenMessage, setForbiddenMessage] = useState("");
   const [isDraggingFile, setIsDraggingFile] = useState(false);
   const [stickerPickerOpen, setStickerPickerOpen] = useState(false);
@@ -1005,6 +1028,14 @@ const Chat = () => {
     () => conversations.find((item) => item.id === activeConversationId) || null,
     [activeConversationId, conversations]
   );
+  useEffect(() => {
+    setAiMode(false);
+    setAiError(null);
+    setAiProcessing(false);
+  }, [activeConversationId]);
+  useEffect(() => {
+    aiProcessingRef.current = aiProcessing;
+  }, [aiProcessing]);
   const activeConversationMembers = useMemo(() => {
     const source = membersByConversationId[activeConversationId] || getConversationMembers(activeConversation || {});
     return sortConversationMembers(source.map(normalizeConversationMember).filter((member) => member.userId));
@@ -1120,10 +1151,10 @@ const Chat = () => {
     (message = {}) => {
       if (activeConversation?.type !== "direct") return "";
       if (String(message.senderUserId) !== String(currentUserId)) return "";
-      if (!message.id || message.pending) return "در حال ارسال...";
+      if (message.pending || !isPersistedMessageId(message.id)) return "در حال ارسال...";
       const peerUserId = activeDirectPeerUserId;
       const receipt = peerUserId ? readReceiptsByConversationId[activeConversation.id]?.[peerUserId] : null;
-      return Number(receipt?.messageId || 0) >= Number(message.id) ? "خوانده شده" : "ارسال شد";
+      return isReceiptAtOrAfterMessage(receipt?.messageId, message.id) ? "خوانده شده" : "ارسال شد";
     },
     [activeConversation, activeDirectPeerUserId, currentUserId, readReceiptsByConversationId]
   );
@@ -1151,7 +1182,7 @@ const Chat = () => {
   }, []);
 
   const applyReadReceipt = useCallback(({ conversationId, userId, messageId, readAt } = {}) => {
-    if (!conversationId || !userId || !messageId) return;
+    if (!conversationId || !userId || !isPersistedMessageId(messageId)) return;
     setReadReceiptsByConversationId((prev) => {
       const current = prev[conversationId]?.[userId];
       const nextMessageId = Math.max(Number(current?.messageId || 0), Number(messageId || 0));
@@ -1202,11 +1233,11 @@ const Chat = () => {
 
   const queueReadReceipt = useCallback(
     (conversationId, messageId) => {
-      if (!conversationId || !messageId) return;
-      if (Number(readReceiptLastSentRef.current[conversationId] || 0) >= Number(messageId)) return;
+      if (!conversationId || !isPersistedMessageId(messageId)) return;
+      if (Number(readReceiptLastSentRef.current[conversationId] || 0) >= messageId) return;
       if (readReceiptTimerRef.current) clearTimeout(readReceiptTimerRef.current);
       readReceiptTimerRef.current = setTimeout(() => {
-        readReceiptLastSentRef.current[conversationId] = Number(messageId);
+        readReceiptLastSentRef.current[conversationId] = messageId;
         socketRef.current?.emit("message.read", {
           conversationId,
           receipt: { messageId },
@@ -1224,7 +1255,7 @@ const Chat = () => {
           .catch(() => {
             readReceiptLastSentRef.current[conversationId] = Math.max(
               Number(readReceiptLastSentRef.current[conversationId] || 0),
-              Number(messageId)
+              messageId
             );
           });
       }, 500);
@@ -1707,7 +1738,7 @@ const Chat = () => {
         }));
         setMessagesMetaByConversationId((prev) => ({ ...prev, [conversationId]: res.pagination }));
 
-        const lastMessageId = items[items.length - 1]?.id;
+        const lastMessageId = getLastPersistedMessageId(items);
         if (lastMessageId) {
           queueReadReceipt(conversationId, lastMessageId);
         }
@@ -1903,6 +1934,7 @@ const Chat = () => {
 
       if (isActive && !isOwnMessage) {
         queueReadReceipt(message.conversationId, message.id);
+        if (aiProcessingRef.current) setAiProcessing(false);
       }
     });
 
@@ -1987,8 +2019,8 @@ const Chat = () => {
 
   useEffect(() => {
     if (!activeConversationId || !activeMessages.length) return;
-    const lastMessage = activeMessages[activeMessages.length - 1];
-    if (lastMessage?.id) queueReadReceipt(activeConversationId, lastMessage.id);
+    const lastMessageId = getLastPersistedMessageId(activeMessages);
+    if (lastMessageId) queueReadReceipt(activeConversationId, lastMessageId);
   }, [activeConversationId, activeMessages, queueReadReceipt]);
 
   useEffect(() => {
@@ -2131,8 +2163,8 @@ const Chat = () => {
     const el = e.currentTarget;
     isNearMessageBottomRef.current = el.scrollHeight - el.scrollTop - el.clientHeight < 140;
     if (isNearMessageBottomRef.current) {
-      const lastMessage = activeMessages[activeMessages.length - 1];
-      if (lastMessage?.id) queueReadReceipt(activeConversationId, lastMessage.id);
+      const lastMessageId = getLastPersistedMessageId(activeMessages);
+      if (lastMessageId) queueReadReceipt(activeConversationId, lastMessageId);
     }
     if (e.currentTarget.scrollTop > 40 || loadingOlder || messagesLoading) return;
     if (activeMessagesMeta.page >= activeMessagesMeta.lastPage) return;
@@ -2455,7 +2487,52 @@ const Chat = () => {
 
     setSending(true);
     setForbiddenMessage("");
+    setAiError(null);
     try {
+      if (aiMode) {
+        const body = composerBody.trim();
+        if (!body) return;
+        const temporaryId = `ai-temp-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+        const temporaryMessage = normalizeMessage({
+          id: temporaryId,
+          conversationId: activeConversationId,
+          senderUserId: currentUserId,
+          sender: auth?.user,
+          body,
+          createdAt: new Date().toISOString(),
+          pending: true,
+        });
+        appendMessageToState(temporaryMessage);
+        setComposerBody("");
+        setAiProcessing(true);
+        try {
+          const result = await sendChatAiMessage(activeConversationId, body);
+          setMessagesByConversationId((prev) => ({
+            ...prev,
+            [activeConversationId]: (prev[activeConversationId] || []).filter((item) => item.id !== temporaryId),
+          }));
+          const userMessage = normalizeMessage(result.userMessage || {});
+          const botMessage = normalizeMessage(result.botMessage || {});
+          if (userMessage.id) appendMessageToState(userMessage);
+          if (botMessage.id) {
+            appendMessageToState(botMessage);
+            setAiToolsByMessageId((prev) => ({ ...prev, [String(botMessage.id)]: result.toolsUsed || [] }));
+          }
+        } catch (err) {
+          setMessagesByConversationId((prev) => ({
+            ...prev,
+            [activeConversationId]: (prev[activeConversationId] || []).filter((item) => item.id !== temporaryId),
+          }));
+          setComposerBody(body);
+          setAiError({
+            message: err?.response?.data?.message || "دریافت پاسخ از دستیار ناموفق بود.",
+            correlationId: err?.response?.data?.correlationId || err?.response?.headers?.["x-correlation-id"] || null,
+          });
+        } finally {
+          setAiProcessing(false);
+        }
+        return;
+      }
       const attachments = [];
       for (const item of pendingFiles) {
         attachments.push(await uploadPendingFile(item));
@@ -3482,6 +3559,11 @@ const Chat = () => {
                               ) : (
                                 <>
                                   {message.body && <p>{message.body}</p>}
+                                  {!!aiToolsByMessageId[String(message.id)]?.length && (
+                                    <details className="small text-muted mt-2">
+                                      <summary>منابع بررسی‌شده: {aiToolsByMessageId[String(message.id)].map((tool) => AI_TOOL_LABELS[tool] || tool).join("، ")}</summary>
+                                    </details>
+                                  )}
                                   {!!message.attachments.length && (
                                     <div className="school-chat-attachments">
                                       {message.attachments.map((attachment, index) => (
@@ -3545,7 +3627,8 @@ const Chat = () => {
                       )}
                     </div>
 
-                    {!!activeTypingLabel && <div className="school-chat-typing">{activeTypingLabel}</div>}
+                      {!!activeTypingLabel && <div className="school-chat-typing">{activeTypingLabel}</div>}
+                      {aiProcessing && <div className="school-chat-typing"><Spinner size="sm" className="ms-2" />در حال بررسی دسترسی‌ها و دریافت پاسخ…</div>}
 
                     <Form
                       className="school-chat-composer"
@@ -3557,6 +3640,17 @@ const Chat = () => {
                       }}
                       onDragLeave={() => setIsDraggingFile(false)}
                     >
+                      {canCreateAiMessages && <div className="d-flex align-items-center gap-2 mb-2">
+                        <Button type="button" size="sm" color={aiMode ? "primary" : "light"} aria-pressed={aiMode}
+                          onClick={() => { setAiMode((value) => !value); setAiError(null); setPendingFiles([]); }}>
+                          <i className="bx bx-bot ms-1" />{aiMode ? "حالت دستیار فعال است" : "پرسیدن از ربات"}
+                        </Button>
+                        {aiMode && <small className="text-muted">پردازش فایل و عملیات اکسل در نسخه بعدی دستیار فعال می‌شود.</small>}
+                      </div>}
+                      {aiError && <Alert color="danger" className="py-2 mb-2">
+                        {aiError.message}{aiError.correlationId && <> <code dir="ltr">{aiError.correlationId}</code></>}
+                        <Button type="button" size="sm" color="link" onClick={() => { setAiError(null); composerInputRef.current?.focus(); }}>ویرایش و تلاش مجدد</Button>
+                      </Alert>}
                       {!settings.isEnabled && (
                         <Alert color="warning" className="py-2 mb-2">
                           چت این مجموعه غیرفعال است.
@@ -3590,7 +3684,7 @@ const Chat = () => {
                           {composerDisabledMessage}
                         </Alert>
                       )}
-                      {!!pendingFiles.length && (
+                      {!aiMode && !!pendingFiles.length && (
                         <div className="school-chat-pending">
                           {pendingFiles.map((item) => (
                             <div key={item.id} className="school-chat-pending-file">
@@ -3623,7 +3717,7 @@ const Chat = () => {
                           ))}
                         </div>
                       )}
-                      {(voiceRecording || voiceDraft) && (
+                      {!aiMode && (voiceRecording || voiceDraft) && (
                         <div className="school-chat-voice-panel">
                           {voiceRecording ? (
                             <>
@@ -3662,11 +3756,11 @@ const Chat = () => {
                         </div>
                       )}
                       <InputGroup>
-                        <Label className={`btn btn-light mb-0 ${composerDisabled ? "disabled" : ""}`}>
+                        {!aiMode && <Label className={`btn btn-light mb-0 ${composerDisabled ? "disabled" : ""}`}>
                           <i className="bx bx-paperclip" />
                           <Input type="file" multiple hidden disabled={composerDisabled} onChange={handleFileInput} />
-                        </Label>
-                        <Button
+                        </Label>}
+                        {!aiMode && <Button
                           color="light"
                           type="button"
                           className="school-chat-sticker-control"
@@ -3677,23 +3771,23 @@ const Chat = () => {
                           onClick={toggleStickerPicker}
                         >
                           <i className="bx bx-smile" />
-                        </Button>
-                        <Button
+                        </Button>}
+                        {!aiMode && <Button
                           color={voiceRecording ? "danger" : "light"}
                           type="button"
                           disabled={composerDisabled || !!voiceDraft}
                           onClick={voiceRecording ? stopVoiceRecording : startVoiceRecording}
                         >
                           <i className={voiceRecording ? "bx bx-stop" : "bx bx-microphone"} />
-                        </Button>
+                        </Button>}
                         <Input
                           innerRef={composerInputRef}
                           value={composerBody}
                           onChange={handleComposerChange}
-                          placeholder="پیام خود را بنویسید..."
-                          disabled={composerDisabled}
+                          placeholder={aiMode ? "از دستیار هوشمند آیسوق بپرسید…" : "پیام خود را بنویسید..."}
+                          disabled={composerDisabled || aiProcessing}
                         />
-                        <Button color="primary" type="submit" disabled={sending || composerDisabled}>
+                        <Button color="primary" type="submit" disabled={sending || composerDisabled || aiProcessing}>
                           {sending ? <Spinner size="sm" /> : <i className="bx bx-send" />}
                         </Button>
                       </InputGroup>

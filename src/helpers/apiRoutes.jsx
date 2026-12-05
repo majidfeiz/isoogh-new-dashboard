@@ -388,6 +388,10 @@ export const API_ROUTES = {
     schoolBlocks: (schoolId) => `/chat/schools/${schoolId}/admin/blocks`,
     schoolBlock: (schoolId, blockedUserId) =>
       `/chat/schools/${schoolId}/admin/blocks/${blockedUserId}`,
+    aiSettings: "/chat/ai/settings",
+    aiConnectionTest: "/chat/ai/settings/execute-test",
+    aiRuns: "/chat/ai/runs",
+    aiConversationMessages: (conversationId) => `/chat/ai/conversations/${conversationId}/messages`,
   },
   adviserPortal: {
     schools: "/adviser-portal/schools",
