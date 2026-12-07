@@ -361,6 +361,13 @@ After delete, re-fetch the current page: `await fetchData(meta.page, filters, so
 - For a conventional checkbox that cannot use `AccessibleSwitch`, make the wrapper keyboard/clickable (`role="checkbox"`, `tabIndex={0}`, `aria-checked`), keep the input `readOnly`, and set the nested label to `pointerEvents: "none"`. See `ExternalApiClientList.jsx`.
 - Always test both mouse click and keyboard/accessibility state. At minimum assert the `aria-checked` state and that clicking the visible control invokes `onChange` with the inverse value.
 
+### Select controls
+
+- Do not add native HTML/Reactstrap selection controls (`<select>` or `<Input type="select">`) for choosing entities or filter values. All new selection controls must be searchable and use `react-select` with `isSearchable` and `isRtl`.
+- Use a clear Persian search-oriented placeholder and `noOptionsMessage`. Use `isClearable` when clearing the field is valid; required fields may remain non-clearable after selection.
+- For large or server-paginated datasets, search through the Backend instead of assuming the first page contains every option. Debounce remote searches and preserve the currently selected option while editing.
+- Existing native selects may be migrated when their owning page is changed; do not introduce additional native selects.
+
 ---
 
 ## Backend API docs (Swagger)
