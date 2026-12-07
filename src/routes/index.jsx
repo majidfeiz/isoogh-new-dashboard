@@ -214,6 +214,8 @@ import GradeForm from "../pages/Grades/GradeForm.jsx";
 // managers
 import ManagerList from "../pages/Managers/ManagerList.jsx";
 import ManagerForm from "../pages/Managers/ManagerForm.jsx";
+import DataManagerList from "../pages/DataManagers/DataManagerList.jsx";
+import DataManagerForm from "../pages/DataManagers/DataManagerForm.jsx";
 
 // advisers
 import AdviserList from "../pages/Advisers/AdviserList.jsx";
@@ -350,10 +352,10 @@ const authProtectedRoutes = [
   { path: "/billing/invoices", component: <ProtectedRoute permission="billing.invoices.index"><BillingInvoices /></ProtectedRoute> },
   { path: "/billing/invoices/:id", component: <ProtectedRoute permission="billing.invoices.show"><BillingInvoiceDetail /></ProtectedRoute> },
   { path: "/billing/pricing", component: <ProtectedRoute permission="billing.pricing.show"><BillingPricing /></ProtectedRoute> },
-  { path: "/billing/payment/callback", component: <ProtectedRoute permissionAny={["billing.payments.verify", "billing.wallet.topup"]}><BillingCallbackRouter /></ProtectedRoute> },
-  { path: "/billing/wallet", component: <ProtectedRoute permission="billing.wallet.show"><BillingWallet /></ProtectedRoute> },
-  { path: "/billing/wallets", component: <ProtectedRoute permission="billing.wallet.show"><BillingWallets /></ProtectedRoute> },
-  { path: "/billing/wallet/callback", component: <ProtectedRoute permission="billing.wallet.topup"><BillingWalletCallback /></ProtectedRoute> },
+  { path: "/billing/payment/callback", component: <ProtectedRoute permissionAny={["billing.payments.verify", "billing.wallet.topup"]} excludeRoles={["data_manager"]}><BillingCallbackRouter /></ProtectedRoute> },
+  { path: "/billing/wallet", component: <ProtectedRoute permission="billing.wallet.show" excludeRoles={["data_manager"]}><BillingWallet /></ProtectedRoute> },
+  { path: "/billing/wallets", component: <ProtectedRoute permission="billing.wallet.show" excludeRoles={["data_manager"]}><BillingWallets /></ProtectedRoute> },
+  { path: "/billing/wallet/callback", component: <ProtectedRoute permission="billing.wallet.topup" excludeRoles={["data_manager"]}><BillingWalletCallback /></ProtectedRoute> },
   { path: "/billing/auto-invoices", component: <ProtectedRoute permission="billing.auto-invoices.index"><BillingAutoInvoices /></ProtectedRoute> },
   { path: "/billing/payment-logs", component: <ProtectedRoute permission="audit-logs.index"><PaymentAuditLogs /></ProtectedRoute> },
   { path: "/billing/gateway-logs", component: <ProtectedRoute permission="billing.gateway-logs.index"><BillingGatewayLogs /></ProtectedRoute> },
@@ -430,6 +432,10 @@ const authProtectedRoutes = [
   { path: "/managers", component: <ManagerList /> },
   { path: "/managers/create", component: <ManagerForm /> },
   { path: "/managers/:id/edit", component: <ManagerForm /> },
+  { path: "/data-managers", component: <ProtectedRoute permissionAny={["data-managers.index", "data-managers.show", "data-managers.create", "data-managers.update", "data-managers.delete"]}><DataManagerList /></ProtectedRoute> },
+  { path: "/data-managers/create", component: <ProtectedRoute permission="data-managers.create"><DataManagerForm /></ProtectedRoute> },
+  { path: "/data-managers/:id", component: <ProtectedRoute permission="data-managers.show"><DataManagerForm readOnly /></ProtectedRoute> },
+  { path: "/data-managers/:id/edit", component: <ProtectedRoute permission="data-managers.update"><DataManagerForm /></ProtectedRoute> },
 
   // Advisers
   { path: "/advisers", component: <AdviserList /> },

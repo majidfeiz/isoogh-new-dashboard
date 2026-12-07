@@ -39,14 +39,17 @@ import { getAllParentTagValues, getParentTags } from "../../services/parentTagSe
 import { useAuth } from "../../context/AuthContext.jsx";
 import { adviserAccountActive, adviserAccountErrorMessage, INACTIVE_CONFIRMATION, withAdviserAccountStatus } from "./adviserAccountStatusUtils.js";
 import { TAG_SELECT_STYLES } from "../SupportForms/tagSelectStyles.js";
+import { getBillingInvoice } from "../../services/billingService.jsx";
+import CapacityInvoiceAlert from "./CapacityInvoiceAlert.jsx";
+import { capacityInvoiceFromError } from "./capacityInvoice.js";
 
 const AdviserStudents = () => {
   const { adviserId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const { hasPermission } = useAuth();
+  const { hasPermission, selectedSchoolId } = useAuth();
   const [adviserInfo, setAdviserInfo] = useState(location.state?.adviser || null);
-  const schoolId = location.state?.schoolId || "";
+  const schoolId = location.state?.schoolId || selectedSchoolId || "";
   const [accountLoading, setAccountLoading] = useState(false);
 
   document.title = "دانش‌آموزان مشاور | داشبورد آیسوق";
@@ -64,6 +67,9 @@ const AdviserStudents = () => {
   const [loading, setLoading] = useState(false);
   const [submitLoading, setSubmitLoading] = useState(false);
   const [alert, setAlert] = useState(null);
+  const [capacityInvoice, setCapacityInvoice] = useState(null);
+  const [pendingAttach, setPendingAttach] = useState(null);
+  const [invoiceRefreshing, setInvoiceRefreshing] = useState(false);
 
   const [deleteModal, setDeleteModal] = useState(false);
   const [pendingDelete, setPendingDelete] = useState(null);
@@ -102,6 +108,7 @@ const AdviserStudents = () => {
 
       try {
         const res = await getAdviserStudents(adviserId, {
+          schoolId: Number(schoolId),
           page,
           limit: meta.limit,
           search: currentFilters.search || undefined,
@@ -127,8 +134,32 @@ const AdviserStudents = () => {
         setLoading(false);
       }
     },
-    [adviserId, meta.limit, sort]
+    [adviserId, meta.limit, schoolId, sort]
   );
+
+  const rememberCapacityInvoice = useCallback((error, retry) => {
+    const required = capacityInvoiceFromError(error);
+    if (!required) return false;
+    setCapacityInvoice(required);
+    setPendingAttach(() => retry);
+    setAlert(null);
+    return true;
+  }, []);
+
+  const refreshCapacityInvoice = async () => {
+    if (!capacityInvoice?.invoiceId) return;
+    setInvoiceRefreshing(true);
+    try { const invoice = await getBillingInvoice(capacityInvoice.invoiceId, schoolId); setCapacityInvoice((current) => ({ ...current, invoiceStatus: invoice.status })); }
+    finally { setInvoiceRefreshing(false); }
+  };
+
+  const retryCapacityAttach = async () => {
+    if (!pendingAttach || capacityInvoice?.invoiceStatus !== "paid") return;
+    setSubmitLoading(true);
+    try { await pendingAttach(); setCapacityInvoice(null); setPendingAttach(null); setSelectedCandidates(new Set()); setAlert({ type: "success", message: "اتصال دانش‌آموز پس از پرداخت با موفقیت انجام شد." }); await fetchData(meta.page, filters, sort, { preserveAlert: true }); }
+    catch (error) { if (!rememberCapacityInvoice(error, pendingAttach)) setAlert({ type: "danger", message: error?.response?.data?.message || "تلاش مجدد اتصال ناموفق بود." }); }
+    finally { setSubmitLoading(false); }
+  };
 
   useEffect(() => {
     fetchData(1, filters, sort);
@@ -208,6 +239,7 @@ const AdviserStudents = () => {
 
     try {
       const res = await getAdviserStudentCandidates(adviserId, {
+        schoolId: Number(schoolId),
         page: 1,
         limit: 20,
         search,
@@ -238,7 +270,8 @@ const AdviserStudents = () => {
     setAlert(null);
 
     try {
-      const res = await attachAdviserStudentsBySearch(adviserId, { search });
+      const payload = { search, schoolId: Number(schoolId) };
+      const res = await attachAdviserStudentsBySearch(adviserId, payload);
       const result = res?.data || res || {};
       const added = result.added ?? "-";
       const skipped = result.skipped ?? "-";
@@ -253,6 +286,7 @@ const AdviserStudents = () => {
       setCandidateResults([]);
       setSelectedCandidates(new Set());
     } catch (e) {
+      if (rememberCapacityInvoice(e, () => attachAdviserStudentsBySearch(adviserId, { search, schoolId: Number(schoolId) }))) return;
       console.error("خطا در افزودن دانش‌آموز بر اساس جستجو", e);
       setAlert({ type: "danger", message: "خطا در افزودن بر اساس جستجو." });
     } finally {
@@ -277,14 +311,15 @@ const AdviserStudents = () => {
     setAlert(null);
 
     try {
-      await attachAdviserStudents(adviserId, {
-        studentIds: Array.from(selectedCandidates).map((value) => Number(value)),
-      });
+      const payload = { studentIds: Array.from(selectedCandidates).map((value) => Number(value)), schoolId: Number(schoolId) };
+      await attachAdviserStudents(adviserId, payload);
 
       setAlert({ type: "success", message: "دانش‌آموزان انتخاب‌شده اضافه شدند." });
       setSelectedCandidates(new Set());
       await fetchData(meta.page, filters, sort, { preserveAlert: true });
     } catch (e) {
+      const payload = { studentIds: Array.from(selectedCandidates).map((value) => Number(value)), schoolId: Number(schoolId) };
+      if (rememberCapacityInvoice(e, () => attachAdviserStudents(adviserId, payload))) return;
       console.error("خطا در افزودن دانش‌آموزان انتخاب‌شده", e);
       setAlert({ type: "danger", message: "خطا در افزودن انتخاب‌ها." });
     } finally {
@@ -306,7 +341,7 @@ const AdviserStudents = () => {
     setAlert(null);
 
     try {
-      await detachAdviserStudent(adviserId, studentId);
+      await detachAdviserStudent(adviserId, studentId, schoolId);
       setAlert({ type: "success", message: "دانش‌آموز حذف شد." });
       await fetchData(meta.page, filters, sort, { preserveAlert: true });
     } catch (e) {
@@ -324,7 +359,7 @@ const AdviserStudents = () => {
     setAlert(null);
 
     try {
-      const res = await detachAdviserStudents(adviserId);
+      const res = await detachAdviserStudents(adviserId, schoolId);
       const removed = res?.data?.removed ?? res?.removed;
 
       setAlert({
@@ -443,7 +478,7 @@ const AdviserStudents = () => {
     setTagAlert(null);
 
     try {
-      const payload = {};
+      const payload = { schoolId: Number(schoolId) };
       if (selectedParentTag) payload.tagId = Number(selectedParentTag);
       if (selectedTagValue) payload.subTagId = Number(selectedTagValue);
 
@@ -466,6 +501,8 @@ const AdviserStudents = () => {
       setAlert(outcome);
       setTagAlert(outcome);
     } catch (e) {
+      const payload = { schoolId: Number(schoolId), tagId: Number(selectedParentTag), ...(selectedTagValue ? { subTagId: Number(selectedTagValue) } : {}) };
+      if (rememberCapacityInvoice(e, () => attachAdviserStudentsByTag(adviserId, payload))) { setTagModal(false); return; }
       console.error("خطا در افزودن دانش‌آموز بر اساس تگ", e);
       const error = { type: "danger", message: e?.response?.data?.message || "خطا در افزودن بر اساس تگ." };
       setAlert(error);
@@ -684,6 +721,7 @@ const AdviserStudents = () => {
                     {alert.message}
                   </Alert>
                 )}
+                <CapacityInvoiceAlert invoice={capacityInvoice} schoolId={schoolId} refreshing={invoiceRefreshing} retrying={submitLoading} onRefresh={refreshCapacityInvoice} onRetry={retryCapacityAttach} />
 
                 <Card className="border mb-4">
                   <CardHeader className="bg-light d-flex flex-wrap align-items-center justify-content-between gap-2">
