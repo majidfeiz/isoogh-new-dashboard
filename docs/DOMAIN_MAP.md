@@ -9,6 +9,7 @@ Compact locator for active product features. Routes not listed here are mostly i
 | Authorization | `pages/Permissions`, `pages/Roles` | `permissionService`, `roleService` | `permissions`, `roles` | `/permissions*`, `/roles*` |
 | Users/impersonation/role import | `pages/Users` | `userService`, `userSwitchService` | `users`, `userSwitch` | `/users*` |
 | Managers | `pages/Managers` | `managerService` | `managers` | `/managers*` |
+| Data managers | `pages/DataManagers` | `dataManagerService` | `dataManagers` | `/data-managers*` |
 | Advisers | `pages/Advisers` | `adviserService` | `advisers` | `/advisers*` |
 | Students | `pages/Students` | `studentService` | `students` | `/students*` |
 | Schools | `pages/Schools` | `schoolService` | `schools` | `/schools*` |

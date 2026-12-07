@@ -95,7 +95,7 @@ export const formatJalali = (value) => {
   }).format(date);
 };
 
-export const STATUS_LABELS = { unpaid: "پرداخت‌نشده", paid: "پرداخت‌شده", expired: "منقضی" };
+export const STATUS_LABELS = { unpaid: "پرداخت‌نشده", pending: "در انتظار پرداخت", paid: "پرداخت‌شده", failed: "ناموفق", expired: "منقضی" };
 export const INVOICE_TYPE_LABELS = { adviser_subscription: "اشتراک مشاور", custom: "سفارشی", capacity_topup: "افزایش ظرفیت" };
 const backendErrorMessage = (error) => {
   const message = error?.response?.data?.message;

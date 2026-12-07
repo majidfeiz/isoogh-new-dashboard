@@ -75,6 +75,13 @@ export const API_ROUTES = {
     importRoles: "/authorization/users/roles/import",
     importRolesTemplate: "/authorization/users/roles/import/template",
   },
+  dataManagers: {
+    list: "/data-managers",
+    create: "/data-managers",
+    detail: (id) => `/data-managers/${id}`,
+    update: (id) => `/data-managers/${id}`,
+    delete: (id) => `/data-managers/${id}`,
+  },
   parentTags: {
     studentTags: (studentId) => `/parent-tags/students/${studentId}`,
     list: "/parent-tags",

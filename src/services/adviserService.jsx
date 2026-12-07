@@ -146,15 +146,15 @@ export async function attachAdviserStudentsByTag(adviserId, payload) {
   return response.data;
 }
 
-export async function detachAdviserStudent(adviserId, studentId) {
+export async function detachAdviserStudent(adviserId, studentId, schoolId) {
   const url = getApiUrl(API_ROUTES.advisers.detachStudent(adviserId, studentId));
-  const response = await apiDelete(url);
+  const response = await apiDelete(url, { params: { schoolId: Number(schoolId) } });
   return response.data;
 }
 
-export async function detachAdviserStudents(adviserId) {
+export async function detachAdviserStudents(adviserId, schoolId) {
   const url = getApiUrl(API_ROUTES.advisers.students(adviserId));
-  const response = await apiDelete(url);
+  const response = await apiDelete(url, { params: { schoolId: Number(schoolId) } });
   return response.data;
 }
 

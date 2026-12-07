@@ -1,0 +1,18 @@
+import React, { useEffect, useState } from "react";
+import { Alert, Button, Card, CardBody, Col, Form, FormFeedback, FormGroup, Input, Label, Row } from "reactstrap";
+import { useNavigate, useParams } from "react-router-dom";
+import Breadcrumbs from "../../components/Common/Breadcrumb";
+import { useAuth } from "../../context/AuthContext.jsx";
+import { createDataManager, getDataManager, updateDataManager } from "../../services/dataManagerService.jsx";
+import { getUsers } from "../../services/userService.jsx";
+import { getSchools } from "../../services/schoolService.jsx";
+
+const backendMessage = (error) => { const message = error?.response?.data?.message; return Array.isArray(message) ? message.join("، ") : message || error?.response?.data?.error || "ذخیره مدیر داده انجام نشد."; };
+export default function DataManagerForm({ readOnly = false }) {
+  const { id } = useParams(); const navigate = useNavigate(); const { selectedSchoolId } = useAuth();
+  const [form, setForm] = useState({ userId: "", schoolId: selectedSchoolId || "" }); const [users, setUsers] = useState([]); const [schools, setSchools] = useState([]); const [alert, setAlert] = useState(""); const [loading, setLoading] = useState(false);
+  useEffect(() => { Promise.all([getUsers({ page: 1, limit: 100 }), getSchools({ page: 1, limit: 100 })]).then(([u, s]) => { setUsers(u.items); setSchools(s.items); }); }, []);
+  useEffect(() => { if (!id || !selectedSchoolId) return; setLoading(true); getDataManager(id, selectedSchoolId).then((item) => setForm({ userId: item.userId ?? item.user_id ?? item.user?.id ?? "", schoolId: item.schoolId ?? item.school_id ?? item.school?.id ?? selectedSchoolId })).catch((e) => setAlert(backendMessage(e))).finally(() => setLoading(false)); }, [id, selectedSchoolId]);
+  const submit = async (event) => { event.preventDefault(); if (!form.userId || !form.schoolId) return; setLoading(true); setAlert(""); try { if (id) await updateDataManager(id, selectedSchoolId, form); else await createDataManager(form); navigate("/data-managers"); } catch (e) { setAlert(backendMessage(e)); } finally { setLoading(false); } };
+  return <div className="page-content"><div className="container-fluid"><Breadcrumbs title="مدیران داده" breadcrumbItem={readOnly ? "جزئیات" : id ? "ویرایش" : "ایجاد"}/><Row><Col lg={8}><Card><CardBody>{alert && <Alert color="danger">{alert}</Alert>}<Form onSubmit={submit}><Row><Col md={6}><FormGroup><Label for="data-manager-user">کاربر</Label><Input id="data-manager-user" type="select" value={form.userId} disabled={readOnly || loading} invalid={!form.userId} onChange={(e) => setForm({ ...form, userId: e.target.value })}><option value="">انتخاب کاربر</option>{users.map((u) => <option key={u.id} value={u.id}>{u.name || u.fullName || u.username || u.id}</option>)}</Input>{!form.userId && <FormFeedback>کاربر الزامی است.</FormFeedback>}</FormGroup></Col><Col md={6}><FormGroup><Label for="data-manager-school">مجموعه</Label><Input id="data-manager-school" type="select" value={form.schoolId} disabled={readOnly || loading} invalid={!form.schoolId} onChange={(e) => setForm({ ...form, schoolId: e.target.value })}><option value="">انتخاب مجموعه</option>{schools.map((s) => <option key={s.id} value={s.id}>{s.name || s.title || s.id}</option>)}</Input>{!form.schoolId && <FormFeedback>مجموعه الزامی است.</FormFeedback>}</FormGroup></Col></Row><div className="d-flex gap-2">{!readOnly && <Button type="submit" color="primary" disabled={loading || !form.userId || !form.schoolId}>ذخیره</Button>}<Button type="button" onClick={() => navigate(-1)}>بازگشت</Button></div></Form></CardBody></Card></Col></Row></div></div>;
+}

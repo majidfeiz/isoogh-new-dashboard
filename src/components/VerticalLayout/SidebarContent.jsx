@@ -209,10 +209,10 @@ const SidebarContent = (props) => {
         permissionAny: ["billing.invoices.index", "billing.pricing.show", "billing.wallet.show", "billing.auto-invoices.index", "audit-logs.index", "billing.gateway-logs.index"],
         children: [
           { label: "فاکتورها", to: "/billing/invoices", permission: "billing.invoices.index" },
-          { label: "کیف پول", to: "/billing/wallet", permission: "billing.wallet.show" },
-          { label: "کیف پول مجموعه‌ها", to: "/billing/wallets", permission: "billing.wallet.show" },
-          { label: "لاگ عملیات پرداخت", to: "/billing/payment-logs", permission: "audit-logs.index" },
-          { label: "لاگ درگاه پرداخت", to: "/billing/gateway-logs", permission: "billing.gateway-logs.index" },
+          { label: "کیف پول", to: "/billing/wallet", permission: "billing.wallet.show", excludeRoles: ["data_manager"] },
+          { label: "کیف پول مجموعه‌ها", to: "/billing/wallets", permission: "billing.wallet.show", excludeRoles: ["data_manager"] },
+          { label: "لاگ عملیات پرداخت", to: "/billing/payment-logs", permission: "audit-logs.index", excludeRoles: ["data_manager"] },
+          { label: "لاگ درگاه پرداخت", to: "/billing/gateway-logs", permission: "billing.gateway-logs.index", excludeRoles: ["data_manager"] },
           { label: "صدور خودکار", to: "/billing/auto-invoices", permission: "billing.auto-invoices.index" },
           { label: "تنظیم قیمت", to: "/billing/pricing", permission: "billing.pricing.show" },
         ],
@@ -306,6 +306,16 @@ const SidebarContent = (props) => {
         children: [
           { label: "لیست مدیران", to: "/managers", permission: "managers.index" },
           { label: "ایجاد مدیر جدید", to: "/managers/create", permission: "managers.create" },
+        ],
+      },
+      {
+        type: "group",
+        label: "مدیران داده",
+        icon: "bx bx-data",
+        permissionAny: ["data-managers.index", "data-managers.show", "data-managers.create", "data-managers.update", "data-managers.delete"],
+        children: [
+          { label: "فهرست مدیران داده", to: "/data-managers", permissionAny: ["data-managers.index", "data-managers.show", "data-managers.update", "data-managers.delete"] },
+          { label: "ایجاد مدیر داده", to: "/data-managers/create", permission: "data-managers.create" },
         ],
       },
       {
@@ -714,7 +724,7 @@ const SidebarContent = (props) => {
       .map((item) => {
         if (item.type === "group") {
           const children = (item.children || []).filter(
-            (ch) => hasAnyRole(ch.roles) && (!ch.permission || hasPermission(ch.permission))
+            (ch) => hasAnyRole(ch.roles) && !ch.excludeRoles?.some((role) => roleList.includes(role)) && (!ch.permission || hasPermission(ch.permission)) && (!ch.permissionAny || hasAnyPermission(ch.permissionAny))
           );
 
           const groupAllowed = item.permissionAny
@@ -729,7 +739,7 @@ const SidebarContent = (props) => {
         return item;
       })
       .filter(Boolean);
-  }, [menuItems, permissionsReady, hasPermission, hasAnyPermission, hasAnyRole]);
+  }, [menuItems, permissionsReady, hasPermission, hasAnyPermission, hasAnyRole, roleList]);
 
   // Re-initialize the imperative menu only when its actual DOM structure changes.
   // AuthContext also changes for unrelated API loading states; using the array

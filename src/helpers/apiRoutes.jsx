@@ -150,6 +150,13 @@ export const API_ROUTES = {
     update: (id) => `/managers/${id}`,
     delete: (id) => `/managers/${id}`,
   },
+  dataManagers: {
+    list: "/data-managers",
+    create: "/data-managers",
+    detail: (id) => `/data-managers/${id}`,
+    update: (id) => `/data-managers/${id}`,
+    delete: (id) => `/data-managers/${id}`,
+  },
   advisers: {
     list: "/advisers",
     create: "/advisers",
