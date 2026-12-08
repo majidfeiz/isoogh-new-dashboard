@@ -9,6 +9,7 @@ import { getIncomingCallerProfile, incomingCallErrorMessage } from "../../servic
 import { formatDateTime, formatDuration } from "../../pages/IncomingCalls/IncomingCallsCommon.jsx";
 import { incomingCallKey, isSameIncomingCall, mergeIncomingCall, normalizeRealtimeIncomingCall } from "./incomingCallRealtimeUtils.js";
 import { buildLatestSupportFormTarget } from "./incomingCallNotificationUtils.js";
+import IncomingSupportFormFlow from "./IncomingSupportFormFlow.jsx";
 
 const statusLabels = { routing: "در حال مسیریابی", answered: "پاسخ داده شد", missed: "از دست رفته", ended: "پایان یافته", voice: "پیام صوتی" };
 const statusColors = { routing: "info", answered: "success", missed: "danger", ended: "secondary", voice: "warning" };
@@ -25,6 +26,7 @@ const IncomingCallRealtime = () => {
   const canSubscribe = hasPermission("incoming-calls.realtime.subscribe");
   const canShowProfile = hasPermission("incoming-calls.caller-profile.show");
   const canOpenAdviserForm = hasPermission("adviser-portal.students.index");
+  const canCreateStudent = hasPermission("incoming-calls.students.create");
   const isIncomingPanel = location.pathname === "/incoming-calls/panel";
   const socketRef = useRef(null);
   const seenRef = useRef(new Set());
@@ -47,12 +49,12 @@ const IncomingCallRealtime = () => {
 
   const close = useCallback(() => { setCall(null); setProfile(null); setProfileError(""); }, []);
   const loadProfile = useCallback(async (activeCall) => {
-    if (!activeCall?.caller?.matched || !canShowProfile) return;
+    if (!activeCall?.callId || !canShowProfile) return;
     setProfileLoading(true); setProfileError("");
     try { setProfile(await getIncomingCallerProfile(activeCall.callId, activeCall.schoolId ?? schoolId)); }
     catch (error) {
       const status = error?.response?.status;
-      if (status === 403) { close(); return; }
+      if (status === 403) { setProfileError("این تماس به پشتیبان دیگری تخصیص یافته و شما اجازه مشاهده آن را ندارید."); return; }
       setProfileError(status === 404 ? "تماس یا دانش‌آموز در این مجموعه یافت نشد." : incomingCallErrorMessage(error));
     } finally { setProfileLoading(false); }
   }, [canShowProfile, close, schoolId]);
@@ -97,7 +99,7 @@ const IncomingCallRealtime = () => {
     return () => window.removeEventListener("incoming-calls:open-notification", openNotification);
   }, []);
 
-  useEffect(() => { if (call?.caller?.matched && canShowProfile) loadProfile(call); }, [call?.callId, canShowProfile]);
+  useEffect(() => { if (call?.callId && canShowProfile) loadProfile(call); }, [call?.callId, canShowProfile]);
 
   const student = profile?.student;
   const contactValues = [student?.user?.phone, student?.phone, student?.mobile, ...(Array.isArray(student?.contacts) ? student.contacts.map((contact) => contact?.value ?? contact?.phone ?? contact?.mobile) : [])].filter(Boolean);
@@ -120,6 +122,7 @@ const IncomingCallRealtime = () => {
         {!!contactValues.length && <><h5 className="mt-3">شماره‌ها و راه‌های تماس</h5><div className="d-flex flex-wrap gap-2">{[...new Set(contactValues)].map((contact) => <Badge key={contact} color="light" className="text-dark fs-6" dir="ltr">{contact}</Badge>)}</div></>}
         {!!history.length && <><h5 className="mt-4">سوابق تماس</h5><div className="table-responsive"><Table size="sm" hover><thead><tr><th>وضعیت</th><th>شماره</th><th>شروع</th><th>مدت</th></tr></thead><tbody>{history.slice(0, 50).map((item, index) => <tr key={item.id ?? item.callId ?? index}><td>{statusLabels[item.status] || item.status || "—"}</td><td dir="ltr">{item.src ?? item.callerNumber ?? item.caller?.phone ?? "—"}</td><td>{formatDateTime(item.startedAt ?? item.started_at ?? item.created_at)}</td><td>{formatDuration(item.durationSeconds ?? item.duration_seconds)}</td></tr>)}</tbody></Table></div></>}
       </>}
+      {canShowProfile && !profileLoading && !profileError && call?.destinationType === "supporter" && <IncomingSupportFormFlow key={`${schoolId}:${call?.callId}`} call={call} profile={profile} schoolId={call?.schoolId ?? schoolId} canCreateStudent={canCreateStudent} onConflict={() => loadProfile(call)} onSubmitted={() => loadProfile(call)} />}
     </ModalBody><ModalFooter><Button color="secondary" onClick={close}>بستن</Button></ModalFooter>
   </Modal>;
 };

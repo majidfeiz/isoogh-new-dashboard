@@ -1,5 +1,5 @@
-import { apiGet, apiPatch } from "../helpers/httpClient.jsx";
-import { buildIncomingCallParams, exportIncomingCalls, getIncomingAvailability, getIncomingCalls, normalizeIncomingCall, normalizeIncomingCallPriorities, setIncomingAvailability, updateIncomingCallSettings } from "./incomingCallService.jsx";
+import { apiGet, apiPatch, apiPost } from "../helpers/httpClient.jsx";
+import { buildIncomingCallParams, createIncomingStudent, exportIncomingCalls, getIncomingAvailability, getIncomingCalls, getIncomingSupportForm, normalizeIncomingCall, normalizeIncomingCallPriorities, saveIncomingSupportForm, setIncomingAvailability, submitIncomingSupportForm, updateIncomingCallSettings } from "./incomingCallService.jsx";
 
 jest.mock("../helpers/httpClient.jsx", () => ({
   apiGet: jest.fn(),
@@ -157,4 +157,22 @@ test("patches availability with the exact numeric school body and trusts the res
     { schoolId: 146, isAvailable: true },
     { silent: true }
   );
+});
+
+test("loads and versions the incoming supporter form in the active school", async () => {
+  apiGet.mockResolvedValue({ data: { data: { form: null } } });
+  apiPost.mockResolvedValue({ data: { data: { id: 8 } } });
+  const controller = new AbortController();
+  await getIncomingSupportForm("94", controller.signal);
+  await saveIncomingSupportForm({ schoolId: "94", title: " فرم تماس ", questions: [{ question: "موضوع؟", type: 0 }] });
+  expect(apiGet).toHaveBeenCalledWith("http://127.0.0.1:8040/incoming-calls/support-form", { params: { schoolId: 94 }, signal: controller.signal, silent: true });
+  expect(apiPost).toHaveBeenCalledWith("http://127.0.0.1:8040/incoming-calls/support-form", { schoolId: 94, title: "فرم تماس", questions: [{ question: "موضوع؟", type: 0 }] }, { silent: true });
+});
+
+test("creates a student with callerPhone and atomically submits answers", async () => {
+  apiPost.mockResolvedValue({ data: { data: { id: 12 } } });
+  await createIncomingStudent({ schoolId: "94", name: "علی", phone: "0912", username: "0912", password: "1234567890", callerPhone: "021" });
+  await submitIncomingSupportForm(71, { schoolId: "94", studentId: "12", result: " پیگیری شد ", note: " توضیح ", answers: [{ questionId: 7, answer: "پاسخ", answerIds: [] }] });
+  expect(apiPost.mock.calls[0][1]).toEqual(expect.objectContaining({ schoolId: 94, callerPhone: "021", password: "1234567890" }));
+  expect(apiPost.mock.calls[1]).toEqual(["http://127.0.0.1:8040/incoming-calls/71/support-form-submissions", { schoolId: 94, studentId: 12, result: "پیگیری شد", note: "توضیح", answers: [{ questionId: 7, answer: "پاسخ", answerIds: [] }] }, { silent: true }]);
 });

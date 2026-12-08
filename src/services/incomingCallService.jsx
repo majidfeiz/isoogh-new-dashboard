@@ -133,6 +133,8 @@ export const buildIncomingCallParams = (params = {}, includePagination = true) =
 };
 
 export const getIncomingCallSettings = async (schoolId) => unwrap(await apiGet(getApiUrl(API_ROUTES.incomingCalls.settings), { params: { schoolId: schoolIdOf(schoolId) }, ...options }));
+export const getIncomingSupportForm = async (schoolId, signal) => unwrap(await apiGet(getApiUrl(API_ROUTES.incomingCalls.supportForm), { params: { schoolId: schoolIdOf(schoolId) }, signal, ...options }));
+export const saveIncomingSupportForm = async (payload) => unwrap(await apiPost(getApiUrl(API_ROUTES.incomingCalls.supportForm), { schoolId: schoolIdOf(payload.schoolId), title: payload.title.trim(), questions: payload.questions }, options));
 export const getIncomingCallerProfile = async (callId, schoolId) => unwrap(await apiGet(getApiUrl(API_ROUTES.incomingCalls.callerProfile(callId)), { params: { schoolId: schoolIdOf(schoolId) }, ...options }));
 export const updateIncomingCallSettings = async (schoolId, settings) => {
   const voiceDestination = settings?.voiceDestination?.trim();
@@ -199,8 +201,11 @@ export const saveIncomingCallsExport = ({ blob, filename }, documentRef = docume
 };
 export const saveIncomingCallResult = async (id, { schoolId, result, note }) => unwrap(await apiPatch(getApiUrl(API_ROUTES.incomingCalls.result(id)), { schoolId: schoolIdOf(schoolId), result: result.trim(), note: note?.trim() || undefined }, options));
 export const getIncomingStudents = async ({ schoolId, search = "", page = 1, limit = 15 }) => pageResult(await apiGet(getApiUrl(API_ROUTES.incomingCalls.students), { params: { schoolId: schoolIdOf(schoolId), search: search.trim() || undefined, page, limit }, ...options }), page, limit);
+export const createIncomingStudent = async (payload) => unwrap(await apiPost(getApiUrl(API_ROUTES.incomingCalls.students), { ...payload, schoolId: schoolIdOf(payload.schoolId) }, options));
+export const submitIncomingSupportForm = async (callId, payload) => unwrap(await apiPost(getApiUrl(API_ROUTES.incomingCalls.supportFormSubmissions(callId)), { schoolId: schoolIdOf(payload.schoolId), studentId: Number(payload.studentId), result: payload.result.trim(), note: payload.note?.trim() || undefined, answers: payload.answers }, options));
 export const getIncomingStudentProfile = async (id, schoolId) => unwrap(await apiGet(getApiUrl(API_ROUTES.incomingCalls.studentProfile(id)), { params: { schoolId: schoolIdOf(schoolId) }, ...options }));
 export const getIncomingStudentTimeline = async (id, schoolId) => unwrap(await apiGet(getApiUrl(API_ROUTES.incomingCalls.studentTimeline(id)), { params: { schoolId: schoolIdOf(schoolId) }, ...options }));
+export const getIncomingStudentSupporterForms = async (id, schoolId, signal) => unwrap(await apiGet(getApiUrl(API_ROUTES.incomingCalls.studentSupporterForms(id)), { params: { schoolId: schoolIdOf(schoolId) }, signal, ...options }));
 
 export const incomingCallErrorMessage = (error, conflictMessage) => {
   if (error?.response?.status === 403) return "به اطلاعات خارج از مجموعه انتخاب‌شده دسترسی ندارید.";
