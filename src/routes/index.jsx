@@ -327,6 +327,7 @@ import AdviserPortalStats from "../pages/AdviserPortal/Stats.jsx";
 import AdviserPortalStudentProfile from "../pages/AdviserPortal/StudentProfile.jsx";
 import AdviserPortalInterruptedCalls from "../pages/AdviserPortal/InterruptedCalls.jsx";
 import IncomingCallSettings from "../pages/IncomingCalls/IncomingCallSettings.jsx";
+import IncomingSupportFormSettings from "../pages/IncomingCalls/IncomingSupportFormSettings.jsx";
 import IncomingSupporters from "../pages/IncomingCalls/IncomingSupporters.jsx";
 import IncomingSupporterPanel from "../pages/IncomingCalls/IncomingSupporterPanel.jsx";
 import IncomingCallList from "../pages/IncomingCalls/IncomingCallList.jsx";
@@ -498,6 +499,7 @@ const authProtectedRoutes = [
   { path: "/voip/analytics", component: <VoipAnalytics /> },
   { path: "/voip/duration-processing", component: <ProtectedRoute permission="voip.duration-processing.index"><DurationProcessing /></ProtectedRoute> },
   { path: "/incoming-calls/settings", component: <ProtectedRoute permission="incoming-calls.settings.show"><IncomingCallSettings /></ProtectedRoute> },
+  { path: "/incoming-calls/support-form", component: <ProtectedRoute permission="incoming-calls.settings.update"><IncomingSupportFormSettings /></ProtectedRoute> },
   { path: "/incoming-calls/supporters", component: <ProtectedRoute permission="incoming-calls.supporters.index"><IncomingSupporters /></ProtectedRoute> },
   { path: "/incoming-calls/panel", component: <ProtectedRoute permission="incoming-calls.availability.update"><IncomingSupporterPanel /></ProtectedRoute> },
   { path: "/incoming-calls", component: <ProtectedRoute permission="incoming-calls.index"><IncomingCallList /></ProtectedRoute> },

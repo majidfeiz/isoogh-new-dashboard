@@ -1,0 +1,38 @@
+import React from "react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import IncomingSupportFormFlow from "./IncomingSupportFormFlow.jsx";
+import { getIncomingSupportForm, submitIncomingSupportForm } from "../../services/incomingCallService.jsx";
+
+jest.mock("react-select", () => (props) => <input aria-label={props.inputId || "searchable-select"} placeholder={props.placeholder} onChange={(event) => props.onInputChange?.(event.target.value, { action: "input-change" })}/>);
+jest.mock("../../services/incomingCallService.jsx", () => ({
+  createIncomingStudent: jest.fn(), getIncomingStudents: jest.fn(), getIncomingSupportForm: jest.fn(), incomingCallErrorMessage: (error) => error?.response?.data?.message || "خطا", submitIncomingSupportForm: jest.fn(),
+}));
+
+const form = { id: 4, title: "فرم تماس", questions: [{ id: 7, question: "موضوع چیست؟", type: 0, required: true, rtl: true, options: [] }] };
+beforeEach(() => { jest.clearAllMocks(); getIncomingSupportForm.mockResolvedValue({ form }); });
+
+test("تماس شناخته‌شده دانش‌آموز را انتخاب و ثبت نهایی را اتمیک ارسال می‌کند", async () => {
+  submitIncomingSupportForm.mockResolvedValue({ answerSessionId: 9, incomingCallId: 71, studentId: 12 });
+  render(<IncomingSupportFormFlow call={{ callId: 71, src: "021" }} profile={{ student: { id: 12, name: "علی" } }} schoolId={94}/>);
+  expect(await screen.findByText(/دانش‌آموز انتخاب‌شده/)).toHaveTextContent("علی");
+  fireEvent.change(screen.getByLabelText("نتیجه تماس"), { target: { value: "پیگیری شد" } });
+  fireEvent.change(screen.getByLabelText(/موضوع چیست/), { target: { value: "پاسخ" } });
+  fireEvent.click(screen.getByText("ثبت نهایی فرم و نتیجه تماس"));
+  await waitFor(() => expect(submitIncomingSupportForm).toHaveBeenCalledWith(71, expect.objectContaining({ schoolId: 94, studentId: 12, result: "پیگیری شد", answers: [{ questionId: 7, answer: "پاسخ", answerIds: [] }] })));
+});
+
+test("تماس ناشناس تا انتخاب دانش‌آموز قابل ثبت نیست و ایجاد فقط با permission دیده می‌شود", async () => {
+  render(<IncomingSupportFormFlow call={{ callId: 71, src: "021" }} profile={{ student: null }} schoolId={94} canCreateStudent/>);
+  expect(await screen.findByText("ایجاد دانش‌آموز")).toBeInTheDocument();
+  expect(screen.getByText("ثبت نهایی فرم و نتیجه تماس")).toBeDisabled();
+});
+
+test("required answer را مشخص و تعارض ثبت تکراری را refresh می‌کند", async () => {
+  const conflict = jest.fn();
+  submitIncomingSupportForm.mockRejectedValueOnce({ response: { status: 422, data: { code: "INCOMING_SUPPORT_FORM_REQUIRED_ANSWERS", message: "پاسخ اجباری است", questionIds: [7] } } }).mockRejectedValueOnce({ response: { status: 409, data: { message: "duplicate" } } });
+  render(<IncomingSupportFormFlow call={{ callId: 71 }} profile={{ student: { id: 12, name: "علی" } }} schoolId={94} onConflict={conflict}/>);
+  await screen.findByText(/دانش‌آموز انتخاب‌شده/); fireEvent.change(screen.getByLabelText("نتیجه تماس"), { target: { value: "پیگیری" } }); fireEvent.click(screen.getByText("ثبت نهایی فرم و نتیجه تماس"));
+  expect(await screen.findByText("پاسخ این سؤال الزامی است.")).toBeInTheDocument();
+  fireEvent.click(screen.getByText("ثبت نهایی فرم و نتیجه تماس"));
+  await waitFor(() => expect(conflict).toHaveBeenCalled());
+});

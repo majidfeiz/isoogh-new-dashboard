@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
-import Select from "react-select";
+import ReactSelect from "react-select";
 import { Alert, Button, Card, CardBody, Col, Form, FormGroup, Label, Row } from "reactstrap";
 import { useNavigate, useParams } from "react-router-dom";
 import Breadcrumbs from "../../components/Common/Breadcrumb";
@@ -9,6 +9,18 @@ import { getUsers } from "../../services/userService.jsx";
 import { getSchools } from "../../services/schoolService.jsx";
 
 const backendMessage = (error) => { const message = error?.response?.data?.message; return Array.isArray(message) ? message.join("، ") : message || error?.response?.data?.error || "ذخیره مدیر داده انجام نشد."; };
+const Select = (props) => (
+  <ReactSelect
+    {...props}
+    menuPosition="fixed"
+    menuPortalTarget={typeof document !== "undefined" ? document.body : null}
+    styles={{
+      ...props.styles,
+      menuPortal: (base) => ({ ...base, zIndex: 1055 }),
+      menu: (base) => ({ ...base, zIndex: 1055 }),
+    }}
+  />
+);
 export default function DataManagerForm({ readOnly = false }) {
   const { id } = useParams(); const navigate = useNavigate(); const { selectedSchoolId } = useAuth();
   const [form, setForm] = useState({ userId: "", schoolId: selectedSchoolId || "" }); const [users, setUsers] = useState([]); const [schools, setSchools] = useState([]); const [alert, setAlert] = useState(""); const [loading, setLoading] = useState(false); const [optionsLoading, setOptionsLoading] = useState(false); const searchTimer = useRef(null);

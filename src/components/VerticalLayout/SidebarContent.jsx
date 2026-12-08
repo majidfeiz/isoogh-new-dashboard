@@ -568,13 +568,14 @@ const SidebarContent = (props) => {
         type: "group",
         label: "تماس‌های ورودی",
         icon: "bx bx-phone-incoming",
-        permissionAny: ["incoming-calls.index", "incoming-calls.settings.show", "incoming-calls.supporters.index", "incoming-calls.availability.update", "incoming-calls.realtime.subscribe", "incoming-calls.students.index"],
+        permissionAny: ["incoming-calls.index", "incoming-calls.settings.show", "incoming-calls.settings.update", "incoming-calls.supporters.index", "incoming-calls.availability.update", "incoming-calls.realtime.subscribe", "incoming-calls.students.index"],
         children: [
           { label: "گزارشات تماس ورودی", to: "/incoming-calls", permission: "incoming-calls.index" },
           { label: "آماده دریافت تماس", to: "/incoming-calls/panel", permission: "incoming-calls.availability.update" },
           { label: "دانش‌آموزان", to: "/incoming-calls/students", permission: "incoming-calls.students.index" },
           { label: "مدیریت پشتیبان‌ها", to: "/incoming-calls/supporters", permission: "incoming-calls.supporters.index" },
           { label: "تنظیمات", to: "/incoming-calls/settings", permission: "incoming-calls.settings.show" },
+          { label: "فرم تماس پشتیبان", to: "/incoming-calls/support-form", permission: "incoming-calls.settings.update" },
         ],
       },
       {
