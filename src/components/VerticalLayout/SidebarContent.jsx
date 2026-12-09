@@ -271,7 +271,7 @@ const SidebarContent = (props) => {
         children: [
           { label: "سطح دسترسی ها", to: "/permissions", permission: "permissions.index" },
           { label: "نقش ها", to: "/roles", permission: "roles.index" },
-          { label: "امنیت و نشست‌های فعال", to: "/admin/sessions", permission: "auth.sessions.index" },
+          { label: "امنیت و نشست‌های فعال", to: "/admin/sessions", permission: "auth.sessions.index", roles: ["admin"] },
           { label: "IPهای مسدودشده", to: "/security/ip-bans", permission: "auth.ip-bans.index", roles: ["admin"] },
         ],
       },

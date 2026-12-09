@@ -73,7 +73,8 @@ function parseBrowser(ua) {
 const AdminUserSessions = () => {
   const { userId } = useParams();
   const navigate = useNavigate();
-  const { hasPermission } = useAuth();
+  const { user, hasPermission } = useAuth();
+  const isAdmin = (user?.roles || []).some((role) => (typeof role === "string" ? role : role?.name) === "admin");
 
   const [targetUser, setTargetUser] = useState(null);
   const [sessions, setSessions] = useState([]);
@@ -82,8 +83,8 @@ const AdminUserSessions = () => {
   const [revokeAllModal, setRevokeAllModal] = useState(false);
   const [revokeAllLoading, setRevokeAllLoading] = useState(false);
 
-  const canRevoke = hasPermission("auth.sessions.revoke");
-  const canRevokeAll = hasPermission("auth.sessions.revoke-all");
+  const canRevoke = isAdmin && hasPermission("auth.sessions.revoke");
+  const canRevokeAll = isAdmin && hasPermission("auth.sessions.revoke-all");
 
   document.title = "نشست‌های کاربر | ایسوق";
 
@@ -104,12 +105,12 @@ const AdminUserSessions = () => {
   }, [userId]);
 
   useEffect(() => {
-    if (!hasPermission("auth.sessions.index")) {
+    if (!isAdmin || !hasPermission("auth.sessions.index")) {
       navigate("/dashboard");
       return;
     }
     fetchData();
-  }, [fetchData, hasPermission, navigate]);
+  }, [fetchData, hasPermission, isAdmin, navigate]);
 
   const handleRevoke = async (sessionId) => {
     setRevokeId(sessionId);

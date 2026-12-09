@@ -1,9 +1,9 @@
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import IncomingSupportFormFlow from "./IncomingSupportFormFlow.jsx";
-import { getIncomingSupportForm, submitIncomingSupportForm } from "../../services/incomingCallService.jsx";
+import { getIncomingStudents, getIncomingSupportForm, submitIncomingSupportForm } from "../../services/incomingCallService.jsx";
 
-jest.mock("react-select", () => (props) => <input aria-label={props.inputId || "searchable-select"} placeholder={props.placeholder} onChange={(event) => props.onInputChange?.(event.target.value, { action: "input-change" })}/>);
+jest.mock("react-select", () => (props) => <div><input aria-label={props.inputId || "searchable-select"} placeholder={props.placeholder} onChange={(event) => props.onInputChange?.(event.target.value, { action: "input-change" })}/>{(props.options || []).map((option) => <button key={option.value} onClick={() => props.onChange?.(option)}>{props.formatOptionLabel ? props.formatOptionLabel(option) : option.label}</button>)}</div>);
 jest.mock("../../services/incomingCallService.jsx", () => ({
   createIncomingStudent: jest.fn(), getIncomingStudents: jest.fn(), getIncomingSupportForm: jest.fn(), incomingCallErrorMessage: (error) => error?.response?.data?.message || "خطا", submitIncomingSupportForm: jest.fn(),
 }));
@@ -25,6 +25,15 @@ test("تماس ناشناس تا انتخاب دانش‌آموز قابل ثب�
   render(<IncomingSupportFormFlow call={{ callId: 71, src: "021" }} profile={{ student: null }} schoolId={94} canCreateStudent/>);
   expect(await screen.findByText("ایجاد دانش‌آموز")).toBeInTheDocument();
   expect(screen.getByText("ثبت نهایی فرم و نتیجه تماس")).toBeDisabled();
+});
+
+test("نتیجه جستجو نام و کدملی و شماره دفترچه تلفن را نشان می‌دهد و برای نام خالی از کد fallback می‌کند", async () => {
+  getIncomingStudents.mockResolvedValue({ items: [{ id: 21, code: "ST-21", name: null, ssn: "0012345678", username: null, phone: "09120000000", contactPhones: ["02112345678"] }] });
+  render(<IncomingSupportFormFlow call={{ callId: 71, src: "021" }} profile={{ student: null }} schoolId={94}/>);
+  fireEvent.change(await screen.findByLabelText("incoming-student-search"), { target: { value: "001" } });
+  expect(await screen.findByText("ST-21", {}, { timeout: 1500 })).toBeInTheDocument();
+  expect(screen.getByText(/کد ملی: 0012345678/)).toBeInTheDocument();
+  expect(screen.getByText(/02112345678/)).toBeInTheDocument();
 });
 
 test("required answer را مشخص و تعارض ثبت تکراری را refresh می‌کند", async () => {
