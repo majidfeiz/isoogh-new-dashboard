@@ -9,6 +9,7 @@ Compact locator for active product features. Routes not listed here are mostly i
 | Authorization | `pages/Permissions`, `pages/Roles` | `permissionService`, `roleService` | `permissions`, `roles` | `/permissions*`, `/roles*` |
 | Users/impersonation/role import | `pages/Users` | `userService`, `userSwitchService` | `users`, `userSwitch` | `/users*` |
 | Managers | `pages/Managers` | `managerService` | `managers` | `/managers*` |
+| Data managers | `pages/DataManagers` | `dataManagerService` | `dataManagers` | `/data-managers*` |
 | Advisers | `pages/Advisers` | `adviserService` | `advisers` | `/advisers*` |
 | Students | `pages/Students` | `studentService` | `students` | `/students*` |
 | Schools | `pages/Schools` | `schoolService` | `schools` | `/schools*` |
@@ -28,7 +29,7 @@ Compact locator for active product features. Routes not listed here are mostly i
 | VoIP history/live/traces/call queue/duration processing | `pages/Voip` | `voipService`, `callQueueService`, `voipDurationProcessingService` | `voip` | `/voip/outbound-call-histories*`, `/voip/call-traces`, `/voip/call-queue`, `/voip/duration-processing` |
 | VoIP analytics | `pages/Voip/Analytics` | `voipAnalyticsService` | `voipAnalytics` | `/voip/analytics` |
 | VoIP webhooks | `pages/VoipWebhooks` | `voipWebhookService` | `voipWebhooks` | `/voip-webhooks*` |
-| Incoming calls | `pages/IncomingCalls` | `incomingCallService` | `incomingCalls` | `/incoming-calls*` |
+| Incoming calls | `pages/IncomingCalls`, `components/IncomingCalls` | `incomingCallService` | `incomingCalls` | `/incoming-calls*`, `/incoming-calls/support-form` |
 | External API clients | `pages/ExternalApi` | `externalApiService` | `externalApiClients` | `/external-api-clients*` |
 | Reports | `pages/Reports` | `reportService`, `adviserFormPerformanceReportService`, `studentCallSummaryService`, `studentContactRecordService` | `reports`, `adviserFormPerformanceReports` | `/reports`, `/reports/adviser-call-performance`, `/reports/adviser-performance`, `/reports/adviser-form-performance`, `/reports/contact-forms-comprehensive`, `/reports/contact-forms-online`, `/reports/student-voip-comprehensive`, `/reports/student-call-summary`, `/reports/student-contact-records*`, `/reports/inactive-advisers`, `/reports/support-form-answers` |
 | Dynamic reports | `pages/DynamicReports` | `dynamicReportService` | `dynamicReports` | `/dynamic-reports*` |

@@ -209,10 +209,10 @@ const SidebarContent = (props) => {
         permissionAny: ["billing.invoices.index", "billing.pricing.show", "billing.wallet.show", "billing.auto-invoices.index", "audit-logs.index", "billing.gateway-logs.index"],
         children: [
           { label: "فاکتورها", to: "/billing/invoices", permission: "billing.invoices.index" },
-          { label: "کیف پول", to: "/billing/wallet", permission: "billing.wallet.show" },
-          { label: "کیف پول مجموعه‌ها", to: "/billing/wallets", permission: "billing.wallet.show" },
-          { label: "لاگ عملیات پرداخت", to: "/billing/payment-logs", permission: "audit-logs.index" },
-          { label: "لاگ درگاه پرداخت", to: "/billing/gateway-logs", permission: "billing.gateway-logs.index" },
+          { label: "کیف پول", to: "/billing/wallet", permission: "billing.wallet.show", excludeRoles: ["data_manager"] },
+          { label: "کیف پول مجموعه‌ها", to: "/billing/wallets", permission: "billing.wallet.show", excludeRoles: ["data_manager"] },
+          { label: "لاگ عملیات پرداخت", to: "/billing/payment-logs", permission: "audit-logs.index", excludeRoles: ["data_manager"] },
+          { label: "لاگ درگاه پرداخت", to: "/billing/gateway-logs", permission: "billing.gateway-logs.index", excludeRoles: ["data_manager"] },
           { label: "صدور خودکار", to: "/billing/auto-invoices", permission: "billing.auto-invoices.index" },
           { label: "تنظیم قیمت", to: "/billing/pricing", permission: "billing.pricing.show" },
         ],
@@ -255,38 +255,25 @@ const SidebarContent = (props) => {
         type: "group",
         label: "پیامک مجموعه",
         icon: "bx bx-message-square-dots",
-        permissionAny: ["school-sms.settings.show", "school-sms.templates.index"],
+        permissionAny: ["school-sms.settings.show", "school-sms.templates.index", "support-forms.show"],
         children: [
           { label: "تنظیمات و قالب‌ها", to: "/settings/integrations/school-sms", permissionAny: ["school-sms.settings.show", "school-sms.templates.index"] },
           { label: "قالب‌های پیش‌فرض", to: "/settings/integrations/school-sms/system-templates", permission: "school-sms.settings.activate" },
           { label: "اتوماسیون و جاب‌ها", to: "/school-sms/jobs", permission: "school-sms.settings.activate" },
+          { label: "جاب‌های یادآوری تماس", to: "/call-reminders/jobs", permission: "support-forms.show" },
         ],
-      },
-      {
-        type: "item",
-        label: "جاب‌های یادآوری تماس",
-        icon: "bx bx-alarm",
-        to: "/call-reminders/jobs",
-        permission: "support-forms.show",
       },
       {
         type: "group",
         label: "دسترسی",
         icon: "bx bx-lock-alt",
-        permissionAny: ["permissions.index", "roles.index", "auth.sessions.index"],
+        permissionAny: ["permissions.index", "roles.index", "auth.sessions.index", "auth.ip-bans.index"],
         children: [
           { label: "سطح دسترسی ها", to: "/permissions", permission: "permissions.index" },
           { label: "نقش ها", to: "/roles", permission: "roles.index" },
           { label: "امنیت و نشست‌های فعال", to: "/admin/sessions", permission: "auth.sessions.index" },
+          { label: "IPهای مسدودشده", to: "/security/ip-bans", permission: "auth.ip-bans.index", roles: ["admin"] },
         ],
-      },
-      {
-        type: "item",
-        label: "IPهای مسدودشده",
-        icon: "bx bx-shield-x",
-        to: "/security/ip-bans",
-        permission: "auth.ip-bans.index",
-        roles: ["admin"],
       },
       {
         type: "group",
@@ -306,6 +293,16 @@ const SidebarContent = (props) => {
         children: [
           { label: "لیست مدیران", to: "/managers", permission: "managers.index" },
           { label: "ایجاد مدیر جدید", to: "/managers/create", permission: "managers.create" },
+        ],
+      },
+      {
+        type: "group",
+        label: "مدیران داده",
+        icon: "bx bx-data",
+        permissionAny: ["data-managers.index", "data-managers.show", "data-managers.create", "data-managers.update", "data-managers.delete"],
+        children: [
+          { label: "فهرست مدیران داده", to: "/data-managers", permissionAny: ["data-managers.index", "data-managers.show", "data-managers.update", "data-managers.delete"] },
+          { label: "ایجاد مدیر داده", to: "/data-managers/create", permission: "data-managers.create" },
         ],
       },
       {
@@ -571,13 +568,14 @@ const SidebarContent = (props) => {
         type: "group",
         label: "تماس‌های ورودی",
         icon: "bx bx-phone-incoming",
-        permissionAny: ["incoming-calls.index", "incoming-calls.settings.show", "incoming-calls.supporters.index", "incoming-calls.availability.update", "incoming-calls.realtime.subscribe", "incoming-calls.students.index"],
+        permissionAny: ["incoming-calls.index", "incoming-calls.settings.show", "incoming-calls.settings.update", "incoming-calls.supporters.index", "incoming-calls.availability.update", "incoming-calls.realtime.subscribe", "incoming-calls.students.index"],
         children: [
           { label: "گزارشات تماس ورودی", to: "/incoming-calls", permission: "incoming-calls.index" },
           { label: "آماده دریافت تماس", to: "/incoming-calls/panel", permission: "incoming-calls.availability.update" },
           { label: "دانش‌آموزان", to: "/incoming-calls/students", permission: "incoming-calls.students.index" },
           { label: "مدیریت پشتیبان‌ها", to: "/incoming-calls/supporters", permission: "incoming-calls.supporters.index" },
           { label: "تنظیمات", to: "/incoming-calls/settings", permission: "incoming-calls.settings.show" },
+          { label: "فرم تماس پشتیبان", to: "/incoming-calls/support-form", permission: "incoming-calls.settings.update" },
         ],
       },
       {
@@ -714,7 +712,7 @@ const SidebarContent = (props) => {
       .map((item) => {
         if (item.type === "group") {
           const children = (item.children || []).filter(
-            (ch) => hasAnyRole(ch.roles) && (!ch.permission || hasPermission(ch.permission))
+            (ch) => hasAnyRole(ch.roles) && !ch.excludeRoles?.some((role) => roleList.includes(role)) && (!ch.permission || hasPermission(ch.permission)) && (!ch.permissionAny || hasAnyPermission(ch.permissionAny))
           );
 
           const groupAllowed = item.permissionAny
@@ -729,7 +727,7 @@ const SidebarContent = (props) => {
         return item;
       })
       .filter(Boolean);
-  }, [menuItems, permissionsReady, hasPermission, hasAnyPermission, hasAnyRole]);
+  }, [menuItems, permissionsReady, hasPermission, hasAnyPermission, hasAnyRole, roleList]);
 
   // Re-initialize the imperative menu only when its actual DOM structure changes.
   // AuthContext also changes for unrelated API loading states; using the array
