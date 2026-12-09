@@ -554,8 +554,8 @@ const authProtectedRoutes = [
   { path: "/profile/bale", component: <BaleAccount /> },
 
   // admin - user sessions
-  { path: "/admin/users/:userId/sessions", component: <AdminUserSessions /> },
-  { path: "/admin/sessions", component: <ProtectedRoute permission="auth.sessions.index"><AdminSessions /></ProtectedRoute> },
+  { path: "/admin/users/:userId/sessions", component: <ProtectedRoute permission="auth.sessions.index" roles={["admin"]}><AdminUserSessions /></ProtectedRoute> },
+  { path: "/admin/sessions", component: <ProtectedRoute permission="auth.sessions.index" roles={["admin"]}><AdminSessions /></ProtectedRoute> },
   { path: "/security/ip-bans", component: <ProtectedRoute permission="auth.ip-bans.index" roles={["admin"]}><IpBans /></ProtectedRoute> },
 
   // super adviser portal

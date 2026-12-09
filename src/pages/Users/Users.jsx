@@ -480,7 +480,7 @@ const UserList = () => {
             <div className="d-flex gap-2 flex-wrap">
               <SwitchUserButton userId={id} userName={row.original.name} />
 
-              {hasPermission("auth.sessions.index") && (
+              {isAdmin && hasPermission("auth.sessions.index") && (
                 <Button
                   color="secondary"
                   size="sm"
