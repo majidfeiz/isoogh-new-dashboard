@@ -343,6 +343,7 @@ import BillingAutoInvoices from "../pages/Billing/BillingAutoInvoices.jsx";
 import PaymentAuditLogs from "../pages/Billing/PaymentAuditLogs.jsx";
 import BillingGatewayLogs from "../pages/Billing/BillingGatewayLogs.jsx";
 import BillingWallets from "../pages/Billing/BillingWallets.jsx";
+import BillingCallAccess from "../pages/Billing/BillingCallAccess.jsx";
 import ManagedJobs from "../pages/ManagedJobs/ManagedJobs.jsx";
 import ManagedJobRunDetail from "../pages/ManagedJobs/ManagedJobRunDetail.jsx";
 
@@ -360,6 +361,7 @@ const authProtectedRoutes = [
   { path: "/billing/auto-invoices", component: <ProtectedRoute permission="billing.auto-invoices.index"><BillingAutoInvoices /></ProtectedRoute> },
   { path: "/billing/payment-logs", component: <ProtectedRoute permission="audit-logs.index"><PaymentAuditLogs /></ProtectedRoute> },
   { path: "/billing/gateway-logs", component: <ProtectedRoute permission="billing.gateway-logs.index"><BillingGatewayLogs /></ProtectedRoute> },
+  { path: "/billing/call-access", component: <ProtectedRoute permission="billing.call-access.index" roles={["admin", "super_manager"]}><BillingCallAccess /></ProtectedRoute> },
   { path: "/managed-jobs", component: <ProtectedRoute permission="managed-jobs.index"><ManagedJobs /></ProtectedRoute> },
   { path: "/managed-jobs/runs/:id", component: <ProtectedRoute permission="managed-jobs.index"><ManagedJobRunDetail /></ProtectedRoute> },
   { path: "/dashboard-saas", component: <DashboardSaas /> },
