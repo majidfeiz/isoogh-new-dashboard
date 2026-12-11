@@ -291,6 +291,7 @@ export async function exportInactiveAdvisersReport(params = {}) {
 function buildSupportFormAnswersParams(params, includePagination = true) {
   const query = new URLSearchParams()
   const keys = ["from", "to", "studentName", "adviserName", "adviserNumber", "ssn", "studentUsername"]
+  query.set("formType", params?.formType || "incoming")
   if (includePagination) keys.push("page", "limit")
   keys.forEach((key) => {
     const value = params[key]

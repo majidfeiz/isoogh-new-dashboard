@@ -151,9 +151,11 @@ const SupportFormAnswers = () => {
     { id: "studentName", accessorKey: "studentName", header: "نام دانش‌آموز", enableSorting: false, cell: ({ getValue }) => emptyText(getValue()) },
     { id: "studentUsername", accessorKey: "studentUsername", header: "نام کاربری دانش‌آموز", enableSorting: false, cell: ({ getValue }) => emptyText(getValue()) },
     { id: "studentSsn", accessorKey: "studentSsn", header: "کد ملی دانش‌آموز", enableSorting: false, cell: ({ getValue }) => emptyText(getValue()) },
-    { id: "adviserName", accessorKey: "adviserName", header: "نام مشاور", enableSorting: false, cell: ({ getValue }) => emptyText(getValue()) },
+    { id: "formType", accessorKey: "formType", header: "نوع فرم", enableSorting: false, cell: ({ getValue }) => (getValue() || "incoming") === "incoming" ? <Badge color="info">تماس ورودی پشتیبان</Badge> : <Badge color="secondary">تماس خروجی مشاور</Badge> },
+    { id: "actorName", header: "ثبت‌کننده", enableSorting: false, cell: ({ row }) => emptyText((row.original.formType || "incoming") === "incoming" ? row.original.supporterName : row.original.adviserName) },
     { id: "adviserNumber", accessorKey: "adviserNumber", header: "شماره مشاور", enableSorting: false, cell: ({ getValue }) => emptyText(getValue()) },
     { id: "supportFormTitle", accessorKey: "supportFormTitle", header: "عنوان فرم", enableSorting: false, cell: ({ getValue }) => emptyText(getValue()) },
+    { id: "callId", header: "شناسه تماس", enableSorting: false, cell: ({ row }) => emptyText((row.original.formType || "incoming") === "incoming" ? row.original.incomingCallId : row.original.voipCallId) },
     { id: "questionTitle", accessorKey: "questionTitle", header: "سؤال", enableSorting: false, cell: ({ getValue }) => <EllipsisText value={getValue()} /> },
     { id: "answer", header: "پاسخ", enableSorting: false, cell: ({ row }) => <EllipsisText value={answerText(row.original)} /> },
     {

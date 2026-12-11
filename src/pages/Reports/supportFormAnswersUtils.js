@@ -12,6 +12,7 @@ export function parseSupportFormAnswersQuery(params) {
   const page = Number(params.get("page"))
   const limit = Number(params.get("limit"))
   return {
+    formType: "incoming",
     from: params.get("from") || "",
     to: params.get("to") || "",
     ...Object.fromEntries(SUPPORT_FORM_ANSWER_FILTER_KEYS.map((key) => [key, params.get(key) || ""])),
