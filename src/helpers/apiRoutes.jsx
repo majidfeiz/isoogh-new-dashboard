@@ -241,6 +241,9 @@ export const API_ROUTES = {
     executeReminders: "/billing/reminders/execute",
     executeRestrictions: "/billing/restrictions/execute",
     gatewayLogs: "/billing/gateway-logs",
+    callAccess: "/billing/call-access",
+    callAccessOverrides: "/billing/call-access/overrides",
+    revokeCallAccessOverride: (id) => `/billing/call-access/overrides/${id}/revoke`,
   },
   grades: {
     list: "/grades",
