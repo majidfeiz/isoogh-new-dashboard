@@ -295,6 +295,8 @@ export const API_ROUTES = {
     exportXlsx: "/incoming-calls/export/xlsx",
     settings: "/incoming-calls/settings",
     supportForm: "/incoming-calls/support-form",
+    supportForms: "/incoming-calls/support-forms",
+    supportFormDefault: "/incoming-calls/support-form/default",
     callerProfile: (id) => `/incoming-calls/${id}/caller-profile`,
     supporters: "/incoming-calls/supporters",
     supporter: (id) => `/incoming-calls/supporters/${id}`,
