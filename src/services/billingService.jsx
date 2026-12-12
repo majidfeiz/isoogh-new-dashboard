@@ -217,3 +217,42 @@ export const purchaseBillingCapacity = async (payload) => unwrap(await apiPost(g
 export const executeBillingReminders = async () => unwrap(await apiPost(getApiUrl(API_ROUTES.billing.executeReminders)));
 export const executeBillingRestrictions = async () => unwrap(await apiPost(getApiUrl(API_ROUTES.billing.executeRestrictions)));
 
+const normalizeCallAccessOverride = (item) => item ? ({
+  ...item,
+  id: item.id ?? item.overrideId ?? item.override_id,
+  startsAt: item.startsAt ?? item.starts_at,
+  expiresAt: item.expiresAt ?? item.expires_at,
+  revokedAt: item.revokedAt ?? item.revoked_at,
+  isRevoked: item.isRevoked ?? item.is_revoked ?? Boolean(item.revokedAt ?? item.revoked_at),
+}) : null;
+
+export const normalizeBillingCallAccess = (item = {}) => ({
+  ...item,
+  schoolId: item.schoolId ?? item.school_id ?? item.school?.id,
+  schoolName: item.schoolName ?? item.school_name ?? item.school?.name,
+  invoiceId: item.invoiceId ?? item.invoice_id ?? item.invoice?.id,
+  restrictionReason: item.restrictionReason ?? item.restriction_reason ?? item.reason,
+  restrictedAt: item.restrictedAt ?? item.restricted_at ?? item.appliedAt ?? item.applied_at,
+  isRestricted: item.isRestricted ?? item.is_restricted ?? false,
+  callingAllowed: item.callingAllowed ?? item.calling_allowed ?? false,
+  activeOverride: normalizeCallAccessOverride(item.activeOverride ?? item.active_override),
+  overrideHistory: (item.overrideHistory ?? item.override_history ?? []).map(normalizeCallAccessOverride),
+});
+
+export async function getBillingCallAccess({ page = 1, limit = 20, schoolId = "", signal } = {}) {
+  const response = await apiGet(getApiUrl(API_ROUTES.billing.callAccess), { params: { page: Number(page), limit: Number(limit), schoolId: schoolId ? Number(schoolId) : undefined }, signal, silent: true });
+  const data = unwrap(response) || {}; const items = (data.items || data.data || []).map(normalizeBillingCallAccess); const meta = data.meta || data.pagination || {};
+  return { items, pagination: { page: Number(meta.page ?? page), limit: Number(meta.limit ?? limit), total: Number(meta.total ?? items.length), lastPage: Number(meta.lastPage ?? meta.last_page ?? Math.max(1, Math.ceil(Number(meta.total || items.length) / Number(meta.limit || limit)))) } };
+}
+
+export const createBillingCallAccessOverride = async (payload) => unwrap(await apiPost(getApiUrl(API_ROUTES.billing.callAccessOverrides), {
+  schoolId: Number(payload.schoolId),
+  invoiceId: payload.invoiceId ? Number(payload.invoiceId) : undefined,
+  type: payload.type,
+  startsAt: payload.startsAt || undefined,
+  expiresAt: payload.expiresAt,
+  reason: payload.reason.trim(),
+}));
+
+export const revokeBillingCallAccessOverride = async (overrideId, schoolId) => unwrap(await apiPatch(getApiUrl(API_ROUTES.billing.revokeCallAccessOverride(overrideId)), { schoolId: Number(schoolId) }));
+

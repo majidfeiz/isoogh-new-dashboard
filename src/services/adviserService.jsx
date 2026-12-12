@@ -124,8 +124,10 @@ export async function getAdviserStudentCandidates(adviserId, params = {}) {
 
 export async function getAdviserStudents(adviserId, params = {}) {
   const url = getApiUrl(API_ROUTES.advisers.students(adviserId));
-  const response = await apiGet(url, { params });
-  return normalizePagedResponse(response, params);
+  const { page = 1, limit = 10, sortBy = "id", sortOrder = "DESC", search } = params;
+  const query = { page, limit, sortBy, sortOrder, ...(search ? { search } : {}) };
+  const response = await apiGet(url, { params: query });
+  return normalizePagedResponse(response, query);
 }
 
 export async function attachAdviserStudents(adviserId, payload) {

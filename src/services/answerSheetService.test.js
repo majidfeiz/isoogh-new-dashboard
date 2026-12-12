@@ -22,6 +22,14 @@ test("sends exact answer-sheet filter names and excludes pagination from exports
   expect(apiGet.mock.calls[0][1].params.page).toBeUndefined();
 });
 
+test("keeps incoming form type in list and export requests", async () => {
+  apiGet.mockResolvedValueOnce({ data: { data: { items: [] } } }).mockResolvedValueOnce({ data: new Blob(["xlsx"]), headers: {} });
+  await getAnswerSheets({ formType: "incoming" });
+  await exportAnswerSheets("table", { formType: "incoming" });
+  expect(apiGet.mock.calls[0][1].params.form_type).toBe("incoming");
+  expect(apiGet.mock.calls[1][1].params.form_type).toBe("incoming");
+});
+
 test("normalizes nested VoIP call and history fields for the call modal", async () => {
   apiGet.mockResolvedValue({ data: { data: {
     voipCall: { from_phone: "09353912550", to_phone: "09194254919" },

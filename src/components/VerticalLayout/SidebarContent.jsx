@@ -206,7 +206,7 @@ const SidebarContent = (props) => {
         type: "group",
         label: "مالی و اشتراک",
         icon: "bx bx-receipt",
-        permissionAny: ["billing.invoices.index", "billing.pricing.show", "billing.wallet.show", "billing.auto-invoices.index", "audit-logs.index", "billing.gateway-logs.index"],
+        permissionAny: ["billing.invoices.index", "billing.pricing.show", "billing.wallet.show", "billing.auto-invoices.index", "audit-logs.index", "billing.gateway-logs.index", "billing.call-access.index"],
         children: [
           { label: "فاکتورها", to: "/billing/invoices", permission: "billing.invoices.index" },
           { label: "کیف پول", to: "/billing/wallet", permission: "billing.wallet.show", excludeRoles: ["data_manager"] },
@@ -215,6 +215,7 @@ const SidebarContent = (props) => {
           { label: "لاگ درگاه پرداخت", to: "/billing/gateway-logs", permission: "billing.gateway-logs.index", excludeRoles: ["data_manager"] },
           { label: "صدور خودکار", to: "/billing/auto-invoices", permission: "billing.auto-invoices.index" },
           { label: "تنظیم قیمت", to: "/billing/pricing", permission: "billing.pricing.show" },
+          { label: "مدیریت محدودیت تماس مالی", to: "/billing/call-access", permission: "billing.call-access.index", roles: ["admin", "super_manager"] },
         ],
       },
       {
@@ -271,7 +272,7 @@ const SidebarContent = (props) => {
         children: [
           { label: "سطح دسترسی ها", to: "/permissions", permission: "permissions.index" },
           { label: "نقش ها", to: "/roles", permission: "roles.index" },
-          { label: "امنیت و نشست‌های فعال", to: "/admin/sessions", permission: "auth.sessions.index" },
+          { label: "امنیت و نشست‌های فعال", to: "/admin/sessions", permission: "auth.sessions.index", roles: ["admin"] },
           { label: "IPهای مسدودشده", to: "/security/ip-bans", permission: "auth.ip-bans.index", roles: ["admin"] },
         ],
       },

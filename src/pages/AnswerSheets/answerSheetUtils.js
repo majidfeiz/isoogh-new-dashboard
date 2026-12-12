@@ -7,6 +7,7 @@ export const EMPTY_FILTERS = {
   adviserSearch: "",
   dateFrom: "",
   dateTo: "",
+  formType: "",
 };
 
 export const normalizeLatinDigits = (value) => String(value ?? "")
@@ -25,6 +26,7 @@ export function parseAnswerSheetQuery(searchParams) {
     adviserSearch: searchParams.get("adviser_search") || "",
     dateFrom: normalizeLatinDigits(searchParams.get("date_from") || ""),
     dateTo: normalizeLatinDigits(searchParams.get("date_to") || ""),
+    formType: searchParams.get("form_type") === "incoming" ? "incoming" : "",
   };
 }
 
@@ -38,6 +40,7 @@ export function serializeAnswerSheetQuery(query) {
   if (query.adviserSearch) params.set("adviser_search", query.adviserSearch.trim());
   if (query.dateFrom) params.set("date_from", normalizeLatinDigits(query.dateFrom));
   if (query.dateTo) params.set("date_to", normalizeLatinDigits(query.dateTo));
+  if (query.formType === "incoming") params.set("form_type", "incoming");
   return params;
 }
 

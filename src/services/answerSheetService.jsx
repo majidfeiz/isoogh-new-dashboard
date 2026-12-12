@@ -14,6 +14,7 @@ export async function getAnswerSheets({
   adviserSearch = "",
   dateFrom = "",
   dateTo = "",
+  formType = "",
   signal,
 } = {}) {
   const response = await apiGet(getApiUrl(API_ROUTES.answerSheets.list), {
@@ -27,6 +28,7 @@ export async function getAnswerSheets({
       adviser_search: adviserSearch || undefined,
       date_from: dateFrom || undefined,
       date_to: dateTo || undefined,
+      form_type: formType || undefined,
     },
   });
   const data = unwrap(response);
@@ -88,6 +90,7 @@ export async function exportAnswerSheets(kind, filters = {}) {
       adviser_search: filters.adviserSearch || undefined,
       date_from: filters.dateFrom || undefined,
       date_to: filters.dateTo || undefined,
+      form_type: filters.formType || undefined,
     },
   });
   return { blob: response.data, contentDisposition: response.headers?.["content-disposition"] || "" };
