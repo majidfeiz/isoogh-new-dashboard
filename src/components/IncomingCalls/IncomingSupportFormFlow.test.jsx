@@ -9,6 +9,17 @@ jest.mock("../../services/incomingCallService.jsx", () => ({
 }));
 
 const form = { id: 4, title: "فرم تماس", questions: [{ id: 7, question: "موضوع چیست؟", type: 0, required: true, rtl: true, options: [] }] };
+test("انتخاب دوباره پیش‌فرض خلاصه و سپس دانش‌آموز پاسخ‌ها را حفظ می‌کند", async () => {
+  getIncomingSupportForms.mockResolvedValue({ items: [{ id: 4, title: "فرم تماس", isDefault: true }] });
+  getIncomingStudents.mockResolvedValue({ items: [{ id: 21, name: "دانش‌آموز تست" }] });
+  render(<IncomingSupportFormFlow call={{ callId: 71 }} profile={{ student: null }} schoolId={94}/>);
+  const answer = await screen.findByLabelText(/موضوع چیست/);
+  fireEvent.change(answer, { target: { value: "پاسخ محفوظ" } });
+  fireEvent.click(screen.getByText("فرم تماس (پیش‌فرض)"));
+  fireEvent.change(screen.getByLabelText("incoming-student-search"), { target: { value: "تست" } });
+  fireEvent.click(await screen.findByText("دانش‌آموز تست"));
+  expect(screen.getByLabelText(/موضوع چیست/)).toHaveValue("پاسخ محفوظ");
+});
 test("گزینه رادیویی با کلیک و کیبورد انتخاب می‌شود", async () => {
   const choiceForm = { ...form, questions: [{ id: 7, question: "انتخاب", type: 1, multi_choice: false, options: [{ id: 31, answer: "گزینه اول" }, { id: 32, answer: "گزینه دوم" }] }] };
   getIncomingSupportForm.mockResolvedValue({ form: choiceForm });
