@@ -9,6 +9,18 @@ jest.mock("../../services/incomingCallService.jsx", () => ({
 }));
 
 const form = { id: 4, title: "فرم تماس", questions: [{ id: 7, question: "موضوع چیست؟", type: 0, required: true, rtl: true, options: [] }] };
+test("گزینه رادیویی با کلیک و کیبورد انتخاب می‌شود", async () => {
+  const choiceForm = { ...form, questions: [{ id: 7, question: "انتخاب", type: 1, multi_choice: false, options: [{ id: 31, answer: "گزینه اول" }, { id: 32, answer: "گزینه دوم" }] }] };
+  getIncomingSupportForm.mockResolvedValue({ form: choiceForm });
+  getIncomingSupportForms.mockResolvedValue({ items: [choiceForm] });
+  render(<IncomingSupportFormFlow call={{ callId: 71 }} profile={{ student: { id: 12, name: "علی" } }} schoolId={94}/>);
+  const choices = await screen.findAllByRole("radio");
+  fireEvent.click(choices[0]);
+  expect(choices[0]).toHaveAttribute("aria-checked", "true");
+  fireEvent.keyDown(choices[1], { key: " " });
+  expect(choices[1]).toHaveAttribute("aria-checked", "true");
+  expect(choices[0]).toHaveAttribute("aria-checked", "false");
+});
 beforeEach(() => { jest.clearAllMocks(); getIncomingSupportForm.mockResolvedValue({ form }); getIncomingSupportForms.mockResolvedValue({ items: [{ ...form, isDefault: true }], pagination: { page: 1, limit: 20, total: 1, lastPage: 1 } }); });
 
 test("تماس شناخته‌شده دانش‌آموز را انتخاب و ثبت نهایی را اتمیک ارسال می‌کند", async () => {
