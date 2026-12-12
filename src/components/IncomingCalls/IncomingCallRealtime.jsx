@@ -23,6 +23,7 @@ const IncomingCallRealtime = () => {
   const location = useLocation();
   const { user, hasPermission, selectedSchoolId } = useAuth();
   const schoolId = selectedSchoolId ? Number(selectedSchoolId) : null;
+  const accountId = user?.id;
   const canSubscribe = hasPermission("incoming-calls.realtime.subscribe");
   const canShowProfile = hasPermission("incoming-calls.caller-profile.show");
   const canOpenAdviserForm = hasPermission("adviser-portal.students.index");
@@ -48,6 +49,7 @@ const IncomingCallRealtime = () => {
   }, [schoolId, user]);
 
   const close = useCallback(() => { setCall(null); setProfile(null); setProfileError(""); }, []);
+  useEffect(() => { close(); seenRef.current.clear(); }, [accountId, schoolId, canSubscribe, close]);
   const loadProfile = useCallback(async (activeCall) => {
     if (!activeCall?.callId || !canShowProfile) return;
     setProfileLoading(true); setProfileError("");
@@ -85,8 +87,8 @@ const IncomingCallRealtime = () => {
     socket.on("incoming-call.updated", updated);
     socket.on("disconnect", () => setConnection("disconnected"));
     socket.on("connect_error", () => setConnection("reconnecting"));
-    return () => { socket.removeAllListeners(); socket.disconnect(); socketRef.current = null; seenRef.current.clear(); close(); setConnection("idle"); };
-  }, [canSubscribe, close, isIncomingPanel, schoolId, user]);
+    return () => { socket.removeAllListeners(); socket.disconnect(); socketRef.current = null; setConnection("idle"); };
+  }, [canSubscribe, isIncomingPanel, schoolId, accountId]);
 
   useEffect(() => {
     const openNotification = (event) => {
@@ -107,7 +109,7 @@ const IncomingCallRealtime = () => {
   const latestSupportForm = profile ? (profile.latestSupportForm ?? null) : call?.latestSupportForm;
   const supportFormTarget = buildLatestSupportFormTarget(latestSupportForm);
 
-  return <Modal isOpen={!!call} toggle={close} size="xl" scrollable centered contentClassName="incoming-call-modal shadow-lg">
+  return <Modal isOpen={!!call} backdrop="static" keyboard={false} size="xl" scrollable centered contentClassName="incoming-call-modal shadow-lg">
     <ModalHeader toggle={close}><span className="d-inline-flex align-items-center gap-2"><span className="rounded-circle bg-success d-inline-block" style={{ width: 12, height: 12 }} /> تماس ورودی <Badge color={statusColors[call?.status] || "secondary"}>{statusLabels[call?.status] || call?.status}</Badge></span></ModalHeader>
     <ModalBody>
       {connection !== "subscribed" && <Alert color="warning" className="py-2">اتصال زنده در حال بازیابی است…</Alert>}
