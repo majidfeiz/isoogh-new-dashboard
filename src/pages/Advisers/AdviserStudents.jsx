@@ -47,7 +47,7 @@ const AdviserStudents = () => {
   const { adviserId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const { hasPermission, selectedSchoolId } = useAuth();
+  const { user, hasPermission, selectedSchoolId } = useAuth();
   const [adviserInfo, setAdviserInfo] = useState(location.state?.adviser || null);
   const schoolId = location.state?.schoolId || selectedSchoolId || "";
   const [accountLoading, setAccountLoading] = useState(false);
@@ -98,9 +98,16 @@ const AdviserStudents = () => {
   const parentTagsRequest = useRef(0);
   const tagValuesRequest = useRef(0);
   const parentTagSearchTimer = useRef(null);
+  const studentsRequest = useRef(0);
+  useEffect(() => {
+    setData([]);
+    return () => { studentsRequest.current += 1; };
+  }, [user?.id, adviserId]);
 
   const fetchData = useCallback(
     async (page = 1, currentFilters = {}, currentSort = sort, options = {}) => {
+      const requestId = ++studentsRequest.current;
+      setData([]);
       setLoading(true);
       if (!options.preserveAlert) {
         setAlert(null);
@@ -108,7 +115,6 @@ const AdviserStudents = () => {
 
       try {
         const res = await getAdviserStudents(adviserId, {
-          schoolId: Number(schoolId),
           page,
           limit: meta.limit,
           search: currentFilters.search || undefined,
@@ -116,6 +122,7 @@ const AdviserStudents = () => {
           sortOrder: currentSort?.order,
         });
 
+        if (requestId !== studentsRequest.current) return;
         setData(res.items || []);
         setMeta(
           res.pagination || {
@@ -126,15 +133,16 @@ const AdviserStudents = () => {
           }
         );
       } catch (e) {
+        if (requestId !== studentsRequest.current) return;
         console.error("خطا در دریافت دانش‌آموزان مشاور", e);
         setData([]);
         setMeta((prev) => ({ ...prev, total: 0 }));
-        setAlert({ type: "danger", message: "خطا در دریافت اطلاعات." });
+        setAlert({ type: "danger", message: e?.response?.status === 403 ? "اجازه مشاهده دانش‌آموزان این مشاور را ندارید." : e?.response?.status === 404 ? "مشاور مورد نظر یافت نشد." : "خطا در دریافت اطلاعات." });
       } finally {
-        setLoading(false);
+        if (requestId === studentsRequest.current) setLoading(false);
       }
     },
-    [adviserId, meta.limit, schoolId, sort]
+    [adviserId, meta.limit, user?.id, sort]
   );
 
   const rememberCapacityInvoice = useCallback((error, retry) => {
