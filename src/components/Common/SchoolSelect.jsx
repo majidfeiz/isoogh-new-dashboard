@@ -14,7 +14,7 @@ const schoolSelectStyles = {
   option: (base, state) => ({ ...base, backgroundColor: state.isSelected ? "#556ee6" : state.isFocused ? "#e9edf9" : "var(--bs-body-bg, #fff)", color: state.isSelected ? "#fff" : state.isFocused ? "#343a40" : "var(--bs-body-color, #343a40)", opacity: 1 }),
 };
 
-export default function SchoolSelect({ value, onChange, disabled, id, children, multiple, required, name, ...rest }) {
+export default function SchoolSelect({ value, onChange, disabled, id, children, multiple, required, name, allowAll = false, ...rest }) {
   const { user } = useAuth();
   const [schools, setSchools] = useState([]);
   const [loading, setLoading] = useState(false);
@@ -41,7 +41,8 @@ export default function SchoolSelect({ value, onChange, disabled, id, children, 
     }, 350);
     return () => { clearTimeout(timer); controller.abort(); };
   }, [user?.id, JSON.stringify(user?.schools), JSON.stringify(user?.managedSchools), JSON.stringify(user?.school), admin, search]);
-  const options = useMemo(() => schools.map((school) => ({ value: String(school.id), label: school.name || school.title || school.code || `مجموعه ${school.id}` })), [schools]);
+  const canSelectAll = allowAll && (user?.roles || []).some((role) => (typeof role === "string" ? role : role?.name) === "admin");
+  const options = useMemo(() => [...(canSelectAll ? [{ value: "all", label: "همه مجموعه‌ها" }] : []), ...schools.map((school) => ({ value: String(school.id), label: school.name || school.title || school.code || `مجموعه ${school.id}` }))], [schools, canSelectAll]);
   const emit = (next) => {
     const values = multiple ? (next || []).map((option) => option.value) : next?.value || "";
     const target = { name, id, value: values, options: options.map((option) => ({ value: option.value, selected: multiple ? values.includes(option.value) : values === option.value })), selectedOptions: (next ? (Array.isArray(next) ? next : [next]) : []).map((option) => ({ value: option.value })) };

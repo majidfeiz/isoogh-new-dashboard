@@ -122,7 +122,7 @@ test("does not return an outgoing CDR from the incoming calls endpoint", async (
 
 test("sends every report filter with a half-open local date range", () => {
   const params = buildIncomingCallParams({ schoolId: "146", page: 3, limit: 20, search: " علی ", status: "answered", ssn: " 001 ", username: " sara ", formId: "8", from: "2026-10-20", to: "2026-10-21", sortBy: "durationSeconds", sortOrder: "ASC" });
-  expect(params).toEqual(expect.objectContaining({ schoolId: 146, page: 3, limit: 20, search: "علی", status: "answered", ssn: "001", username: "sara", formId: 8, sortBy: "durationSeconds", sortOrder: "ASC" }));
+  expect(params).toEqual(expect.objectContaining({ schoolId: 146, page: 3, limit: 20, search: "علی", ssn: "001", username: "sara", formId: 8, sortBy: "durationSeconds", sortOrder: "ASC" }));
   const from = new Date(params.from); const to = new Date(params.to);
   expect(from.getFullYear()).toBe(2026); expect(from.getMonth()).toBe(9); expect(from.getDate()).toBe(20); expect(from.getHours()).toBe(0);
   expect(to.getFullYear()).toBe(2026); expect(to.getMonth()).toBe(9); expect(to.getDate()).toBe(22); expect(to.getHours()).toBe(0);
@@ -131,7 +131,7 @@ test("sends every report filter with a half-open local date range", () => {
 test.each(["csv", "xlsx"])("exports %s with active filters and without pagination", async (format) => {
   const blob = new Blob(["report"]); apiGet.mockResolvedValue({ data: blob, headers: { "content-disposition": `attachment; filename=report.${format}` } });
   await expect(exportIncomingCalls(format, { schoolId: 146, page: 7, limit: 10, status: "missed", search: "0912", sortBy: "startedAt", sortOrder: "DESC" })).resolves.toEqual({ blob, filename: `report.${format}` });
-  expect(apiGet.mock.calls[0][1].params).toEqual({ schoolId: 146, search: "0912", status: "missed", ssn: undefined, username: undefined, formId: undefined, from: undefined, to: undefined, sortBy: "startedAt", sortOrder: "DESC" });
+  expect(apiGet.mock.calls[0][1].params).toEqual({ schoolId: 146, search: "0912", ssn: undefined, username: undefined, formId: undefined, from: undefined, to: undefined, sortBy: "startedAt", sortOrder: "DESC" });
 });
 
 test("gets and normalizes consultant availability for the selected school", async () => {
@@ -175,4 +175,50 @@ test("creates a student with callerPhone and atomically submits answers", async 
   await submitIncomingSupportForm(71, { schoolId: "94", studentId: "12", result: " پیگیری شد ", note: " توضیح ", answers: [{ questionId: 7, answer: "پاسخ", answerIds: [] }] });
   expect(apiPost.mock.calls[0][1]).toEqual(expect.objectContaining({ schoolId: 94, callerPhone: "021", password: "1234567890" }));
   expect(apiPost.mock.calls[1]).toEqual(["http://127.0.0.1:8040/incoming-calls/71/support-form-submissions", { schoolId: 94, studentId: 12, result: "پیگیری شد", note: "توضیح", answers: [{ questionId: 7, answer: "پاسخ", answerIds: [] }] }, { silent: true }]);
+});
+
+ test("prioritizes src and CDR and keeps unknown caller recordings explicit", () => {
+  expect(normalizeIncomingCall({ src: "021123", callerNumber: "wrong", isUnknownCaller: true, disposition: "ANSWERED", durationSeconds: 8, cdr: { durationSeconds: 0 }, audioFiles: [] })).toEqual(expect.objectContaining({ callerNumber: "021123", isUnknownCaller: true, disposition: "ANSWERED", durationSeconds: 0, audioFiles: [] }));
+  expect(normalizeIncomingCall({ durationSeconds: 8, cdr: {} }).durationSeconds).toBe(8);
+ });
+ test("preserves ISO exclusive boundaries and partial names for exports", () => {
+  expect(buildIncomingCallParams({ schoolId: 146, adviserName: " علی ", supporterName: " رضا ", from: "2026-10-20T08:00:00Z", to: "2026-10-21T08:00:00Z" }, false)).toEqual(expect.objectContaining({ adviserName: "علی", supporterName: "رضا", from: "2026-10-20T08:00:00.000Z", to: "2026-10-21T08:00:00.000Z" }));
+ });
+
+ test.each(["ANSWERED", "NO ANSWER", "BUSY", "FAILED"])("sends CDR result %s with URLSearchParams encoding", async (disposition) => {
+  apiGet.mockResolvedValue({ data: { data: { items: [] } } });
+  await getIncomingCalls({ schoolId: 146, disposition, status: "answered" });
+  const config = apiGet.mock.calls[0][1];
+  expect(config.params).toEqual(expect.objectContaining({ disposition, schoolId: 146 }));
+  expect(config.params).not.toHaveProperty("status");
+  const encoded = config.paramsSerializer.serialize(config.params);
+  expect(new URLSearchParams(encoded).get("disposition")).toBe(disposition);
+  if (disposition === "NO ANSWER") expect(encoded).toContain("disposition=NO+ANSWER");
+ });
+ test.each(["ALL", undefined, "invalid"])("omits unfiltered or invalid disposition %s", (disposition) => {
+  expect(buildIncomingCallParams({ schoolId: 146, disposition }).disposition).toBeUndefined();
+ });
+ test.each(["csv", "xlsx"])("exports %s with CDR disposition and blob response", async (format) => {
+  apiGet.mockResolvedValue({ data: new Blob(["report"]) });
+  await exportIncomingCalls(format, { schoolId: 146, disposition: "NO ANSWER", adviserName: "Ali", formId: 8 });
+  const [url, config] = apiGet.mock.calls[0];
+  expect(url).toContain(`/incoming-calls/export/${format}`);
+  expect(config.responseType).toBe("blob");
+  expect(config.params).toEqual(expect.objectContaining({ schoolId: 146, disposition: "NO ANSWER", adviserName: "Ali", formId: 8 }));
+  expect(config.paramsSerializer.serialize(config.params)).toContain("disposition=NO+ANSWER");
+ });
+
+test.each(["csv", "xlsx"])("exports all schools only with explicit report scope (%s)", async (format) => {
+  apiGet.mockResolvedValue({ data: new Blob(["report"]) });
+  await exportIncomingCalls(format, { allSchools: true, disposition: "ANSWERED", search: "Ali" });
+  const config = apiGet.mock.calls[0][1];
+  expect(config.params).not.toHaveProperty("schoolId");
+  expect(config.paramsSerializer.serialize(config.params)).not.toMatch(/schoolId|allSchools|all/);
+  expect(config.params.disposition).toBe("ANSWERED");
+});
+test("requires a positive school outside the explicit all-schools report scope", () => {
+  expect(() => buildIncomingCallParams({})).toThrow();
+  expect(() => buildIncomingCallParams({ schoolId: "all" })).toThrow();
+  expect(buildIncomingCallParams({ allSchools: true, schoolId: 146 }).schoolId).toBe(146);
+  expect(buildIncomingCallParams({ allSchools: true })).not.toHaveProperty("schoolId");
 });
