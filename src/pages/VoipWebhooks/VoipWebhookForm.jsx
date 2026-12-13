@@ -1,3 +1,4 @@
+import SchoolSelect from "../../components/Common/SchoolSelect.jsx";
 import React, { useEffect, useState } from "react";
 import {
   Button,
@@ -280,10 +281,10 @@ const VoipWebhookForm = () => {
                   {form.event_type === "audit_log" && <>
                     <FormGroup>
                       <Label>مجموعه <span className="text-danger">*</span></Label>
-                      <Input name="school_id" type="select" value={form.school_id} onChange={handleChange} invalid={!!errors.school_id}>
+                      <SchoolSelect name="school_id"  value={form.school_id} onChange={handleChange} invalid={!!errors.school_id}>
                         <option value="">انتخاب مجموعه</option>
                         {schools.map((school) => <option key={school.id} value={school.id}>{school.name || school.title || `مجموعه ${school.id}`}</option>)}
-                      </Input>
+                      </SchoolSelect>
                       <FormFeedback>{errors.school_id}</FormFeedback>
                     </FormGroup>
                     <FormGroup>

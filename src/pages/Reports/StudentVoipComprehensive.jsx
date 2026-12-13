@@ -1,3 +1,4 @@
+import SchoolSelect from "../../components/Common/SchoolSelect.jsx";
 import React, { useCallback, useEffect, useMemo, useState } from "react"
 import { Navigate, useSearchParams } from "react-router-dom"
 import { Button, Card, CardBody, CardHeader, Col, Input, Label, Row, Table } from "reactstrap"
@@ -186,9 +187,9 @@ const StudentVoipComprehensive = () => {
           value={draftFrom} onChange={setDraftFrom} format="YYYY/MM/DD" inputClass="form-control" calendarPosition="bottom-right" /></Col>
         <Col xl="2" md="4"><Label>تا تاریخ <span className="text-danger">*</span></Label><DatePicker calendar={persian} locale={persianFa}
           value={draftTo} onChange={setDraftTo} format="YYYY/MM/DD" inputClass="form-control" calendarPosition="bottom-right" /></Col>
-        {showSchoolFilter && <Col xl="2" md="4"><Label>مدرسه</Label><Input type="select" value={draftSchoolId}
+        {showSchoolFilter && <Col xl="2" md="4"><Label>مدرسه</Label><SchoolSelect  value={draftSchoolId}
           onChange={(event) => setDraftSchoolId(event.target.value)}><option value="">همه مدارس</option>
-          {schools.map((school) => <option key={school.id} value={school.id}>{school.name || school.title}</option>)}</Input></Col>}
+          {schools.map((school) => <option key={school.id} value={school.id}>{school.name || school.title}</option>)}</SchoolSelect></Col>}
         <Col xl="3" md="6"><Label>جستجو</Label><Input value={search} onChange={(event) => setSearch(event.target.value)}
           placeholder="جستجو در همه ستون‌ها" /></Col>
         <Col xs="12" className="d-flex gap-2 flex-wrap"><Button color="primary" onClick={applyFilters}>

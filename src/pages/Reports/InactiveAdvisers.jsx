@@ -1,3 +1,4 @@
+import SchoolSelect from "../../components/Common/SchoolSelect.jsx";
 import React, { useCallback, useEffect, useMemo, useState } from "react"
 import { Navigate, useSearchParams } from "react-router-dom"
 import { Badge, Button, Card, CardBody, CardHeader, Col, Input, Label, Row, Table } from "reactstrap"
@@ -125,9 +126,9 @@ const InactiveAdvisers = () => {
       <Row className="g-3 align-items-end">
         <Col xl="4" md="6"><Label>جستجو</Label><Input value={search} onChange={(event) => setSearch(event.target.value)}
           placeholder="جستجو در همه ستون‌ها" /></Col>
-        {isAdmin && <Col xl="3" md="6"><Label>مدرسه</Label><Input type="select" value={query.schoolId}
+        {isAdmin && <Col xl="3" md="6"><Label>مدرسه</Label><SchoolSelect  value={query.schoolId}
           onChange={(event) => updateQuery({ schoolId: event.target.value, page: 1 })}><option value="">همه مدارس</option>
-          {schools.map((school) => <option key={school.id} value={school.id}>{school.name || school.title}</option>)}</Input></Col>}
+          {schools.map((school) => <option key={school.id} value={school.id}>{school.name || school.title}</option>)}</SchoolSelect></Col>}
         <Col xl="auto" className="d-flex gap-2 flex-wrap"><Button color="secondary" outline onClick={clearFilters}>
           <i className="mdi mdi-filter-remove-outline me-1" />پاک‌کردن فیلتر</Button>
           {canExport && <Button color="success" onClick={handleExport} disabled={exporting}>

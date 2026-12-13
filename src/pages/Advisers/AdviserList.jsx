@@ -1,3 +1,4 @@
+import SchoolSelect from "../../components/Common/SchoolSelect.jsx";
 // src/pages/Advisers/AdviserList.jsx
 import React, {
   useCallback,
@@ -736,8 +737,8 @@ const AdviserList = () => {
                         <InputGroupText>
                           <i className="bx bx-building-house" />
                         </InputGroupText>
-                        <Input
-                          type="select"
+                        <SchoolSelect
+                          
                           id="schoolId"
                           name="schoolId"
                           value={filters.schoolId}
@@ -750,7 +751,7 @@ const AdviserList = () => {
                               {school.name || school.title || school.code}
                             </option>
                           ))}
-                        </Input>
+                        </SchoolSelect>
                       </InputGroup>
                     </Col>
 

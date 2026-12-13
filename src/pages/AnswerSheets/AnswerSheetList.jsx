@@ -1,3 +1,4 @@
+import SchoolSelect from "../../components/Common/SchoolSelect.jsx";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, useSearchParams } from "react-router-dom";
 import { Button, Card, CardBody, CardHeader, Col, Input, Label, Row } from "reactstrap";
@@ -208,9 +209,9 @@ const AnswerSheetList = () => {
       <CardBody>
         <Row className="g-3 align-items-end mb-4">
           <Col xl="2" md="4" sm="6"><Label>مجموعه</Label>
-            {canSelectAllSchools ? <Input type="select" value={query.schoolId} disabled={schoolsLoading} onChange={(event) => updateQuery({ schoolId: event.target.value, supportFormId: "", page: 1 })}>
+            {canSelectAllSchools ? <SchoolSelect  value={query.schoolId} disabled={schoolsLoading} onChange={(event) => updateQuery({ schoolId: event.target.value, supportFormId: "", page: 1 })}>
               <option value="">همه مجموعه‌ها</option>{schools.map((school) => <option key={school.id} value={school.id}>{school.name || school.title}</option>)}
-            </Input> : <Input value={schoolsLoading ? "در حال بارگذاری..." : schools.find((school) => String(school.id) === String(query.schoolId))?.name || schools[0]?.name || "مجموعه مجاز"} readOnly />}
+            </SchoolSelect> : <Input value={schoolsLoading ? "در حال بارگذاری..." : schools.find((school) => String(school.id) === String(query.schoolId))?.name || schools[0]?.name || "مجموعه مجاز"} readOnly />}
           </Col>
           <Col xl="2" md="4" sm="6"><Label>فرم تماس</Label><Input type="select" value={query.supportFormId} disabled={!query.schoolId || formsLoading} onChange={(event) => updateQuery({ supportFormId: event.target.value, page: 1 })}>
             <option value="">{formsLoading ? "در حال بارگذاری..." : "همه فرم‌ها"}</option>{forms.map((form) => <option key={form.id} value={form.id}>{form.title || form.name}</option>)}

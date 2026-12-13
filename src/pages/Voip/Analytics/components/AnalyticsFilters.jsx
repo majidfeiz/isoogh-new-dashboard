@@ -1,3 +1,4 @@
+import SchoolSelect from "../../../../components/Common/SchoolSelect.jsx";
 // src/pages/Voip/Analytics/components/AnalyticsFilters.jsx
 import React, { useEffect, useState } from "react"
 import { Button, Col, Input, Label, Row } from "reactstrap"
@@ -97,8 +98,8 @@ const AnalyticsFilters = ({ onApply, schools = [], showSchoolFilter = false, ini
               <i className="mdi mdi-school-outline me-1 text-muted" />
               مجموعه
             </Label>
-            <Input
-              type="select"
+            <SchoolSelect
+              
               bsSize="sm"
               value={schoolId}
               onChange={(e) => setSchoolId(e.target.value)}
@@ -110,7 +111,7 @@ const AnalyticsFilters = ({ onApply, schools = [], showSchoolFilter = false, ini
                   {s.name || s.title || `مجموعه ${s.id}`}
                 </option>
               ))}
-            </Input>
+            </SchoolSelect>
           </Col>
         )}
 

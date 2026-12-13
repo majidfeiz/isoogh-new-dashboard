@@ -1,3 +1,4 @@
+import SchoolSelect from "../../../components/Common/SchoolSelect.jsx";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { Alert, Badge, Button, Card, CardBody, CardHeader, Col, Input, Label, Row, Spinner } from "reactstrap";
@@ -161,10 +162,10 @@ const CallQueue = () => {
         </div>
       </CardHeader>
       <CardBody><Row className="g-3 align-items-end">
-        <Col lg="5" md="6"><Label for="call-queue-scope">محدوده نمایش</Label><Input id="call-queue-scope" type="select" value={query.schoolId ? String(query.schoolId) : isAdminLike ? "all" : "managed"} disabled={schoolsLoading} onChange={(event) => updateQuery({ schoolId: Number(event.target.value) || null, page: 1 })}>
+        <Col lg="5" md="6"><Label for="call-queue-scope">محدوده نمایش</Label><SchoolSelect id="call-queue-scope"  value={query.schoolId ? String(query.schoolId) : isAdminLike ? "all" : "managed"} disabled={schoolsLoading} onChange={(event) => updateQuery({ schoolId: Number(event.target.value) || null, page: 1 })}>
           <option value={isAdminLike ? "all" : "managed"}>{isAdminLike ? "همه مجموعه‌ها" : "همه مجموعه‌های مجاز"}</option>
           {schools.map((school) => <option key={school.id} value={school.id}>{school.name || school.title || `مجموعه #${school.id}`}</option>)}
-        </Input></Col>
+        </SchoolSelect></Col>
         <Col lg="3" md="3"><Label for="call-queue-status">وضعیت</Label><Input id="call-queue-status" type="select" value={query.status} onChange={(event) => updateQuery({ status: event.target.value, page: 1 })}><option value="">همه وضعیت‌ها</option>{Object.entries(QUEUE_STATUS).map(([value, config]) => <option key={value} value={value}>{config.label}</option>)}</Input></Col>
         <Col lg="2" md="3"><Label for="call-queue-limit">تعداد در صفحه</Label><Input id="call-queue-limit" type="select" value={query.limit} onChange={(event) => updateQuery({ limit: Number(event.target.value), page: 1 })}>{[15, 20, 50, 100].map((limit) => <option key={limit} value={limit}>{limit}</option>)}</Input></Col>
       </Row><CallQueueDateRangeFilter range={{ from: query.from, to: query.to }} onChange={(range) => updateQuery({ ...range, page: 1 })} /></CardBody>

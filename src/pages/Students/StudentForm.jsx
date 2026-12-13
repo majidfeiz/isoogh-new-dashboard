@@ -1,3 +1,4 @@
+import SchoolSelect from "../../components/Common/SchoolSelect.jsx";
 // src/pages/Students/StudentForm.jsx
 import React, { useEffect, useState, useRef, useMemo } from "react"
 import {
@@ -593,8 +594,8 @@ const StudentForm = () => {
                             </div>
                           </div>
                         ) : (
-                          <Input
-                            type="select"
+                          <SchoolSelect
+                            
                             multiple
                             size="5"
                             value={selectedSchoolIds}
@@ -607,7 +608,7 @@ const StudentForm = () => {
                                 {s.code ? ` (${s.code})` : ""}
                               </option>
                             ))}
-                          </Input>
+                          </SchoolSelect>
                         )}
                         {needsSchoolSelect && <FormText>حداقل یک مجموعه را انتخاب کنید؛ برای انتخاب چند مورد از Ctrl یا ⌘ استفاده کنید.</FormText>}
                         {renderError("schoolIds")}

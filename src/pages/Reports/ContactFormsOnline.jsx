@@ -1,3 +1,4 @@
+import SchoolSelect from "../../components/Common/SchoolSelect.jsx";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Navigate, useSearchParams } from "react-router-dom"
 import { Button, Card, CardBody, CardHeader, Col, Input, Label, Row, Table } from "reactstrap"
@@ -198,9 +199,9 @@ const ContactFormsOnline = () => {
             noOptionsMessage={() => formsError || "فرمی یافت نشد"} classNamePrefix="react-select" />
           {formsError && <button type="button" className="btn btn-link btn-sm p-0 mt-1" onClick={() => loadForms(1, formSearch, false)}>تلاش مجدد</button>}
         </Col>
-        {showSchoolFilter && <Col xl="3" md="6"><Label>مدرسه</Label><Input type="select" value={query.schoolId}
+        {showSchoolFilter && <Col xl="3" md="6"><Label>مدرسه</Label><SchoolSelect  value={query.schoolId}
           onChange={(event) => { setFormSearch(""); setForms([]); formsAbortRef.current?.abort(); updateQuery({ schoolId: event.target.value, formId: "", page: 1 }) }}><option value="">همه مدارس</option>
-          {schools.map((school) => <option key={school.id} value={school.id}>{school.name || school.title}</option>)}</Input></Col>}
+          {schools.map((school) => <option key={school.id} value={school.id}>{school.name || school.title}</option>)}</SchoolSelect></Col>}
         <Col xl="3" md="6"><Label>جستجو</Label><Input value={search} onChange={(event) => setSearch(event.target.value)}
           placeholder="نام، شماره یا مقدار آماری" /></Col>
         <Col xl="auto" className="d-flex gap-2 flex-wrap">

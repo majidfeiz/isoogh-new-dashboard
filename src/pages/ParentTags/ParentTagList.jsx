@@ -1,3 +1,4 @@
+import SchoolSelect from "../../components/Common/SchoolSelect.jsx";
 // src/pages/ParentTags/ParentTagList.jsx
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -966,8 +967,8 @@ const ParentTagList = () => {
                     </Col>
                     {needsSchoolSelect && <Col md="3">
                       <Label className="form-label">مجموعه <span className="text-danger fw-bold">*</span></Label>
-                      <Input
-                        type="select"
+                      <SchoolSelect
+                        
                         value={importSchoolId}
                         onChange={(e) => setImportSchoolId(e.target.value)}
                         disabled={importLoading || importJobActive || schoolsLoading}
@@ -975,7 +976,7 @@ const ParentTagList = () => {
                       >
                         <option value="">{schoolsLoading ? "در حال بارگذاری..." : "انتخاب مجموعه..."}</option>
                         {schools.map((school) => <option key={school.id} value={String(school.id)}>{school.name || school.title || `مجموعه ${school.id}`}</option>)}
-                      </Input>
+                      </SchoolSelect>
                     </Col>}
                     {managerAutoSchool && <Col md="3">
                       <Label className="form-label">مجموعه</Label>

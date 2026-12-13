@@ -1,3 +1,4 @@
+import SchoolSelect from "../../components/Common/SchoolSelect.jsx";
 // src/pages/Students/StudentList.jsx
 import React, { useEffect, useState, useCallback, useMemo, useRef } from "react";
 import {
@@ -1187,8 +1188,8 @@ const StudentList = () => {
                         مجموعه{" "}
                         <span className="text-danger fw-bold">*</span>
                       </Label>
-                      <Input
-                        type="select"
+                      <SchoolSelect
+                        
                         value={importSchoolId}
                         onChange={(e) => setImportSchoolId(e.target.value)}
                         disabled={importLoading || schoolsLoading}
@@ -1201,7 +1202,7 @@ const StudentList = () => {
                             {s.name || s.title || `مجموعه ${s.id}`}
                           </option>
                         ))}
-                      </Input>
+                      </SchoolSelect>
                     </Col>
                   )}
 
@@ -1576,10 +1577,10 @@ const StudentList = () => {
 
                     <Col xl="3" lg="4" md="6">
                       <Label className="form-label">مدرسه</Label>
-                      <Input type="select" name="schoolId" value={filters.schoolId} onChange={handleFilterChange} disabled={schoolsLoading}>
+                      <SchoolSelect  name="schoolId" value={filters.schoolId} onChange={handleFilterChange} disabled={schoolsLoading}>
                         <option value="">همه مدرسه‌ها</option>
                         {schools.map((school) => <option key={school.id} value={school.id}>{school.name || school.title || `مدرسه ${school.id}`}</option>)}
-                      </Input>
+                      </SchoolSelect>
                     </Col>
 
                     <Col xl="3" lg="4" md="6">

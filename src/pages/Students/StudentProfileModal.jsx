@@ -1,3 +1,4 @@
+import SchoolSelect from "../../components/Common/SchoolSelect.jsx";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Badge, Button, Card, CardBody, Col, Input, Label, Modal, ModalBody, ModalHeader, Row } from "reactstrap";
 import { getStudentProfile } from "../../services/studentService.jsx";
@@ -86,7 +87,7 @@ const StudentProfileModal = ({ isOpen, student, activeSchoolId = "", onClose }) 
   const needsSchoolSelection = !activeSchoolId && schools.length > 1 && !profile && !loading;
 
   return <Modal isOpen={isOpen} toggle={close} size="xl" scrollable centered><ModalHeader toggle={close}>پرونده جامع دانش‌آموز</ModalHeader><ModalBody className="p-3 p-lg-4">
-    {needsSchoolSelection && !error && <div className="mx-auto py-5" style={{ maxWidth: 520 }}><h5>انتخاب مدرسه</h5><p className="text-muted">این دانش‌آموز در چند مدرسه عضویت دارد. پرونده را در context کدام مدرسه مشاهده می‌کنید؟</p><Label for="student-profile-school">مدرسه</Label><Input id="student-profile-school" type="select" value={selectedSchoolId} onChange={(event) => setSelectedSchoolId(event.target.value)}><option value="">انتخاب مدرسه...</option>{schools.map((school) => <option key={school.id} value={school.id}>{schoolName(school)}</option>)}</Input><Button color="primary" className="mt-3" disabled={!selectedSchoolId} onClick={() => loadProfile(selectedSchoolId)}>مشاهده پرونده</Button></div>}
+    {needsSchoolSelection && !error && <div className="mx-auto py-5" style={{ maxWidth: 520 }}><h5>انتخاب مدرسه</h5><p className="text-muted">این دانش‌آموز در چند مدرسه عضویت دارد. پرونده را در context کدام مدرسه مشاهده می‌کنید؟</p><Label for="student-profile-school">مدرسه</Label><SchoolSelect id="student-profile-school"  value={selectedSchoolId} onChange={(event) => setSelectedSchoolId(event.target.value)}><option value="">انتخاب مدرسه...</option>{schools.map((school) => <option key={school.id} value={school.id}>{schoolName(school)}</option>)}</SchoolSelect><Button color="primary" className="mt-3" disabled={!selectedSchoolId} onClick={() => loadProfile(selectedSchoolId)}>مشاهده پرونده</Button></div>}
     {!activeSchoolId && schools.length === 0 && !loading && !profile && !error && <Alert color="warning">برای مشاهده پرونده، مدرسه دانش‌آموز مشخص نیست.</Alert>}
     {loading && <ProfileSkeleton />}
     {error && <Alert color="danger"><div className="fw-semibold">{errorMessage}</div><Button color="danger" outline size="sm" className="mt-3" onClick={() => loadProfile(selectedSchoolId)}>تلاش مجدد</Button></Alert>}

@@ -1,3 +1,4 @@
+import SchoolSelect from "../../components/Common/SchoolSelect.jsx";
 import React, { useCallback, useEffect, useMemo, useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
 import { Badge, Button, Card, CardBody, CardHeader, Col, Input, Label, Row, Table } from "reactstrap"
@@ -143,10 +144,10 @@ const StudentContactRecords = () => {
             value={draft.formId} onChange={(event) => setDraft((current) => ({ ...current, formId: event.target.value }))}>
             <option value="">همه فرم‌ها</option>{forms.map((item) => <option key={item.id} value={item.id}>{optionLabel(item)}</option>)}
           </Input></Col>
-          {isAdmin && <Col xl="2" md="6"><Label for="student-record-school">مدرسه</Label><Input id="student-record-school" type="select"
+          {isAdmin && <Col xl="2" md="6"><Label for="student-record-school">مدرسه</Label><SchoolSelect id="student-record-school" 
             value={draft.schoolId} onChange={(event) => setDraft((current) => ({ ...current, schoolId: event.target.value }))}>
             <option value="">همه مدارس</option>{schools.map((item) => <option key={item.id} value={item.id}>{optionLabel(item)}</option>)}
-          </Input></Col>}
+          </SchoolSelect></Col>}
           <Col xl="auto" className="d-flex gap-2 flex-wrap">
             <Button color="primary" type="submit"><i className="bx bx-search me-1" />جستجو</Button>
             <Button color="secondary" outline type="button" onClick={showAll}>نمایش همه</Button>

@@ -343,6 +343,7 @@ import BillingAutoInvoices from "../pages/Billing/BillingAutoInvoices.jsx";
 import PaymentAuditLogs from "../pages/Billing/PaymentAuditLogs.jsx";
 import BillingGatewayLogs from "../pages/Billing/BillingGatewayLogs.jsx";
 import BillingWallets from "../pages/Billing/BillingWallets.jsx";
+import IncomingCallPerformance from "../pages/Reports/IncomingCallPerformance.jsx";
 import BillingCallAccess from "../pages/Billing/BillingCallAccess.jsx";
 import ManagedJobs from "../pages/ManagedJobs/ManagedJobs.jsx";
 import ManagedJobRunDetail from "../pages/ManagedJobs/ManagedJobRunDetail.jsx";
@@ -526,6 +527,7 @@ const authProtectedRoutes = [
 
   // reports
   { path: "/reports", component: <ReportsDashboard /> },
+  { path: "/reports/incoming-call-performance", component: <ProtectedRoute permission="incoming-call-performance-reports.index"><IncomingCallPerformance /></ProtectedRoute> },
   { path: "/reports/adviser-call-performance", component: <AdviserCallPerformance /> },
   { path: "/reports/adviser-performance", component: <ProtectedRoute permission="reports.adviser-performance.index"><AdviserPerformance /></ProtectedRoute> },
   { path: "/reports/adviser-form-performance", component: <ProtectedRoute permission="adviser-form-performance-reports.index"><AdviserFormPerformanceReport /></ProtectedRoute> },

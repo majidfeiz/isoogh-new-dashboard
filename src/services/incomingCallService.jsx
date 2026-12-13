@@ -135,8 +135,13 @@ export const buildIncomingCallParams = (params = {}, includePagination = true) =
 export const getIncomingCallSettings = async (schoolId) => unwrap(await apiGet(getApiUrl(API_ROUTES.incomingCalls.settings), { params: { schoolId: schoolIdOf(schoolId) }, ...options }));
 export const getIncomingSupportForm = async (schoolId, signal) => unwrap(await apiGet(getApiUrl(API_ROUTES.incomingCalls.supportForm), { params: { schoolId: schoolIdOf(schoolId) }, signal, ...options }));
 export const getIncomingSupportForms = async ({ schoolId, search = "", page = 1, limit = 20, signal } = {}) => {
-  const safePage = Math.max(1, Number(page) || 1); const safeLimit = Math.min(100, Math.max(1, Number(limit) || 20));
-  return pageResult(await apiGet(getApiUrl(API_ROUTES.incomingCalls.supportForms), { params: { schoolId: schoolIdOf(schoolId), search: cleanText(search) || undefined, page: safePage, limit: safeLimit }, signal, ...options }), safePage, safeLimit);
+  const safePage = Number.isInteger(Number(page)) && Number(page) > 0 ? Number(page) : 1;
+  const safeLimit = Number.isInteger(Number(limit)) ? Math.min(100, Math.max(1, Number(limit))) : 20;
+  const params = new URLSearchParams({ schoolId: String(schoolIdOf(schoolId)), page: String(safePage), limit: String(safeLimit) });
+  if (search.trim()) params.set("search", search.trim());
+  const response = await apiGet(getApiUrl(API_ROUTES.incomingCalls.supportForms), { params, signal, ...options });
+  const payload = response.data.data;
+  return { items: payload.items, pagination: payload.meta };
 };
 export const saveIncomingSupportForm = async (payload) => unwrap(await apiPost(getApiUrl(API_ROUTES.incomingCalls.supportForm), { schoolId: schoolIdOf(payload.schoolId), title: payload.title.trim(), questions: payload.questions }, options));
 export const setDefaultIncomingSupportForm = async (schoolId, supportFormId) => unwrap(await apiPatch(getApiUrl(API_ROUTES.incomingCalls.supportFormDefault), { schoolId: schoolIdOf(schoolId), supportFormId: Number(supportFormId) }, options));
