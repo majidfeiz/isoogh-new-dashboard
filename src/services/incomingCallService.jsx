@@ -155,7 +155,11 @@ export const updateIncomingCallSettings = async (schoolId, settings) => {
   };
   return unwrap(await apiPatch(getApiUrl(API_ROUTES.incomingCalls.settings), payload, options));
 };
-export const getIncomingSupporters = async (schoolId) => unwrap(await apiGet(getApiUrl(API_ROUTES.incomingCalls.supporters), { params: { schoolId: schoolIdOf(schoolId) }, ...options }));
+export const getIncomingSupporters = async (schoolId, signal) => {
+  const response = await apiGet(getApiUrl(API_ROUTES.incomingCalls.supporters), { params: { schoolId: schoolIdOf(schoolId) }, signal, ...options });
+  const payload = response.data.data;
+  return { items: payload.items.map(({ password, ...item }) => ({ ...item, name: item.name ?? item.user?.name ?? null, phone: item.phone ?? item.user?.phone ?? null, username: item.username ?? item.user?.username ?? null })) };
+};
 export const createIncomingSupporter = async (schoolId, supporter) => unwrap(await apiPost(getApiUrl(API_ROUTES.incomingCalls.supporters), { ...supporter, schoolId: schoolIdOf(schoolId) }, options));
 export const updateIncomingSupporter = async (id, schoolId, supporter) => unwrap(await apiPatch(getApiUrl(API_ROUTES.incomingCalls.supporter(id)), { ...supporter, schoolId: schoolIdOf(schoolId) }, options));
 export const getIncomingAvailability = async (schoolId, signal) => {
