@@ -1,3 +1,4 @@
+import SchoolSelect from "../../components/Common/SchoolSelect.jsx";
 // src/pages/ParentTags/ParentTagForm.jsx
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Select from "react-select";
@@ -271,10 +272,10 @@ const ParentTagForm = () => {
                       <FormGroup>
                         <Label for="school_id">مجموعه</Label>
 
-                        <Input
+                        <SchoolSelect
                           id="school_id"
                           name="school_id"
-                          type="select"
+                          
                           value={form.school_id != null ? String(form.school_id) : ""}
                           required
                           onChange={handleChange}
@@ -289,7 +290,7 @@ const ParentTagForm = () => {
                               {opt.label}
                             </option>
                           ))}
-                        </Input>
+                        </SchoolSelect>
                       </FormGroup>
                     </Col>
 

@@ -1,3 +1,4 @@
+import SchoolSelect from "../../components/Common/SchoolSelect.jsx";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Button,
@@ -173,8 +174,8 @@ const Advisers = () => {
                     </Col>
                     <Col xl="3" lg="4" md="5">
                       <Label className="form-label">مجموعه</Label>
-                      <Input
-                        type="select"
+                      <SchoolSelect
+                        
                         name="schoolId"
                         value={filters.schoolId}
                         onChange={handleFilterChange}
@@ -183,7 +184,7 @@ const Advisers = () => {
                         {schools.map((s) => (
                           <option key={s.id} value={s.id}>{s.name}</option>
                         ))}
-                      </Input>
+                      </SchoolSelect>
                     </Col>
                     <Col className="d-flex gap-2" xl="2" lg="3" md="4">
                       <Button color="primary" type="submit" disabled={loading}>

@@ -367,6 +367,7 @@ After delete, re-fetch the current page: `await fetchData(meta.page, filters, so
 - Use a clear Persian search-oriented placeholder and `noOptionsMessage`. Use `isClearable` when clearing the field is valid; required fields may remain non-clearable after selection.
 - For large or server-paginated datasets, search through the Backend instead of assuming the first page contains every option. Debounce remote searches and preserve the currently selected option while editing.
 - Existing native selects may be migrated when their owning page is changed; do not introduce additional native selects.
+- School filters must use `src/components/Common/SchoolSelect.jsx` (native-event interface) or its `SearchableSchoolSelect` adapter (react-select interface). It excludes inactive schools, searches remote school lists, scopes non-admin options to their schools, and automatically selects a sole active school for non-admin users. Keep school management lists separate from these selection controls so inactive schools can still be managed.
 
 ---
 

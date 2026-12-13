@@ -1,3 +1,4 @@
+import SchoolSelect from "../../components/Common/SchoolSelect.jsx";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { Alert, Badge, Button, Card, CardBody, CardHeader, Col, Input, Label, Row, Spinner, Table } from "reactstrap";
 import { Link, useNavigate } from "react-router-dom";
@@ -89,7 +90,7 @@ export default function BillingInvoices() {
       {hasPermission("billing.pricing.show") && <Button size="sm" tag={Link} to="/billing/pricing">تنظیم قیمت</Button>}
     </div></CardHeader><CardBody>
       <Row className="g-2 mb-3">
-        <Col md={4}><Label for="schoolFilter">مجموعه</Label><Input id="schoolFilter" type="select" value={filters.schoolId} disabled={schoolsLoading || (schoolScoped && schools.length === 1)} onChange={(e) => setFilters({ ...filters, schoolId: e.target.value, page: 1 })}><option value="">{schoolScoped ? "انتخاب مجموعه" : "همه مجموعه‌ها"}</option>{schools.map((s) => <option key={s.id} value={s.id}>{s.name || s.title}</option>)}</Input></Col>
+        <Col md={4}><Label for="schoolFilter">مجموعه</Label><SchoolSelect id="schoolFilter"  value={filters.schoolId} disabled={schoolsLoading || (schoolScoped && schools.length === 1)} onChange={(e) => setFilters({ ...filters, schoolId: e.target.value, page: 1 })}><option value="">{schoolScoped ? "انتخاب مجموعه" : "همه مجموعه‌ها"}</option>{schools.map((s) => <option key={s.id} value={s.id}>{s.name || s.title}</option>)}</SchoolSelect></Col>
         <Col md={3}><Label for="statusFilter">وضعیت</Label><Input id="statusFilter" type="select" value={filters.status} onChange={(e) => setFilters({ ...filters, status: e.target.value, page: 1 })}><option value="">همه</option>{Object.entries(STATUS_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Input></Col>
         <Col md={5}><Label for="invoiceSearch">شماره فاکتور</Label><Input id="invoiceSearch" value={filters.search} onChange={(e) => setFilters({ ...filters, search: e.target.value, page: 1 })} placeholder="جستجو…" /></Col>
       </Row>

@@ -1,3 +1,4 @@
+import ActiveSchoolSelect from "../../components/Common/SchoolSelect.jsx";
 import React, { useState, useEffect, useRef, useCallback } from "react";
 import {
   Container,
@@ -268,14 +269,14 @@ function SchoolSelect({ value, onChange }) {
   }, []);
 
   return (
-    <Input type="select" value={value || ""} onChange={(e) => onChange(e.target.value || null)} disabled={loading}>
+    <ActiveSchoolSelect value={value || ""} onChange={(e) => onChange(e.target.value || null)} disabled={loading}>
       <option value="">{loading ? "در حال بارگذاری..." : "انتخاب مجموعه..."}</option>
       {schools.map((s) => (
         <option key={s.id} value={s.id}>
           {s.name}
         </option>
       ))}
-    </Input>
+    </ActiveSchoolSelect>
   );
 }
 

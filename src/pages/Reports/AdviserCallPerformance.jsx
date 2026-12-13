@@ -1,3 +1,4 @@
+import SchoolSelect from "../../components/Common/SchoolSelect.jsx";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Navigate, useSearchParams } from "react-router-dom"
 import { Button, Card, CardBody, CardHeader, Col, Input, Label, Row, Table } from "reactstrap"
@@ -217,10 +218,10 @@ const AdviserCallPerformance = () => {
               </Col>
               {showSchoolFilter && <Col xl="2" md="4" sm="6">
                 <Label>مدرسه</Label>
-                <Input type="select" value={draftSchoolId} onChange={(event) => setDraftSchoolId(event.target.value)}>
+                <SchoolSelect  value={draftSchoolId} onChange={(event) => setDraftSchoolId(event.target.value)}>
                   <option value="">همه مدارس</option>
                   {schools.map((school) => <option key={school.id} value={school.id}>{school.name || school.title}</option>)}
-                </Input>
+                </SchoolSelect>
               </Col>}
               <Col xl="3" md="6">
                 <Label>جستجو</Label>

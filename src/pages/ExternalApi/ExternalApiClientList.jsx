@@ -1,3 +1,4 @@
+import SchoolSelect from "../../components/Common/SchoolSelect.jsx";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Badge,
@@ -468,8 +469,8 @@ const ExternalApiClientList = () => {
                 <Label>
                   مجموعه‌های مجاز این توکن <span className="text-danger">*</span>
                 </Label>
-                <Input
-                  type="select"
+                <SchoolSelect
+                  
                   name="school_ids"
                   value={form.school_ids.map(String)}
                   onChange={handleSchoolChange}
@@ -480,7 +481,7 @@ const ExternalApiClientList = () => {
                   {schools.map((s) => (
                     <option key={s.id} value={s.id}>{s.name}</option>
                   ))}
-                </Input>
+                </SchoolSelect>
                 <small className="text-muted">
                   حداقل یک مجموعه انتخاب کنید. برای انتخاب چند مورد از Ctrl یا Command استفاده کنید.
                 </small>

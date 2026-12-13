@@ -1,3 +1,4 @@
+import SchoolSelect from "../../components/Common/SchoolSelect.jsx";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -3190,8 +3191,8 @@ const Chat = () => {
             <div className="school-chat-toolbar">
               <div className="school-chat-school">
                 <Label className="mb-1">مجموعه فعال</Label>
-                <Input
-                  type="select"
+                <SchoolSelect
+                  
                   value={activeSchoolId}
                   onChange={handleSchoolChange}
                   disabled={schoolsLoading}
@@ -3202,7 +3203,7 @@ const Chat = () => {
                       {school.name || school.title || `مجموعه ${school.id}`}
                     </option>
                   ))}
-                </Input>
+                </SchoolSelect>
               </div>
               <Badge color={connection === "connected" ? "success" : connection === "connecting" ? "warning" : "secondary"}>
                 {connection === "connected" ? "متصل" : connection === "connecting" ? "در حال اتصال" : "قطع"}

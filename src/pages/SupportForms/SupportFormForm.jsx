@@ -1,3 +1,4 @@
+import SchoolSelect from "../../components/Common/SchoolSelect.jsx";
 // src/pages/SupportForms/SupportFormForm.jsx
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -855,10 +856,10 @@ const SupportFormForm = () => {
                             <Col md="6">
                               <FormGroup>
                                 <Label for="school_id">مجموعه</Label>
-                                <Input
+                                <SchoolSelect
                                   id="school_id"
                                   name="school_id"
-                                  type="select"
+                                  
                                   value={form.school_id}
                                   onChange={handleChange}
                                 >
@@ -868,7 +869,7 @@ const SupportFormForm = () => {
                                       {opt.label}
                                     </option>
                                   ))}
-                                </Input>
+                                </SchoolSelect>
                               </FormGroup>
                             </Col>
                             <Col md="6">

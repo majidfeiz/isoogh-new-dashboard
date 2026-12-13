@@ -1,3 +1,4 @@
+import SchoolSelect from "../../components/Common/SchoolSelect.jsx";
 import React, { useCallback, useEffect, useMemo, useState } from "react"
 import { useSearchParams } from "react-router-dom"
 import { Button, Card, CardBody, CardHeader, Col, Input, Label, Row, Spinner, Table } from "reactstrap"
@@ -154,9 +155,9 @@ const StudentCallSummary = () => {
       </Button>}
     </CardHeader><CardBody><Row className="g-3 align-items-end">
       <Col xl="3" md="6"><Label for="summary-school">مجموعه <span className="text-danger">*</span></Label>
-        <Input id="summary-school" type="select" value={query.schoolId} disabled={schoolsLoading} onChange={(event) => updateQuery({ schoolId: event.target.value, page: 1 })}>
+        <SchoolSelect id="summary-school"  value={query.schoolId} disabled={schoolsLoading} onChange={(event) => updateQuery({ schoolId: event.target.value, page: 1 })}>
           <option value="">انتخاب مجموعه</option>{schools.map((school) => <option key={school.id} value={school.id}>{school.title || school.name}</option>)}
-        </Input>{schoolsError && <div className="text-danger small mt-1">{schoolsError} <button type="button" className="btn btn-link btn-sm p-0" onClick={() => setRetrySchools((value) => value + 1)}>تلاش مجدد</button></div>}
+        </SchoolSelect>{schoolsError && <div className="text-danger small mt-1">{schoolsError} <button type="button" className="btn btn-link btn-sm p-0" onClick={() => setRetrySchools((value) => value + 1)}>تلاش مجدد</button></div>}
       </Col>
       <Col xl="2" md="4"><Label>از تاریخ</Label><DatePicker value={fromDate} onChange={setFromDate} calendar={persian} locale={persianFa} format="YYYY/MM/DD" inputClass="form-control" calendarPosition="bottom-right" /></Col>
       <Col xl="2" md="4"><Label>تا تاریخ</Label><DatePicker value={toDate} onChange={setToDate} calendar={persian} locale={persianFa} format="YYYY/MM/DD" inputClass="form-control" calendarPosition="bottom-right" /></Col>

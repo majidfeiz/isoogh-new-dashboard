@@ -1,3 +1,4 @@
+import SchoolSelect from "../../components/Common/SchoolSelect.jsx";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Badge, Button, Card, CardBody, CardHeader, Col, Input, Label, Row } from "reactstrap";
 import { useSearchParams } from "react-router-dom";
@@ -115,7 +116,7 @@ const AuditLogs = () => {
         <Row className="g-3">
           <Col lg="12"><Label>بازه تاریخ</Label><AuditDateFilter onChange={handleDate} />{searchParams.get("from") && <small className="text-muted d-block mt-1">از {persianDateTime(searchParams.get("from"))} تا {persianDateTime(searchParams.get("to"))} (انتهای بازه محاسبه نمی‌شود)</small>}</Col>
           <Col md="4"><Label>کاربر</Label><ActorAutocomplete value={searchParams.get("actorUserId")} initialText={actorLabel} onChange={handleActor} /></Col>
-          {isAdmin && <Col md="4"><Label>مجموعه</Label><Input bsSize="sm" type="select" value={searchParams.get("schoolId") || ""} onChange={(event) => updateQuery({ schoolId: event.target.value })}><option value="">همه مجموعه‌ها</option>{schools.map((school) => <option key={school.id} value={school.id}>{school.name || school.title || `مجموعه ${school.id}`}</option>)}</Input></Col>}
+          {isAdmin && <Col md="4"><Label>مجموعه</Label><SchoolSelect bsSize="sm"  value={searchParams.get("schoolId") || ""} onChange={(event) => updateQuery({ schoolId: event.target.value })}><option value="">همه مجموعه‌ها</option>{schools.map((school) => <option key={school.id} value={school.id}>{school.name || school.title || `مجموعه ${school.id}`}</option>)}</SchoolSelect></Col>}
           <Col md="4"><Label>ماژول</Label><Input bsSize="sm" value={searchParams.get("module") || ""} onChange={(event) => updateQuery({ module: event.target.value })} placeholder="مثلاً users یا support-forms" /></Col>
           <Col md="4"><Label>نوع عملیات</Label><Input bsSize="sm" type="select" value={searchParams.get("actionType") || ""} onChange={(event) => updateQuery({ actionType: event.target.value })}><option value="">همه انواع</option>{Object.entries(ACTION_TYPES).map(([key, config]) => <option key={key} value={key}>{config.label}</option>)}</Input></Col>
           <Col md="4"><Label>وضعیت</Label><Input bsSize="sm" type="select" value={searchParams.get("status") || ""} onChange={(event) => updateQuery({ status: event.target.value })}><option value="">همه وضعیت‌ها</option><option value="success">موفق</option><option value="failed">ناموفق</option></Input></Col>

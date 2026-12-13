@@ -1,3 +1,4 @@
+import SchoolSelect from "../../components/Common/SchoolSelect.jsx";
 import React, { useCallback, useEffect, useMemo, useState } from "react"
 import { Button, Card, CardBody, CardHeader, Col, Input, Label, Row, Spinner, Table } from "reactstrap"
 import { useSearchParams } from "react-router-dom"
@@ -172,10 +173,10 @@ const AdviserPerformance = () => {
         <Row className="g-3 align-items-end">
           <Col xl="3" md="6">
             <Label>مجموعه</Label>
-            <Input type="select" value={query.schoolId} disabled={schoolsLoading} onChange={(event) => changeSchool(event.target.value)}>
+            <SchoolSelect  value={query.schoolId} disabled={schoolsLoading} onChange={(event) => changeSchool(event.target.value)}>
               <option value="">انتخاب مجموعه</option>
               {schools.map((item) => <option key={item.id} value={item.id}>{item.title}</option>)}
-            </Input>
+            </SchoolSelect>
             {schoolsError && <div className="text-danger small mt-1">{schoolsError}{" "}
               <button type="button" className="btn btn-link btn-sm p-0" onClick={() => setRetrySchools((value) => value + 1)}>تلاش مجدد</button>
             </div>}
