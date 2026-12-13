@@ -22,7 +22,7 @@ const unwrap = (response) => response?.data?.data ?? response?.data;
  * @property {string} url
  */
 const INCOMING_CALL_DESTINATIONS = ["consultant", "supporter", "voice"];
-export const INCOMING_CALL_STATUSES = ["routing", "answered", "missed", "voice", "ended"];
+export const INCOMING_CALL_DISPOSITIONS = ["ANSWERED", "NO ANSWER", "BUSY", "FAILED"];
 export const INCOMING_CALL_SORT_FIELDS = ["startedAt", "endedAt", "durationSeconds", "status"];
 export const normalizeIncomingCallPriorities = (priorities) => [
   ...new Set([
@@ -63,7 +63,7 @@ const normalizeIncomingCdr = (cdr) => {
     cuid: cdr.cuid ?? "",
     type: cdr.type ?? null,
     disposition: cdr.disposition ?? null,
-    durationSeconds: cdr.durationSeconds ?? cdr.duration_seconds ?? 0,
+    durationSeconds: cdr.durationSeconds ?? cdr.duration_seconds ?? null,
     waitSeconds: cdr.waitSeconds ?? cdr.wait_seconds ?? 0,
     record: cdr.record ?? null,
     startedAt: cdr.startedAt ?? cdr.started_at ?? null,
@@ -84,7 +84,9 @@ export const normalizeIncomingCall = (item = {}) => {
     .filter((audio) => audio.url);
   return {
     ...item,
-    callerNumber: item.callerNumber ?? item.caller ?? item.from ?? item.src ?? "",
+    callerNumber: item.src ?? item.callerNumber ?? item.caller ?? item.from ?? "",
+    disposition: item.disposition ?? cdr?.disposition ?? null,
+    isUnknownCaller: item.isUnknownCaller ?? !item.student,
     destination: item.destination ?? item.to ?? item.dst ?? "",
     destinationType: item.destinationType ?? item.destination_type ?? "",
     durationSeconds: cdr?.durationSeconds ?? item.durationSeconds ?? item.duration_seconds ?? item.duration,
@@ -107,21 +109,25 @@ const cleanText = (value) => typeof value === "string" ? value.trim() : value;
 const dateBoundary = (date, nextDay = false) => {
   if (!date) return undefined;
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(date));
-  if (!match) return undefined;
+  if (!match) {
+    const value = new Date(date);
+    return Number.isNaN(value.getTime()) ? undefined : value.toISOString();
+  }
   const value = new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]) + (nextDay ? 1 : 0));
   return Number.isNaN(value.getTime()) ? undefined : value.toISOString();
 };
 
 export const buildIncomingCallParams = (params = {}, includePagination = true) => {
-  const status = INCOMING_CALL_STATUSES.includes(params.status) ? params.status : undefined;
   const sortBy = INCOMING_CALL_SORT_FIELDS.includes(params.sortBy) ? params.sortBy : "startedAt";
   const sortOrder = params.sortOrder === "ASC" ? "ASC" : "DESC";
   const hasRange = Boolean(params.from && params.to);
   return {
-    schoolId: schoolIdOf(params.schoolId),
+    ...(params.allSchools === true && !params.schoolId ? {} : { schoolId: schoolIdOf(params.schoolId) }),
     ...(includePagination ? { page: Number(params.page) || 1, limit: Number(params.limit) || 20 } : {}),
     search: cleanText(params.search) || undefined,
-    status,
+    disposition: INCOMING_CALL_DISPOSITIONS.includes(params.disposition) ? params.disposition : undefined,
+    adviserName: cleanText(params.adviserName) || undefined,
+    supporterName: cleanText(params.supporterName) || undefined,
     ssn: cleanText(params.ssn) || undefined,
     username: cleanText(params.username) || undefined,
     formId: params.formId ? Number(params.formId) : undefined,
@@ -186,9 +192,15 @@ export const setIncomingAvailability = async (schoolId, isAvailable, config = op
     isAvailable: data?.isAvailable === true || Number(data?.is_available) === 1,
   };
 };
+const serializeReportParams = (params) => {
+  const query = new URLSearchParams();
+  Object.entries(params).forEach(([key, value]) => { if (value != null) query.set(key, String(value)); });
+  return query.toString();
+};
+
 export const getIncomingCalls = async (params = {}) => {
   const requestParams = buildIncomingCallParams(params);
-  const result = pageResult(await apiGet(getApiUrl(API_ROUTES.incomingCalls.list), { params: requestParams, signal: params.signal, ...options }), requestParams.page, requestParams.limit);
+  const result = pageResult(await apiGet(getApiUrl(API_ROUTES.incomingCalls.list), { params: requestParams, paramsSerializer: { serialize: serializeReportParams }, signal: params.signal, ...options }), requestParams.page, requestParams.limit);
   return {
     ...result,
     items: result.items.map(normalizeIncomingCall).filter((item) => !item.cdr?.type || item.cdr.type === "incoming"),
@@ -202,7 +214,7 @@ const downloadFilename = (header, fallback) => {
 export const exportIncomingCalls = async (format, params = {}) => {
   const route = format === "xlsx" ? API_ROUTES.incomingCalls.exportXlsx : API_ROUTES.incomingCalls.exportCsv;
   const response = await apiGet(getApiUrl(route), {
-    params: buildIncomingCallParams(params, false), responseType: "blob", timeout: 60000, ...options,
+    params: buildIncomingCallParams(params, false), paramsSerializer: { serialize: serializeReportParams }, responseType: "blob", timeout: 60000, ...options,
   });
   return {
     blob: response.data,

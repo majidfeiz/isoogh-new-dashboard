@@ -4,9 +4,9 @@ import { Alert, Input, Label } from "reactstrap";
 import { getSchools } from "../../services/schoolService.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 
-export const SchoolPicker = ({ value, onChange, disabled = false }) => {
+export const SchoolPicker = ({ value, onChange, disabled = false, allowAll = false }) => {
   const { setSelectedSchoolId } = useAuth();
-  return <div><Label>مجموعه</Label><SchoolSelect value={value} disabled={disabled} onChange={(event) => { setSelectedSchoolId(event.target.value); onChange(event.target.value); }}/></div>;
+  return <div><Label>مجموعه</Label><SchoolSelect allowAll={allowAll} value={value} disabled={disabled} onChange={(event) => { if (event.target.value !== "all") setSelectedSchoolId(event.target.value); onChange(event.target.value); }}/></div>;
 };
 
 export const RequestState = ({ loading, error, empty, onRetry, emptyText = "داده‌ای یافت نشد." }) => {
