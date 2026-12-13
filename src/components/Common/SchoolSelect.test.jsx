@@ -24,3 +24,9 @@ test("وضعیت‌های غیرفعال عددی و boolean را می‌شنا�
   expect(isActiveSchool({ isActive: false })).toBe(false);
   expect(isActiveSchool({ status: "1" })).toBe(true);
 });
+
+test.each([["admin", true, true], ["admin", false, false], ["super_manager", true, false], ["manager", true, false]])("all-schools option is report-only and admin-only (%s, %s)", (role, allowAll, visible) => {
+  useAuth.mockReturnValue({ user: { id: 8, roles: [{ name: role }], schools: [{ id: 2, name: "فعال", status: 1 }] } });
+  render(<SchoolSelect allowAll={allowAll} value="" onChange={() => {}} />);
+  expect(Boolean(screen.queryByText("همه مجموعه‌ها"))).toBe(visible);
+});
