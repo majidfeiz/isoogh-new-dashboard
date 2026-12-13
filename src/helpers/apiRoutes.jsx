@@ -212,6 +212,7 @@ export const API_ROUTES = {
     finalize: (id) => `/backups/${id}/finalize`,
   },
   billing: {
+    incomingCallPerformanceReports: "/incoming-call-performance-reports",
     invoices: "/billing/invoices",
     invoicePreview: "/billing/invoices/preview",
     invoice: (id) => `/billing/invoices/${id}`,

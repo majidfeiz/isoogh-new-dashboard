@@ -1,3 +1,4 @@
+import SchoolSelect from "../../components/Common/SchoolSelect.jsx";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Button, Card, CardBody, CardHeader, Col, Input, Label, Row, Spinner, Table } from "reactstrap"
 import { toast } from "react-toastify"
@@ -179,10 +180,10 @@ const AdviserFormPerformanceReport = () => {
       </CardHeader>
       <CardBody><Row className="g-3 align-items-end">
         <Col md="6" xl="3"><Label htmlFor="performance-school">مجموعه</Label>
-          <Input id="performance-school" type="select" value={schoolId} disabled={schoolsState.loading} onChange={(e) => changeSchool(e.target.value)}>
+          <SchoolSelect id="performance-school"  value={schoolId} disabled={schoolsState.loading} onChange={(e) => changeSchool(e.target.value)}>
             <option value="">{schoolsState.loading ? "در حال دریافت مجموعه‌ها..." : "انتخاب مجموعه"}</option>
             {schools.map((school) => <option key={school.id} value={school.id}>{school.title}</option>)}
-          </Input>
+          </SchoolSelect>
           {schoolsState.error && <div className="text-danger small mt-1">{schoolsState.error} <Button color="link" size="sm" className="p-0" onClick={() => setSchoolsRetry((v) => v + 1)}>تلاش مجدد</Button></div>}
         </Col>
         <Col md="6" xl="3"><Label htmlFor="performance-form">فرم</Label>

@@ -1,3 +1,4 @@
+import SchoolSelect from "../../components/Common/SchoolSelect.jsx";
 // src/pages/Voip/OutboundCallHistories.jsx
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -1049,7 +1050,7 @@ const OutboundCallHistories = () => {
                     <Row className="g-3 align-items-end mt-1">
                       {isAdmin && hasPermission("schools.index") && <Col md="3" sm="6">
                         <Label className="form-label fw-medium mb-2">مجموعه</Label>
-                        <Input type="select" bsSize="sm" value={schoolId} onChange={(event) => {
+                        <SchoolSelect  bsSize="sm" value={schoolId} onChange={(event) => {
                           const nextSchoolId = event.target.value;
                           setSchoolId(nextSchoolId);
                           setSupportFormId("");
@@ -1060,7 +1061,7 @@ const OutboundCallHistories = () => {
                         }}>
                           <option value="">همه مجموعه‌ها</option>
                           {schools.map((school) => <option key={school.id} value={school.id}>{school.name || school.title}</option>)}
-                        </Input>
+                        </SchoolSelect>
                       </Col>}
                       <Col md="4" sm="6">
                         <Label className="form-label fw-medium mb-2">فرم تماس</Label>

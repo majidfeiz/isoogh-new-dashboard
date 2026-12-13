@@ -1,3 +1,4 @@
+import SchoolSelect from "../../components/Common/SchoolSelect.jsx";
 import React, { useCallback, useEffect, useMemo, useState } from "react"
 import { Navigate, useSearchParams } from "react-router-dom"
 import {
@@ -253,9 +254,9 @@ const ContactFormsComprehensive = () => {
           value={formOptions.filter((option) => draftFormIds.includes(option.value))}
           onChange={(options) => setDraftFormIds(options.map((option) => option.value))}
           placeholder="همه فرم‌ها" noOptionsMessage={() => "فرمی یافت نشد"} /></Col>
-        {showSchoolFilter && <Col xl="2" md="4"><Label>مدرسه</Label><Input type="select" value={draftSchoolId}
+        {showSchoolFilter && <Col xl="2" md="4"><Label>مدرسه</Label><SchoolSelect  value={draftSchoolId}
           onChange={(event) => setDraftSchoolId(event.target.value)}><option value="">همه مدارس</option>
-          {schools.map((school) => <option value={school.id} key={school.id}>{school.name || school.title}</option>)}</Input></Col>}
+          {schools.map((school) => <option value={school.id} key={school.id}>{school.name || school.title}</option>)}</SchoolSelect></Col>}
         <Col xl="auto" className="d-flex gap-2 flex-wrap"><Button color="primary" onClick={applyFilters}>اعمال فیلتر</Button>
           <Button color="secondary" outline onClick={resetFilters}>پاک‌کردن</Button>
           {canExport && <Button color="success" onClick={handleExport} disabled={exporting}>

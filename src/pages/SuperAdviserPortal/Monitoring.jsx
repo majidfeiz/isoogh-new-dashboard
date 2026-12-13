@@ -1,3 +1,4 @@
+import SchoolSelect from "../../components/Common/SchoolSelect.jsx";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
   Badge,
@@ -304,8 +305,8 @@ const Monitoring = () => {
                     </Col>
                     <Col xl="3" lg="4" md="5">
                       <Label className="form-label">مجموعه</Label>
-                      <Input
-                        type="select"
+                      <SchoolSelect
+                        
                         name="schoolId"
                         value={filters.schoolId}
                         onChange={handleFilterChange}
@@ -314,7 +315,7 @@ const Monitoring = () => {
                         {schools.map((s) => (
                           <option key={s.id} value={s.id}>{s.name}</option>
                         ))}
-                      </Input>
+                      </SchoolSelect>
                     </Col>
                     <Col xl="3" lg="4" md="5">
                       <Label className="form-label">فرم تماس</Label>

@@ -26,7 +26,7 @@ import {
 
 const emptyText = (value) => value == null || String(value).trim() === "" ? "—" : value
 const faNumber = (value) => value == null || value === "" ? "—" : Number(value).toLocaleString("fa-IR")
-const answerText = (row) => String(row.answer || "").trim() || String(row.answerIds || "").trim() || null
+const answerText = (row) => row.resolvedAnswer ?? null
 const latinDigits = (value) => String(value || "")
   .replace(/[۰-۹]/g, (digit) => "۰۱۲۳۴۵۶۷۸۹".indexOf(digit))
   .replace(/[٠-٩]/g, (digit) => "٠١٢٣٤٥٦٧٨٩".indexOf(digit))

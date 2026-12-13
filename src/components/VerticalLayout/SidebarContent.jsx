@@ -494,6 +494,7 @@ const SidebarContent = (props) => {
         icon: "bx bx-bar-chart-alt-2",
         permissionAny: [
           "reports.index",
+          "incoming-call-performance-reports.index",
           "reports.adviser-call-performance.index",
           "reports.adviser-performance.index",
           "adviser-form-performance-reports.index",
@@ -510,6 +511,7 @@ const SidebarContent = (props) => {
         ],
         children: [
           { label: "داشبورد گزارشات", to: "/reports", permission: "reports.index" },
+          { label: "گزارش عملکرد تماس‌های ورودی", to: "/reports/incoming-call-performance", permission: "incoming-call-performance-reports.index" },
           { label: "گزارش‌ساز پویا", to: "/dynamic-reports", permission: "dynamic-reports.index" },
           { label: "ساخت گزارش پویا", to: "/dynamic-reports/create", permission: "dynamic-reports.create" },
           {
