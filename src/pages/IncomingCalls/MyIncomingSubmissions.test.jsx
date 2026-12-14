@@ -9,7 +9,7 @@ jest.mock("../../components/Common/Paginations.jsx", () => () => null);
 jest.mock("./IncomingCallsCommon.jsx", () => ({ SchoolPicker: ({ onChange }) => <button onClick={() => onChange("147")}>تغییر مدرسه</button>, RequestState: ({ error }) => <div>{error}</div>, formatDateTime: (value) => value }));
 jest.mock("../../services/incomingCallService.jsx", () => ({ getMyIncomingSubmissions: jest.fn(), getMyIncomingSubmission: jest.fn(), updateMyIncomingSubmission: jest.fn(), incomingCallErrorMessage: () => "خطای ثبت" }));
 beforeEach(() => {
-  getMyIncomingSubmissions.mockResolvedValue({ items: [{ answerSessionId: 9, incomingCallId: 71, studentId: 12, supportFormId: 4, submittedAt: "today" }], pagination: { page: 1, limit: 20, total: 1 } });
+  getMyIncomingSubmissions.mockResolvedValue({ items: [{ answerSessionId: 9, incomingCallId: 71, studentId: 12, supportFormId: 4, studentName: "علی رضایی", supportFormTitle: "پیگیری آموزشی", submittedAt: "today" }], pagination: { page: 1, limit: 20, total: 1 } });
   getMyIncomingSubmission.mockResolvedValue([{ questionId: 3, question: { id: 3, title: "موضوع", type: 0, required: false, options: [] }, answer: "قدیمی", answerIds: [] }]);
   updateMyIncomingSubmission.mockResolvedValue({});
 });
@@ -32,4 +32,20 @@ test.each([403, 404])("shows access error without answers (%s)", async (status) 
   fireEvent.click(await screen.findByText("مشاهده و ویرایش"));
   expect(await screen.findByText(/پاسخ‌نامه در دسترس نیست/)).toBeInTheDocument();
   expect(screen.getByText("ذخیره تغییرات")).toBeDisabled();
+});
+
+test("renders names from list response and keeps answerSessionId for detail", async () => {
+  render(<MemoryRouter initialEntries={["/?schoolId=146"]}><MyIncomingSubmissions /></MemoryRouter>);
+  expect(await screen.findByText("علی رضایی")).toBeInTheDocument();
+  expect(screen.getByText("پیگیری آموزشی")).toBeInTheDocument();
+  expect(screen.getByRole("columnheader", { name: "نام دانش‌آموز" })).toBeInTheDocument();
+  expect(screen.getByRole("columnheader", { name: "فرم تماس" })).toBeInTheDocument();
+  expect(getMyIncomingSubmission).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByText("مشاهده و ویرایش"));
+  await waitFor(() => expect(getMyIncomingSubmission).toHaveBeenCalledWith(9, "146", expect.anything()));
+});
+test.each([null, "", "   "])("renders placeholders for missing names (%s)", async (value) => {
+  getMyIncomingSubmissions.mockResolvedValue({ items: [{ answerSessionId: 9, incomingCallId: 71, studentId: 12, supportFormId: 4, studentName: value, supportFormTitle: value, submittedAt: "today" }], pagination: { page: 1, limit: 20, total: 1 } });
+  render(<MemoryRouter initialEntries={["/?schoolId=146"]}><MyIncomingSubmissions /></MemoryRouter>);
+  expect(await screen.findAllByText("—")).toHaveLength(2);
 });
