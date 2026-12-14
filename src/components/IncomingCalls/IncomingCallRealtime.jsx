@@ -27,7 +27,6 @@ const IncomingCallRealtime = () => {
   const canSubscribe = hasPermission("incoming-calls.realtime.subscribe");
   const canShowProfile = hasPermission("incoming-calls.caller-profile.show");
   const canOpenAdviserForm = hasPermission("adviser-portal.students.index");
-  const canCreateStudent = hasPermission("incoming-calls.students.create");
   const isIncomingPanel = location.pathname === "/incoming-calls/panel";
   const socketRef = useRef(null);
   const seenRef = useRef(new Set());
@@ -124,7 +123,7 @@ const IncomingCallRealtime = () => {
         {!!contactValues.length && <><h5 className="mt-3">شماره‌ها و راه‌های تماس</h5><div className="d-flex flex-wrap gap-2">{[...new Set(contactValues)].map((contact) => <Badge key={contact} color="light" className="text-dark fs-6" dir="ltr">{contact}</Badge>)}</div></>}
         {!!history.length && <><h5 className="mt-4">سوابق تماس</h5><div className="table-responsive"><Table size="sm" hover><thead><tr><th>وضعیت</th><th>شماره</th><th>شروع</th><th>مدت</th></tr></thead><tbody>{history.slice(0, 50).map((item, index) => <tr key={item.id ?? item.callId ?? index}><td>{statusLabels[item.status] || item.status || "—"}</td><td dir="ltr">{item.src ?? item.callerNumber ?? item.caller?.phone ?? "—"}</td><td>{formatDateTime(item.startedAt ?? item.started_at ?? item.created_at)}</td><td>{formatDuration(item.durationSeconds ?? item.duration_seconds)}</td></tr>)}</tbody></Table></div></>}
       </>}
-      {canShowProfile && !profileLoading && !profileError && call?.destinationType === "supporter" && <IncomingSupportFormFlow key={`${schoolId}:${call?.callId}`} call={call} profile={profile} schoolId={call?.schoolId ?? schoolId} canCreateStudent={canCreateStudent} onConflict={() => loadProfile(call)} onSubmitted={() => loadProfile(call)} />}
+      {canShowProfile && !profileLoading && !profileError && call?.destinationType === "supporter" && <IncomingSupportFormFlow key={`${schoolId}:${call?.callId}`} call={call} profile={profile} schoolId={call?.schoolId ?? schoolId} onConflict={() => loadProfile(call)} onSubmitted={() => loadProfile(call)} />}
     </ModalBody><ModalFooter><Button color="secondary" onClick={close}>بستن</Button></ModalFooter>
   </Modal>;
 };
