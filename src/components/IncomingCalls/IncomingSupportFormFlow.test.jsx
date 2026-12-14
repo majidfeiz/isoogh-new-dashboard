@@ -53,9 +53,10 @@ test("فرم پیش‌فرض ابتدا انتخاب است و پشتیبان م
   expect(await screen.findByLabelText(/محصول/)).toBeInTheDocument();
 });
 
-test("تماس ناشناس تا انتخاب دانش‌آموز قابل ثبت نیست و ایجاد فقط با permission دیده می‌شود", async () => {
+test("تماس ناشناس فقط با انتخاب دانش‌آموز ادامه می‌یابد و دکمه ایجاد ندارد", async () => {
   render(<IncomingSupportFormFlow call={{ callId: 71, src: "021" }} profile={{ student: null }} schoolId={94} canCreateStudent/>);
-  expect(await screen.findByText("ایجاد دانش‌آموز")).toBeInTheDocument();
+  expect(await screen.findByText("برای ادامه، انتخاب دانش‌آموز الزامی است.")).toBeInTheDocument();
+  expect(screen.queryByRole("button", { name: /ایجاد دانش‌آموز|ثبت نام|ثبت‌نام/ })).not.toBeInTheDocument();
   expect(screen.getByText("ثبت نهایی فرم و نتیجه تماس")).toBeDisabled();
 });
 
