@@ -122,3 +122,5 @@ Use `apiPatch` for partial updates and `getApiUrl(API_ROUTES...)` for every endp
 - Do not claim lint passed until the missing lint dependency/configuration is fixed.
 - For endpoint changes, compare Swagger with `apiRoutes.jsx` and the service response normalization.
 - Update this memory only when architecture, commands, conventions, domain ownership, or a durable baseline changes.
+
+- Incoming supporter answer sheets use `/incoming-calls/my-submissions` with `incoming-calls.result.update`. Data stays local to the current account and school, and the backend scopes list/detail/patch to the owning supporter. Persian date boundaries are passed unchanged to these endpoints; only changed answers are patched.

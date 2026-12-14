@@ -1,5 +1,5 @@
 import { apiGet, apiPatch, apiPost } from "../helpers/httpClient.jsx";
-import { buildIncomingCallParams, createIncomingStudent, exportIncomingCalls, getIncomingAvailability, getIncomingCalls, getIncomingSupportForm, normalizeIncomingCall, normalizeIncomingCallPriorities, saveIncomingSupportForm, setIncomingAvailability, submitIncomingSupportForm, updateIncomingCallSettings } from "./incomingCallService.jsx";
+import { getMyIncomingSubmissions, getMyIncomingSubmission, updateMyIncomingSubmission, buildIncomingCallParams, createIncomingStudent, exportIncomingCalls, getIncomingAvailability, getIncomingCalls, getIncomingSupportForm, normalizeIncomingCall, normalizeIncomingCallPriorities, saveIncomingSupportForm, setIncomingAvailability, submitIncomingSupportForm, updateIncomingCallSettings } from "./incomingCallService.jsx";
 
 jest.mock("../helpers/httpClient.jsx", () => ({
   apiGet: jest.fn(),
@@ -221,4 +221,21 @@ test("requires a positive school outside the explicit all-schools report scope",
   expect(() => buildIncomingCallParams({ schoolId: "all" })).toThrow();
   expect(buildIncomingCallParams({ allSchools: true, schoolId: 146 }).schoolId).toBe(146);
   expect(buildIncomingCallParams({ allSchools: true })).not.toHaveProperty("schoolId");
+});
+
+test("lists only safe submission fields and preserves Persian date filters", async () => {
+  apiGet.mockResolvedValue({ data: { data: { items: [{ answerSessionId: 9, incomingCallId: 71, studentId: 12, supportFormId: 4, submittedAt: "now", password: "secret" }], meta: { page: 2, limit: 20, total: 30 } } } });
+  const result = await getMyIncomingSubmissions({ schoolId: 146, page: 2, callId: 71, from: "1405/09/23", to: "1405/09/24" });
+  expect(result.items[0]).not.toHaveProperty("password");
+  expect(result.pagination.total).toBe(30);
+  expect(apiGet.mock.calls[0][1].params).toEqual(expect.objectContaining({ schoolId: 146, callId: 71, from: "1405/09/23", to: "1405/09/24" }));
+});
+test("loads the answer array and patches only explicit answer changes", async () => {
+  apiGet.mockResolvedValue({ data: { data: [{ question_id: 3, question: { id: 3, type: 0 }, answer: "text" }] } });
+  const rows = await getMyIncomingSubmission(9, 146);
+  expect(rows[0].questionId).toBe(3);
+  apiPatch.mockResolvedValue({ data: { data: {} } });
+  const changes = [{ questionId: 3, answer: "", answerIds: [] }];
+  await updateMyIncomingSubmission(9, 146, changes);
+  expect(apiPatch).toHaveBeenCalledWith(expect.stringContaining("/incoming-calls/support-form-submissions/9"), { schoolId: 146, answers: changes }, { silent: true });
 });

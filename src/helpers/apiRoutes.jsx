@@ -306,6 +306,8 @@ export const API_ROUTES = {
     supporter: (id) => `/incoming-calls/supporters/${id}`,
     availability: "/incoming-calls/availability",
     result: (id) => `/incoming-calls/${id}/result`,
+    mySubmissions: "/incoming-calls/support-form-submissions",
+    mySubmission: (id) => `/incoming-calls/support-form-submissions/${id}`,
     supportFormSubmissions: (id) => `/incoming-calls/${id}/support-form-submissions`,
     students: "/incoming-calls/students",
     studentProfile: (id) => `/incoming-calls/students/${id}/profile`,
