@@ -63,3 +63,5 @@ Compact locator for active product features. Routes not listed here are mostly i
 | Multi-step portal workflow | `pages/AdviserPortal/FormDetail.jsx`, `StudentProfile.jsx` |
 | Analytics filters/charts | `pages/Reports/ReportsDashboard.jsx`, `pages/Voip/Analytics/VoipAnalytics.jsx` |
 | Runtime dashboard composition | `pages/Dashboard/index.jsx`, `WidgetConfigModal.jsx`, `WidgetPicker.jsx` |
+
+- My incoming support submissions: `/incoming-calls/my-submissions`, `MyIncomingSubmissions.jsx`, `incomingCallService.jsx`, API keys `incomingCalls.mySubmissions` / `mySubmission`; permission `incoming-calls.result.update`. List and answer editing are scoped by school and the authenticated supporter; backend enforces ownership.

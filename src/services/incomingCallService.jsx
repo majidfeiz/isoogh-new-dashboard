@@ -1,4 +1,5 @@
 import { apiGet, apiPost, apiPatch } from "../helpers/httpClient.jsx";
+import { normalizeSubmissionAnswers } from "../helpers/incomingSubmissionUtils.js";
 import { API_ROUTES, getApiUrl } from "../helpers/apiRoutes.jsx";
 
 const options = { silent: true };
@@ -240,3 +241,14 @@ export const incomingCallErrorMessage = (error, conflictMessage) => {
   const message = data?.message ?? data?.error;
   return Array.isArray(message) ? message.join("، ") : message || error?.message || "انجام درخواست ناموفق بود.";
 };
+
+export const getMyIncomingSubmissions = async ({ schoolId, page = 1, limit = 20, callId, formId, search, from, to, signal }) => {
+  const response = await apiGet(getApiUrl(API_ROUTES.incomingCalls.mySubmissions), { params: { schoolId: schoolIdOf(schoolId), page, limit, callId: callId || undefined, formId: formId || undefined, search: search?.trim() || undefined, from: from || undefined, to: to || undefined }, signal, ...options });
+  const data = unwrap(response);
+  return { items: (data?.items || []).map((item) => ({ answerSessionId: item.answerSessionId, incomingCallId: item.incomingCallId, studentId: item.studentId, supportFormId: item.supportFormId, submittedAt: item.submittedAt })), pagination: data?.meta || response?.data?.meta || { page, limit, total: 0 } };
+};
+export const getMyIncomingSubmission = async (id, schoolId, signal) => {
+  const data = unwrap(await apiGet(getApiUrl(API_ROUTES.incomingCalls.mySubmission(id)), { params: { schoolId: schoolIdOf(schoolId) }, signal, ...options }));
+  return normalizeSubmissionAnswers(data);
+};
+export const updateMyIncomingSubmission = async (id, schoolId, answers) => unwrap(await apiPatch(getApiUrl(API_ROUTES.incomingCalls.mySubmission(id)), { schoolId: schoolIdOf(schoolId), answers }, options));

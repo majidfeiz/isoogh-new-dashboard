@@ -1,6 +1,6 @@
 import Select from "react-select"
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { useSearchParams } from "react-router-dom"
+import { Link, useSearchParams } from "react-router-dom"
 import DatePicker, { DateObject } from "react-multi-date-picker"
 import gregorian from "react-date-object/calendars/gregorian"
 import persian from "react-date-object/calendars/persian"
@@ -113,11 +113,12 @@ const IncomingCallList = () => {
       {rangeError && <Alert color="warning" className="mt-3 mb-0">{rangeError}</Alert>}
       {!hasSchoolScope ? <div className="text-muted text-center py-5">مجموعه را انتخاب کنید.</div> : !rangeError && <RequestState loading={loading} error={error} empty={!items.length} onRetry={load} emptyText="تماسی مطابق فیلترها یافت نشد." />}
       {!!items.length && !loading && !rangeError && <><div className="table-responsive mt-4"><Table bordered hover className="table-nowrap align-middle"><thead><tr>
-        <th>مجموعه</th><th>شماره مبدأ</th><th>شماره مقصد</th><th>نتیجه تماس</th><th>دانش‌آموز</th><th>نام کاربری</th><th>کد ملی</th><th>مشاور</th><th>پشتیبان</th><th>فرم تماس</th>{sortButton(sortHeaders[1])}{sortButton(sortHeaders[2])}{sortButton(sortHeaders[3])}<th>فایل صوتی</th>
+        <th>مجموعه</th><th>شماره مبدأ</th><th>شماره مقصد</th><th>نتیجه تماس</th><th>دانش‌آموز</th><th>نام کاربری</th><th>کد ملی</th><th>مشاور</th><th>پشتیبان</th><th>فرم تماس</th>{sortButton(sortHeaders[1])}{sortButton(sortHeaders[2])}{sortButton(sortHeaders[3])}<th>فایل صوتی</th>{hasPermission("incoming-calls.result.update") && <th>پاسخ‌نامه</th>}
       </tr></thead><tbody>{items.map((item) => { const status = statusView(item.disposition ?? item.cdr?.disposition); return <tr key={item.id}>
         <td>{display(item.school?.name)}</td><td dir="ltr" className="text-end">{display(item.src ?? item.callerNumber)}</td><td dir="ltr" className="text-end">{display(item.destination)}</td><td><Badge color={status[1]}>{status[0]}</Badge></td>
         <td>{item.isUnknownCaller ? "تماس‌گیرنده ناشناس" : personName(item.student, true)}</td><td>{display(item.student?.username)}</td><td>{display(item.student?.ssn)}</td><td>{personName(item.adviser)}</td><td>{personName(item.supporter)}</td><td>{display(item.supportForm?.title)}</td>
         <td>{formatDuration(item.durationSeconds)}</td><td>{formatDateTime(item.startedAt)}</td><td>{formatDateTime(item.endedAt)}</td><td>{String(item.disposition ?? item.cdr?.disposition ?? "").toUpperCase() === "ANSWERED" && item.audioFiles.length ? <div className="d-grid gap-2">{item.audioFiles.map((audio) => <div key={audio.id || audio.url}><audio controls preload="none" src={audio.url} aria-label={audio.name || "فایل صوتی"} /><a href={audio.url} download={audio.name || true} target="_blank" rel="noopener noreferrer" className="small d-block">دانلود {audio.name || "فایل صوتی"}</a></div>)}</div> : "—"}</td>
+        {hasPermission("incoming-calls.result.update") && <td>{(item.school?.id ?? item.schoolId ?? query.schoolId) ? <Link className="btn btn-sm btn-outline-primary" to={`/incoming-calls/my-submissions?${new URLSearchParams({ schoolId: String(item.school?.id ?? item.schoolId ?? query.schoolId), callId: String(item.callId ?? item.id) })}`}>پاسخ‌نامه</Link> : "—"}</td>}
       </tr> })}</tbody></Table></div><Paginations perPageData={meta.limit} data={items} totalRecords={meta.total} currentPage={meta.page} setCurrentPage={(page) => updateQuery({ page })} isShowingPageLength paginationDiv="col-sm-auto" paginationClass="pagination pagination-sm mb-0" /></>}
     </CardBody></Card>
   </div></div>
