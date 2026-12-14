@@ -224,9 +224,11 @@ test("requires a positive school outside the explicit all-schools report scope",
 });
 
 test("lists only safe submission fields and preserves Persian date filters", async () => {
-  apiGet.mockResolvedValue({ data: { data: { items: [{ answerSessionId: 9, incomingCallId: 71, studentId: 12, supportFormId: 4, submittedAt: "now", password: "secret" }], meta: { page: 2, limit: 20, total: 30 } } } });
+  apiGet.mockResolvedValue({ data: { data: { items: [{ answerSessionId: 9, incomingCallId: 71, studentId: 12, supportFormId: 4, studentName: "علی رضایی", supportFormTitle: "پیگیری آموزشی", submittedAt: "now", password: "secret" }], meta: { page: 2, limit: 20, total: 30 } } } });
   const result = await getMyIncomingSubmissions({ schoolId: 146, page: 2, callId: 71, from: "1405/09/23", to: "1405/09/24" });
   expect(result.items[0]).not.toHaveProperty("password");
+  expect(result.items[0]).toEqual(expect.objectContaining({ studentId: 12, supportFormId: 4, studentName: "علی رضایی", supportFormTitle: "پیگیری آموزشی" }));
+  expect(apiGet).toHaveBeenCalledTimes(1);
   expect(result.pagination.total).toBe(30);
   expect(apiGet.mock.calls[0][1].params).toEqual(expect.objectContaining({ schoolId: 146, callId: 71, from: "1405/09/23", to: "1405/09/24" }));
 });
@@ -238,4 +240,12 @@ test("loads the answer array and patches only explicit answer changes", async ()
   const changes = [{ questionId: 3, answer: "", answerIds: [] }];
   await updateMyIncomingSubmission(9, 146, changes);
   expect(apiPatch).toHaveBeenCalledWith(expect.stringContaining("/incoming-calls/support-form-submissions/9"), { schoolId: 146, answers: changes }, { silent: true });
+});
+
+test.each([null, ""])("keeps null or empty submission names (%s)", async (value) => {
+  apiGet.mockResolvedValue({ data: { data: { items: [{ answerSessionId: 9, studentId: 12, supportFormId: 4, studentName: value, supportFormTitle: value }], meta: { page: 3, limit: 20, total: 44 } } } });
+  const result = await getMyIncomingSubmissions({ schoolId: 146, page: 3 });
+  expect(result.items[0]).toEqual(expect.objectContaining({ studentId: 12, supportFormId: 4, studentName: value, supportFormTitle: value }));
+  expect(result.pagination).toEqual({ page: 3, limit: 20, total: 44 });
+  expect(apiGet).toHaveBeenCalledTimes(1);
 });
