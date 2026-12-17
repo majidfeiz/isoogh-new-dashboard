@@ -1,3 +1,4 @@
+import { submissionScope } from "../../helpers/incomingSubmissionUtils.js"
 import PropTypes from "prop-types"
 import { useIncomingRefresh } from "../../components/IncomingCalls/useIncomingRefresh.js"
 import Select from "react-select"
@@ -55,6 +56,7 @@ const apiDate = (date) => date
 const IncomingCallList = () => {
   document.title = "گزارش تماس‌های ورودی | آیسوق"
   const { hasPermission, user } = useAuth()
+  const { report } = submissionScope(user)
   const isAdmin = (user?.roles || []).some((role) => (typeof role === "string" ? role : role?.name) === "admin")
   const [searchParams, setSearchParams] = useSearchParams()
   const query = useMemo(() => parseIncomingCallQuery(new URLSearchParams(searchParams.toString())), [searchParams])
@@ -163,7 +165,7 @@ const IncomingCallList = () => {
         const schoolId = item.school?.id ?? item.schoolId ?? query.schoolId
         const form = item.incomingSupportForm
         const callId = item.callId ?? item.id
-        const canEdit = form?.canEdit === true && Number(schoolId) > 0 && Number(callId) > 0
+        const canOpen = form && (report || form.canEdit === true) && Number(schoolId) > 0 && Number(callId) > 0
           && typeof form.answerSessionId === "string" && form.answerSessionId.trim() !== ""
         return <tr key={item.id ?? item.callId}>
         <td>{display(item.school?.name)}</td>
@@ -186,7 +188,7 @@ const IncomingCallList = () => {
           <div>یادداشت: {display(item.note)}</div>
         </details></td>
         <td><Recordings disposition={disposition} files={item.audioFiles} /></td>
-        {hasPermission("incoming-calls.result.update") && <td>{canEdit ? <Link className="btn btn-sm btn-outline-primary" to={`/incoming-calls/my-submissions?${new URLSearchParams({ schoolId: String(schoolId), callId: String(callId), session: form.answerSessionId })}`}>مشاهده و ویرایش</Link> : "—"}</td>}
+        {hasPermission("incoming-calls.result.update") && <td>{canOpen ? <Link className="btn btn-sm btn-outline-primary" to={`/incoming-calls/my-submissions?${new URLSearchParams({ schoolId: String(schoolId), callId: String(callId), session: form.answerSessionId })}`}>{report ? "مشاهده" : "مشاهده و ویرایش"}</Link> : "—"}</td>}
       </tr> })}</tbody></Table></div><Paginations perPageData={meta.limit} data={items} totalRecords={meta.total} currentPage={meta.page} setCurrentPage={(page) => updateQuery({ page })} isShowingPageLength paginationDiv="col-sm-auto" paginationClass="pagination pagination-sm mb-0" /></>}
     </CardBody></Card>
   </div></div>

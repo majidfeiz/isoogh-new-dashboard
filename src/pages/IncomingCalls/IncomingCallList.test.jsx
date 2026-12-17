@@ -142,7 +142,7 @@ test("refreshes only the selected school after form submission", async () => {
   expect(getIncomingCalls).toHaveBeenLastCalledWith(expect.objectContaining({ schoolId: "94", page: 2, formId: "6" }))
 })
 
-test.each([[true, true], [true, false], [true, "true"], [false, true]])("report edit link requires permission %s and explicit canEdit %s", async (allowed, canEdit) => {
+test.each([[true, true], [true, false], [true, "true"], [false, true]])("admin report view needs permission %s independently of canEdit %s", async (allowed, canEdit) => {
   const session = "550e8400-e29b-41d4-a716-446655440000"
   const incomingSupportForm = { title: "فرم ثبت‌شده", answerSessionId: session, canEdit }
   useAuth.mockReturnValue({ user: { roles: ["admin"] }, hasPermission: key => allowed && key === "incoming-calls.result.update" })
@@ -155,7 +155,26 @@ test.each([[true, true], [true, false], [true, "true"], [false, true]])("report 
   ], pagination: { page: 1, total: 5, limit: 20 } })
   render(<MemoryRouter><IncomingCallList /></MemoryRouter>)
   await screen.findByText("ثبت نشده")
-  const links = screen.queryAllByRole("link", { name: "مشاهده و ویرایش" })
-  expect(links).toHaveLength(allowed && canEdit === true ? 1 : 0)
+  expect(screen.queryByRole("link", { name: "مشاهده و ویرایش" })).toBeNull()
+  const links = screen.queryAllByRole("link", { name: "مشاهده" })
+  expect(links).toHaveLength(allowed ? 1 : 0)
   if (links.length) expect(links[0]).toHaveAttribute("href", "/incoming-calls/my-submissions?schoolId=146&callId=71&session=" + session)
+})
+
+test.each([
+  ["manager", false, "مشاهده"],
+  ["supporter", true, "مشاهده و ویرایش"],
+  ["supporter", false, null],
+  ["supporter", undefined, null],
+])("scoped report link for %s with canEdit=%s", async (role, canEdit, label) => {
+  useAuth.mockReturnValue({ user: { roles: [{ name: role }] }, hasPermission: key => key === "incoming-calls.result.update" })
+  const answerSessionId = "550e8400-e29b-41d4-a716-446655440000"
+  getIncomingCalls.mockResolvedValue({
+    items: [{ id: 71, school: { id: 146 }, incomingSupportForm: { title: "فرم نمونه", answerSessionId, canEdit } }],
+    pagination: { page: 1, total: 1, limit: 20 },
+  })
+  render(<MemoryRouter initialEntries={["/incoming-calls?schoolId=146"]}><IncomingCallList /></MemoryRouter>)
+  await screen.findByText("فرم نمونه")
+  if (label) expect(screen.getByRole("link", { name: label })).toHaveAttribute("href", "/incoming-calls/my-submissions?schoolId=146&callId=71&session=" + answerSessionId)
+  else expect(screen.queryByRole("link")).toBeNull()
 })

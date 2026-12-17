@@ -1,3 +1,4 @@
+import { submissionScope } from "../../helpers/incomingSubmissionUtils.js"
 import { Link } from "react-router-dom";
 import React, { useEffect, useRef, useState } from "react";
 import { Alert, Badge, Card, CardBody, Col, FormGroup, Input, Label, Row, Spinner } from "reactstrap";
@@ -18,7 +19,7 @@ const connectionConfig = {
 
 const IncomingSupporterPanel = () => {
   document.title = "دریافت تماس ورودی | آیسوق";
-  const { hasPermission, refreshMe, setSelectedSchoolId } = useAuth();
+  const { user, hasPermission, refreshMe, setSelectedSchoolId } = useAuth();
   const [schoolId, setSchoolId] = useState(() => sessionStorage.getItem("incoming_calls_school_id") || "");
   const [availability, setAvailability] = useState({ actorType: "", isAvailable: false });
   const [connection, setConnection] = useState("idle");
@@ -110,7 +111,7 @@ const IncomingSupporterPanel = () => {
         <div className="d-flex align-items-center gap-3"><div className={`rounded-circle d-flex align-items-center justify-content-center ${effectiveAvailable ? "bg-success" : "bg-secondary"}`} style={{ width: 56, height: 56 }}><i className="bx bxs-headphone text-white fs-2" /></div><div><div className="fw-bold fs-5">{effectiveAvailable ? "آماده دریافت تماس هستید" : "دریافت مؤثر تماس غیرفعال است"}</div><div className="text-muted">{availability.isAvailable && !subscribed ? "وضعیت ذخیره‌شده فعال است، اما اتصال زنده برقرار نیست." : "availability و اتصال زنده باید هم‌زمان فعال باشند."}</div></div></div>
         <FormGroup switch className="mt-4 mb-0"><Input aria-label="آماده دریافت تماس" type="switch" role="switch" disabled={!schoolId || loading || saving || !canSubscribe || !subscribed} checked={availability.isAvailable} onChange={(event) => change(event.target.checked)} /><Label check className="fw-bold ms-2">{loading ? "در حال دریافت وضعیت…" : saving ? "در حال ذخیره…" : availability.isAvailable ? "فعال" : "غیرفعال"}</Label>{(loading || saving) && <Spinner size="sm" className="ms-2" />}</FormGroup>
       </div></Col></Row>
-      {hasPermission("incoming-calls.result.update") && <Link className="btn btn-outline-primary mt-4" to={`/incoming-calls/my-submissions${schoolId ? `?schoolId=${schoolId}` : ""}`}>پاسخ‌نامه‌های من</Link>}
+      {hasPermission("incoming-calls.result.update") && <Link className="btn btn-outline-primary mt-4" to={`/incoming-calls/my-submissions${schoolId ? `?schoolId=${schoolId}` : ""}`}>{submissionScope(user).title}</Link>}
       {!schoolId && <Alert color="info" className="mt-4 mb-0">ابتدا مجموعه را انتخاب کنید.</Alert>}
       {schoolId && !subscribed && <Alert color="warning" className="mt-4 mb-0">اتصال زنده برقرار نیست؛ تا برقراری اتصال تماس جدیدی به شما مسیریابی نمی‌شود.</Alert>}
       {!canSubscribe && <Alert color="danger" className="mt-4 mb-0">دسترسی اتصال زنده تماس ورودی برای حساب شما فعال نیست.</Alert>}
