@@ -6,13 +6,14 @@ import { Alert, Button, Card, CardBody, Col, Input, Label, Modal, ModalBody, Mod
 import Breadcrumbs from "../../components/Common/Breadcrumb.jsx"
 import Paginations from "../../components/Common/Paginations.jsx"
 import { useAuth } from "../../context/AuthContext.jsx"
-import { getMyIncomingSubmissions, getMyIncomingSubmission, updateMyIncomingSubmission, incomingCallErrorMessage } from "../../services/incomingCallService.jsx"
-import { changedSubmissionAnswers, validateSubmissionAnswers } from "../../helpers/incomingSubmissionUtils.js"
+import { getIncomingSupporters, getMyIncomingSubmissions, getMyIncomingSubmission, updateMyIncomingSubmission, incomingCallErrorMessage } from "../../services/incomingCallService.jsx"
+import { validIncomingId } from "./incomingCallReportUtils.js"
+import { submissionScope, changedSubmissionAnswers, validateSubmissionAnswers } from "../../helpers/incomingSubmissionUtils.js"
 import { formatDateTime, RequestState, SchoolPicker } from "./IncomingCallsCommon.jsx"
 
 const submissionName = (value) => typeof value === "string" && value.trim() ? value : "—"
 const submissionError = (error) => [403, 404].includes(error?.response?.status) ? "پاسخ‌نامه در دسترس نیست یا اجازه مشاهده و ویرایش آن را ندارید." : incomingCallErrorMessage(error)
-const SubmissionEditor = ({ id, schoolId, onClose, onSaved, item }) => {
+const SubmissionEditor = ({ id, schoolId, onClose, onSaved, item, editable }) => {
   const saveRequest = useRef(null)
   const [saved, setSaved] = useState(false)
   const [denied, setDenied] = useState(false)
@@ -38,7 +39,7 @@ const SubmissionEditor = ({ id, schoolId, onClose, onSaved, item }) => {
   }))
   const answers = Object.fromEntries(rows.map(row => [row.questionId, { answer: row.answer, answerIds: row.answerIds }]))
   const setAnswers = next => {
-    if (saveRequest.current) return
+    if (!editable || saveRequest.current) return
     setSaved(false)
     setRows(rows.map(row => ({
     ...row, answer: next[row.questionId].answer ?? "", answerIds: next[row.questionId].answerIds ?? [],
@@ -46,6 +47,7 @@ const SubmissionEditor = ({ id, schoolId, onClose, onSaved, item }) => {
   }
   const changes = changedSubmissionAnswers(original, rows)
   const save = async () => {
+    if (!editable) return
     const validation = validateSubmissionAnswers(rows)
     if (validation) { setError(validation); return }
     if (!changes.length || saveRequest.current || loading || denied) return
@@ -70,40 +72,91 @@ const SubmissionEditor = ({ id, schoolId, onClose, onSaved, item }) => {
       if (!controller.signal.aborted) setSaving(false)
     }
   }
-  return <Modal dir="rtl" isOpen toggle={saving ? undefined : onClose} size="lg" centered><ModalHeader toggle={saving ? undefined : onClose}>ویرایش پاسخ‌نامه</ModalHeader><ModalBody>
+  return <Modal dir="rtl" isOpen toggle={saving ? undefined : onClose} size="lg" centered><ModalHeader toggle={saving ? undefined : onClose}>{editable ? "ویرایش پاسخ‌نامه" : "مشاهده پاسخ‌نامه"}</ModalHeader><ModalBody>
     {saved && <Alert color="success">تغییرات پاسخ‌نامه ذخیره شد</Alert>}
     {!denied && <Alert color="info">{submissionName(item.studentName)} · {submissionName(item.supportFormTitle)} · تماس {item.incomingCallId}</Alert>}
     {error && <Alert color="danger">{error}</Alert>}
     {!denied && error && !rows.length && <Button onClick={() => setRevision(value => value + 1)}>تلاش مجدد</Button>}
     {loading ? <div role="status">در حال دریافت پاسخ‌نامه…</div> : <fieldset disabled={saving} className="border rounded p-3">
-      <IncomingAnswerFields questions={questions} answers={answers} setAnswers={setAnswers} allowClear />
+      <IncomingAnswerFields questions={questions} answers={answers} setAnswers={setAnswers} readOnly={!editable || saving} allowClear={editable} />
     </fieldset>}
-  </ModalBody><ModalFooter><Button disabled={saving} onClick={onClose}>بستن</Button><Button color="primary" disabled={loading || saving || !changes.length} onClick={save}>{saving ? "در حال ذخیره…" : "ذخیره تغییرات"}</Button></ModalFooter></Modal>
+  </ModalBody><ModalFooter><Button disabled={saving} onClick={onClose}>بستن</Button>{editable && <Button color="primary" disabled={loading || saving || !changes.length} onClick={save}>{saving ? "در حال ذخیره…" : "ذخیره تغییرات"}</Button>}</ModalFooter></Modal>
 }
 
-const SubmissionList = ({ schoolId }) => {
+const SubmissionList = ({ schoolId, report, allSchools }) => {
+  const { hasPermission } = useAuth()
   const [params, setParams] = useSearchParams()
   const page = Math.max(1, Number(params.get("page")) || 1)
-  const [loaded, setLoaded] = useState(false)
+  const limit = validIncomingId(params.get("limit")) ? Number(params.get("limit")) : 20
   const [items, setItems] = useState([])
-  const [meta, setMeta] = useState({ page: 1, limit: 20, total: 0 })
+  const [meta, setMeta] = useState({ page: 1, limit, total: 0 })
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState("")
   const [selected, setSelected] = useState(null)
   const [revision, setRevision] = useState(0)
-  const search = params.get("search") || "", callId = params.get("callId") || "", formId = params.get("formId") || "", from = params.get("from") || "", to = params.get("to") || ""
-  const filter = (key, value) => { const next = new URLSearchParams(params); value ? next.set(key, value) : next.delete(key); next.delete("page"); next.delete("session"); setParams(next) }
+  const [supporters, setSupporters] = useState([])
+  const [supporterError, setSupporterError] = useState("")
+  const allowed = allSchools || validIncomingId(schoolId)
+  const useOptions = report && !!schoolId && hasPermission("incoming-calls.supporters.index")
+  const supporterId = useOptions && validIncomingId(params.get("supporterId")) ? params.get("supporterId") : ""
+  const supporterName = report && !useOptions ? params.get("supporterName") || "" : ""
+  const search = params.get("search") || "", callId = params.get("callId") || "", formId = params.get("formId") || ""
+  const from = params.get("from") || "", to = params.get("to") || ""
+  const session = params.get("session")
+  const canEdit = item => !report && item.canEdit === true && hasPermission("incoming-calls.result.update")
+  const filter = (key, value) => {
+    const next = new URLSearchParams(params)
+    value ? next.set(key, value) : next.delete(key)
+    if (key !== "page") next.delete("page")
+    next.delete("session")
+    setParams(next)
+  }
+
   useEffect(() => {
-    const controller = new AbortController(); setItems([]); setLoaded(false); setError("")
-    if (!schoolId) return () => controller.abort()
+    if (!useOptions) return
+    const controller = new AbortController()
+    getIncomingSupporters(schoolId, controller.signal).then(result => {
+      if (!controller.signal.aborted) setSupporters(result.items || [])
+    }).catch(caught => {
+      if (!controller.signal.aborted) setSupporterError(incomingCallErrorMessage(caught))
+    })
+    return () => controller.abort()
+  }, [schoolId, useOptions])
+
+  const [loadedQuery, setLoadedQuery] = useState(null)
+  const query = JSON.stringify([page, limit, search, callId, formId, from, to, supporterId, supporterName, revision])
+  useEffect(() => {
+    if (!allowed) return
+    const controller = new AbortController()
+    setItems([])
+    setError("")
     setLoading(true)
-    const timer = setTimeout(() => getMyIncomingSubmissions({ schoolId, page, limit: 20, search, callId, formId, from, to, signal: controller.signal }).then((data) => { if (!controller.signal.aborted) { setLoaded(true); setItems(data.items); setMeta(data.pagination) } }).catch((caught) => { if (!controller.signal.aborted) setError(submissionError(caught)) }).finally(() => { if (!controller.signal.aborted) setLoading(false) }), 350)
+    setLoadedQuery(null)
+    const timer = setTimeout(async () => {
+      try {
+        const data = await getMyIncomingSubmissions({
+          ...(allSchools ? { allSchools: true } : { schoolId }),
+          ...(supporterId ? { supporterId: Number(supporterId) } : {}),
+          ...(supporterName.trim() ? { supporterName: supporterName.trim() } : {}),
+          page, limit, search, callId, formId, from, to, signal: controller.signal,
+        })
+        if (controller.signal.aborted) return
+        setItems(data.items)
+        setMeta(data.pagination)
+        setLoadedQuery(query)
+      } catch (caught) {
+        if (!controller.signal.aborted) setError(submissionError(caught))
+      } finally {
+        if (!controller.signal.aborted) setLoading(false)
+      }
+    }, 350)
     return () => { clearTimeout(timer); controller.abort() }
-  }, [schoolId, page, search, callId, formId, from, to, revision])
+  }, [allowed, allSchools, schoolId, query, page, limit, search, callId, formId, from, to, supporterId, supporterName])
+
   useEffect(() => {
-    const session = params.get("session")
-    if (!session || loading || !loaded) return
-    const match = items.find(item => String(item.answerSessionId) === session && String(item.incomingCallId) === callId)
+    if (!session || loadedQuery !== query) return
+    const match = items.find(item => schoolId && callId && String(item.schoolId) === schoolId
+      && String(item.answerSessionId) === session && String(item.incomingCallId) === callId)
     if (!match) {
       setError("پاسخ‌نامه‌ای با این شناسه نشست و تماس در فهرست شما یافت نشد.")
       return
@@ -112,31 +165,81 @@ const SubmissionList = ({ schoolId }) => {
     const next = new URLSearchParams(params)
     next.delete("session")
     setParams(next, { replace: true })
-  }, [items, loaded, loading, params, callId, setParams])
-  return <><Row className="g-3 my-2">{[["search", "جست‌وجوی دانش‌آموز", search], ["callId", "شناسه تماس", callId], ["formId", "شناسه فرم", formId], ["from", "از تاریخ شمسی", from], ["to", "تا پایان روز", to]].map(([key, label, value]) => <Col md="4" key={key}><Label htmlFor={`submission-filter-${key}`}>{label}</Label><Input id={`submission-filter-${key}`} value={value} onChange={(event) => filter(key, event.target.value)} placeholder={["from", "to"].includes(key) ? "1405/09/23" : ""} /></Col>)}</Row>
-    {!schoolId ? <Alert color="info">مجموعه را انتخاب کنید.</Alert> : <RequestState loading={loading} error={error} empty={!items.length} onRetry={() => setRevision((value) => value + 1)} emptyText="پاسخ‌نامه‌ای ثبت نکرده‌اید یا نتیجه‌ای مطابق فیلترها یافت نشد." />}
-    {!!items.length && !loading && <><div className="table-responsive"><Table bordered><thead><tr><th>پاسخ‌نامه</th><th>تماس</th><th>نام دانش‌آموز</th><th>فرم تماس</th><th>زمان ثبت</th><th>عملیات</th></tr></thead><tbody>{items.map((item) => <tr key={item.answerSessionId}><td>{item.answerSessionId}</td><td>{item.incomingCallId}</td><td>{submissionName(item.studentName)}</td><td>{submissionName(item.supportFormTitle)}</td><td>{formatDateTime(item.submittedAt, "Asia/Tehran")}</td><td><Button color="primary" size="sm" onClick={() => setSelected(item)}>مشاهده و ویرایش</Button></td></tr>)}</tbody></Table></div><Paginations perPageData={meta.limit || 20} data={items} totalRecords={meta.total} currentPage={page} setCurrentPage={(value) => { const next = new URLSearchParams(params); next.set("page", String(value)); setParams(next) }} /></>}
-    {selected != null && <SubmissionEditor item={selected} id={selected.answerSessionId} schoolId={schoolId} onClose={() => setSelected(null)} onSaved={() => { setItems([]); setRevision((value) => value + 1) }} />}
+  }, [items, loadedQuery, query, params, session, schoolId, callId, setParams])
+
+  const fields = [
+    ["search", "جست‌وجوی دانش‌آموز", search, "نام، کد ملی یا تلفن"],
+    ["callId", "شناسه تماس", callId], ["formId", "شناسه فرم", formId],
+    ["from", "از تاریخ", from, "شمسی یا میلادی"], ["to", "تا پایان روز", to, "شمسی یا میلادی"],
+  ]
+  if (report && allowed && !useOptions) fields.push(["supporterName", "نام پشتیبان", supporterName])
+  return <>
+    <Row className="g-3 my-2">
+      {fields.map(([key, label, value, placeholder]) => <Col md="4" key={key}>
+        <Label htmlFor={`submission-filter-${key}`}>{label}</Label>
+        <Input id={`submission-filter-${key}`} value={value} onChange={event => filter(key, event.target.value)} placeholder={placeholder} />
+      </Col>)}
+      {useOptions && <Col md="4">
+        <Label htmlFor="submission-supporter">پشتیبان</Label>
+        <Input type="select" id="submission-supporter" value={supporterId} onChange={event => filter("supporterId", event.target.value)}>
+          <option value="">همه پشتیبان‌ها</option>
+          {supporters.map(item => <option key={item.id} value={item.id}>{submissionName(item.name)}</option>)}
+        </Input>
+        {supporterError && <div className="text-danger">{supporterError}</div>}
+      </Col>}
+    </Row>
+    {!allowed ? <Alert color="info">مجموعه را انتخاب کنید.</Alert> : <RequestState loading={loading} error={error} empty={!items.length} onRetry={() => setRevision(value => value + 1)} emptyText="پاسخ‌نامه‌ای مطابق فیلترها یافت نشد." />}
+    {!!items.length && !loading && <>
+      <div className="table-responsive"><Table bordered hover className="align-middle">
+        <thead><tr><th>مجموعه</th><th>پشتیبان</th><th>نام دانش‌آموز</th><th>فرم تماس</th><th>تماس</th><th>زمان ثبت</th><th>عملیات</th></tr></thead>
+        <tbody>{items.map(item => <tr key={`${item.schoolId}:${item.answerSessionId}`}>
+          <td>{submissionName(item.schoolName)}</td><td>{submissionName(item.supporterName)}</td>
+          <td>{submissionName(item.studentName)}</td><td>{submissionName(item.supportFormTitle)}</td>
+          <td>{item.incomingCallId}</td><td>{formatDateTime(item.submittedAt, "Asia/Tehran")}</td>
+          <td><Button color="primary" size="sm" disabled={!validIncomingId(item.schoolId) || !item.answerSessionId}
+            onClick={() => setSelected(item)}>{canEdit(item) ? "مشاهده و ویرایش" : "مشاهده"}</Button></td>
+        </tr>)}</tbody>
+      </Table></div>
+      <Paginations perPageData={meta.limit || limit} data={items} totalRecords={meta.total} currentPage={page} setCurrentPage={value => filter("page", String(value))} />
+    </>}
+    {selected && <SubmissionEditor key={`${selected.schoolId}:${selected.answerSessionId}`}
+      item={selected} id={selected.answerSessionId} schoolId={String(selected.schoolId)} editable={canEdit(selected)}
+      onClose={() => setSelected(null)} onSaved={() => setRevision(value => value + 1)} />}
   </>
 }
+
 export default function MyIncomingSubmissions() {
-  document.title = "پاسخ‌نامه‌های من | آیسوق"
-  const { user } = useAuth()
+  const { user, hasPermission } = useAuth()
+  const { admin, report, title } = submissionScope(user)
+  document.title = `${title} | آیسوق`
   const [params, setParams] = useSearchParams()
-  const schoolId = params.get("schoolId") || ""
+  const schoolId = validIncomingId(params.get("schoolId")) ? params.get("schoolId") : ""
+  const allSchools = admin && !schoolId
   const previousAccount = useRef(user?.id)
   const switching = previousAccount.current != null && previousAccount.current !== user?.id
   useEffect(() => {
     previousAccount.current = user?.id
     if (switching) setParams({}, { replace: true })
   }, [switching, user?.id, setParams])
-  if (switching || !user?.id) return null
-  return <div className="page-content"><div className="container-fluid"><Breadcrumbs title="تماس‌های ورودی" breadcrumbItem="پاسخ‌نامه‌های من" /><Card><CardBody><SchoolPicker value={schoolId} onChange={(value) => { setParams(value ? { schoolId: value } : {}) }} /><SubmissionList key={`${user?.id}:${schoolId}`} schoolId={schoolId} /></CardBody></Card></div></div>
+  if (switching || !user?.id || !hasPermission("incoming-calls.result.update")) return null
+  const changeSchool = value => {
+    const next = new URLSearchParams(params)
+    for (const key of ["page", "callId", "formId", "session", "supporterId", "supporterName"]) next.delete(key)
+    validIncomingId(value) ? next.set("schoolId", value) : next.delete("schoolId")
+    setParams(next)
+  }
+  return <div className="page-content"><div className="container-fluid">
+    <Breadcrumbs title="تماس‌های ورودی" breadcrumbItem={title} />
+    <Card><CardBody>
+      <SchoolPicker allowAll={admin} value={allSchools ? "all" : schoolId} onChange={changeSchool} />
+      <SubmissionList key={`${user.id}:${schoolId}:${report}:${admin}`} schoolId={schoolId} report={report} allSchools={allSchools} />
+    </CardBody></Card>
+  </div></div>
 }
 
 SubmissionEditor.propTypes = {
   id: PropTypes.oneOfType([PropTypes.number, PropTypes.string]).isRequired,
   schoolId: PropTypes.string.isRequired, item: PropTypes.object.isRequired,
-  onClose: PropTypes.func.isRequired, onSaved: PropTypes.func.isRequired,
+  onClose: PropTypes.func.isRequired, onSaved: PropTypes.func.isRequired, editable: PropTypes.bool.isRequired,
 }
-SubmissionList.propTypes = { schoolId: PropTypes.string.isRequired }
+SubmissionList.propTypes = { schoolId: PropTypes.string.isRequired, report: PropTypes.bool.isRequired, allSchools: PropTypes.bool.isRequired }
