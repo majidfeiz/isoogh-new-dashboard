@@ -1,3 +1,4 @@
+import { submissionScope } from "../../helpers/incomingSubmissionUtils.js"
 import PropTypes from "prop-types";
 import React, { useCallback, useEffect, useMemo, useRef } from "react";
 
@@ -185,6 +186,7 @@ const SidebarContent = (props) => {
     }
   }
 
+  const submissionTitle = submissionScope(auth?.user).title
   // Menu config
   const menuItems = useMemo(
     () => [
@@ -574,7 +576,7 @@ const SidebarContent = (props) => {
         permissionAny: ["incoming-calls.result.update", "incoming-calls.index", "incoming-calls.settings.show", "incoming-calls.settings.update", "incoming-calls.supporters.index", "incoming-calls.availability.update", "incoming-calls.realtime.subscribe"],
         children: [
           { label: "گزارشات تماس ورودی", to: "/incoming-calls", permission: "incoming-calls.index" },
-          { label: "پاسخ‌نامه‌های من", to: "/incoming-calls/my-submissions", permission: "incoming-calls.result.update" },
+          { label: submissionTitle, to: "/incoming-calls/my-submissions", permission: "incoming-calls.result.update" },
           { label: "آماده دریافت تماس", to: "/incoming-calls/panel", permission: "incoming-calls.availability.update" },
           { label: "دانش‌آموزان", to: "/incoming-calls/students", permission: "students.index" },
           { label: "مدیریت پشتیبان‌ها", to: "/incoming-calls/supporters", permission: "incoming-calls.supporters.index" },
@@ -703,7 +705,7 @@ const SidebarContent = (props) => {
         ],
       },
     ],
-    []
+    [submissionTitle]
   );
 
   // ✅ اگر permissions هنوز نیومده، فقط آیتم‌های عمومی رو نشون بده

@@ -7,6 +7,7 @@ export default function IncomingAnswerFields({
   setAnswers,
   questionErrors = new Set(),
   allowClear = false,
+  readOnly = false,
 }) {
   const setChoice = (question, optionId, checked) => {
     const current = answers[question.id]?.answerIds || []
@@ -43,11 +44,12 @@ export default function IncomingAnswerFields({
                   className="form-check py-2"
                   key={option.id}
                   role={question.multi_choice ? "checkbox" : "radio"}
-                  tabIndex={0}
+                  aria-disabled={readOnly}
+                  tabIndex={readOnly ? -1 : 0}
                   aria-checked={(
                     answers[question.id]?.answerIds || []
                   ).includes(Number(option.id))}
-                  onClick={() =>
+                  onClick={readOnly ? undefined : () =>
                     setChoice(
                       question,
                       Number(option.id),
@@ -56,7 +58,7 @@ export default function IncomingAnswerFields({
                       ),
                     )
                   }
-                  onKeyDown={(event) => {
+                  onKeyDown={readOnly ? undefined : (event) => {
                     if (event.key === " " || event.key === "Enter") {
                       event.preventDefault()
                       setChoice(
@@ -68,7 +70,7 @@ export default function IncomingAnswerFields({
                       )
                     }
                   }}
-                  style={{ cursor: "pointer" }}
+                  style={{ cursor: readOnly ? "default" : "pointer" }}
                 >
                   <Input
                     className="form-check-input"
@@ -78,6 +80,7 @@ export default function IncomingAnswerFields({
                       Number(option.id),
                     )}
                     readOnly
+                    disabled={readOnly}
                     tabIndex={-1}
                     aria-hidden="true"
                     style={{ pointerEvents: "none" }}
@@ -97,7 +100,8 @@ export default function IncomingAnswerFields({
               type={Number(question.type) === 4 ? "datetime-local" : "textarea"}
               dir={question.rtl ? "rtl" : "ltr"}
               value={answers[question.id]?.answer || ""}
-              onChange={(event) =>
+              readOnly={readOnly}
+              onChange={readOnly ? undefined : (event) =>
                 setAnswers({
                   ...answers,
                   [question.id]: { answer: event.target.value, answerIds: [] },
@@ -108,7 +112,7 @@ export default function IncomingAnswerFields({
           {questionErrors.has(Number(question.id)) && (
             <small className="text-danger">پاسخ این سؤال الزامی است.</small>
           )}
-          {allowClear && !question.required && (
+          {!readOnly && allowClear && !question.required && (
             <Button
               size="sm"
               color="link"
@@ -134,4 +138,5 @@ IncomingAnswerFields.propTypes = {
   setAnswers: PropTypes.func.isRequired,
   questionErrors: PropTypes.instanceOf(Set),
   allowClear: PropTypes.bool,
+  readOnly: PropTypes.bool,
 }

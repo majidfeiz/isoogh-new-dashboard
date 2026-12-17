@@ -282,3 +282,27 @@ test.each([
     expect.objectContaining({ params: { schoolId: 14 }, signal }),
   )
 })
+
+test("aggregate submissions omit schoolId, retain report fields and still require scope for detail", async () => {
+  const row = {
+    schoolId: 146, schoolName: "مجموعه", supporterId: 12, supporterName: "رضا", submittedByUserId: 91, canEdit: false,
+    answerSessionId: "550e8400-e29b-41d4-a716-446655440000", incomingCallId: "71", studentId: "123", supportFormId: "6",
+  }
+  apiGet.mockResolvedValueOnce({ data: { data: { items: [row], meta: { total: 41 } } } })
+  const data = await getMyIncomingSubmissions({ allSchools: true, supporterName: " رضا " })
+  const { params } = apiGet.mock.calls[0][1]
+  expect(params).not.toHaveProperty("schoolId")
+  expect(params).not.toHaveProperty("supporterId")
+  expect(params).toMatchObject({ page: 1, limit: 20, supporterName: "رضا" })
+  expect(data.items[0]).toMatchObject(row)
+  expect(data.pagination.total).toBe(41)
+  await expect(getMyIncomingSubmission(row.answerSessionId)).rejects.toThrow()
+  await expect(getMyIncomingSubmissions({})).rejects.toThrow()
+  expect(apiGet).toHaveBeenCalledTimes(1)
+})
+
+test("filters scoped submissions by supporter id and composes filters", async () => {
+  apiGet.mockResolvedValueOnce({ data: { data: { items: [] } } })
+  await getMyIncomingSubmissions({ schoolId: "146", supporterId: "12", callId: "71", formId: "6", page: 2, limit: 10, search: " نام " })
+  expect(apiGet.mock.calls[0][1].params).toMatchObject({ schoolId: 146, supporterId: 12, callId: "71", formId: "6", page: 2, limit: 10, search: "نام" })
+})

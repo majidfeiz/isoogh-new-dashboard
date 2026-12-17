@@ -1,3 +1,10 @@
+export const submissionScope = user => {
+  const roles = (user?.roles || []).map(role => typeof role === "string" ? role : role?.name)
+  const admin = roles.includes("admin")
+  const report = admin || roles.includes("manager")
+  return { admin, report, title: report ? "گزارش پاسخ‌نامه‌های تماس ورودی" : "پاسخ‌نامه‌های من" }
+}
+
 export const answerIds = (value) => {
   let parsed = value
   if (typeof value === "string") {

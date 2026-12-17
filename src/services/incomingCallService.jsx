@@ -249,10 +249,31 @@ export const incomingCallErrorMessage = (error, conflictMessage) => {
 }
 
 /** @returns {Promise<{items: import("./incomingCallService.types").IncomingSupportFormSubmissionItem[], pagination: {page: number, limit: number, total: number}}>} */
-export const getMyIncomingSubmissions = async ({ schoolId, page = 1, limit = 20, callId, formId, search, from, to, signal }) => {
-  const response = await apiGet(getApiUrl(API_ROUTES.incomingCalls.mySubmissions), { params: { schoolId: schoolIdOf(schoolId), page, limit, callId: callId || undefined, formId: formId || undefined, search: search?.trim() || undefined, from: from || undefined, to: to || undefined }, signal, ...options })
+export const getMyIncomingSubmissions = async ({
+  schoolId, allSchools = false, page = 1, limit = 20, callId, formId, search, from, to,
+  supporterId, supporterName, signal,
+}) => {
+  const params = {
+    ...(allSchools === true && !schoolId ? {} : { schoolId: schoolIdOf(schoolId) }),
+    page, limit, callId: callId || undefined, formId: formId || undefined,
+    search: search?.trim() || undefined, from: from || undefined, to: to || undefined,
+    ...(Number(supporterId) > 0 ? { supporterId: Number(supporterId) } : {}),
+    ...(supporterName?.trim() ? { supporterName: supporterName.trim() } : {}),
+  }
+  const response = await apiGet(getApiUrl(API_ROUTES.incomingCalls.mySubmissions), { params, signal, ...options })
   const data = unwrap(response)
-  return { items: (data?.items || []).map((item) => ({ answerSessionId: item.answerSessionId, incomingCallId: item.incomingCallId, studentId: item.studentId, supportFormId: item.supportFormId, studentName: item.studentName ?? null, supportFormTitle: item.supportFormTitle ?? null, submittedAt: item.submittedAt })), pagination: data?.meta || { page, limit, total: 0 } }
+  return {
+    items: (data?.items || []).map(item => ({
+      answerSessionId: item.answerSessionId, incomingCallId: item.incomingCallId,
+      schoolId: item.schoolId, schoolName: item.schoolName ?? null,
+      supporterId: item.supporterId, supporterName: item.supporterName ?? null,
+      submittedByUserId: item.submittedByUserId, canEdit: item.canEdit === true,
+      studentId: item.studentId, studentName: item.studentName ?? null,
+      supportFormId: item.supportFormId, supportFormTitle: item.supportFormTitle ?? null,
+      submittedAt: item.submittedAt,
+    })),
+    pagination: data?.meta || { page, limit, total: 0 },
+  }
 }
 export const getMyIncomingSubmission = async (id, schoolId, signal) => {
   const data = unwrap(await apiGet(getApiUrl(API_ROUTES.incomingCalls.mySubmission(id)), { params: { schoolId: schoolIdOf(schoolId) }, signal, ...options }))
