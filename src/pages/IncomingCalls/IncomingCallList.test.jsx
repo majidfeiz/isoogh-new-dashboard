@@ -1,5 +1,5 @@
 import React from "react"
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 import IncomingCallList from "./IncomingCallList.jsx"
 import { getIncomingCalls } from "../../services/incomingCallService.jsx"
@@ -9,6 +9,7 @@ import { getSupportForms } from "../../services/supportFormService.jsx"
 jest.mock("../../context/AuthContext.jsx", () => ({ useAuth: jest.fn(() => ({ hasPermission: () => false })) }))
 jest.mock("../../services/incomingCallService.jsx", () => ({
   getIncomingCalls: jest.fn(),
+  getIncomingSupportForms: jest.fn().mockResolvedValue({ items: [] }),
   exportIncomingCalls: jest.fn(),
   saveIncomingCallsExport: jest.fn(),
   incomingCallErrorMessage: jest.fn(() => "خطا"),
@@ -16,11 +17,12 @@ jest.mock("../../services/incomingCallService.jsx", () => ({
 jest.mock("../../services/supportFormService.jsx", () => ({ getSupportForms: jest.fn() }))
 jest.mock("../../components/Common/Breadcrumb.jsx", () => () => null)
 jest.mock("../../components/Common/Paginations.jsx", () => () => null)
+jest.mock("../../services/schoolService.jsx", () => ({ getSchools: jest.fn() }))
 jest.mock("./IncomingCallsCommon.jsx", () => ({
   SchoolPicker: () => <div>مجموعه</div>,
   RequestState: () => null,
-  formatDuration: (value) => `${value} ثانیه`,
-  formatDateTime: (value) => value || "—",
+  formatDuration: jest.requireActual("./IncomingCallsCommon.jsx").formatDuration,
+  formatDateTime: jest.requireActual("./IncomingCallsCommon.jsx").formatDateTime,
 }))
 jest.mock("react-multi-date-picker", () => ({
   __esModule: true,
@@ -43,12 +45,13 @@ test("renders incoming CDR values and audio file URL", async () => {
       status: "routing",
       cdr: { type: "incoming", disposition: "ANSWERED" },
       durationSeconds: 42,
-      startedAt: "cdr-start",
-      endedAt: "cdr-end",
+      startedAt: "2026-12-18T08:30:00Z",
+      endedAt: "2026-12-18T09:30:00Z",
       student: null,
       adviser: null,
       supporter: null,
-      supportForm: null,
+      supportForm: { title: "فرم مشاور" },
+      incomingSupportForm: null,
       audioFiles: [{ id: 11, name: "incoming.mp3", url: "https://files.example/incoming.mp3" }],
     }],
     pagination: { page: 1, limit: 20, total: 1, lastPage: 1 },
@@ -56,11 +59,13 @@ test("renders incoming CDR values and audio file URL", async () => {
   render(<MemoryRouter initialEntries={["/incoming-calls?schoolId=94&page=3&adviserName=Ali"]}><IncomingCallList /></MemoryRouter>)
   expect(await screen.findByText("پاسخ داده‌شده")).toBeInTheDocument()
   expect(screen.getByText("مجموعه نمونه")).toBeInTheDocument()
-  expect(screen.getByText("تماس‌گیرنده ناشناس")).toBeInTheDocument()
+  expect(screen.queryByText("فرم مشاور")).toBeNull()
+  expect(screen.getByText("ثبت نشده")).toBeInTheDocument()
+  expect(screen.getByText("شناسایی نشده")).toBeInTheDocument()
   expect(screen.getByText("09120000000")).toBeInTheDocument()
-  expect(screen.getByText("42 ثانیه")).toBeInTheDocument()
-  expect(screen.getByText("cdr-start")).toBeInTheDocument()
-  expect(screen.getByText("cdr-end")).toBeInTheDocument()
+  expect(screen.getByText("00:00:42")).toBeInTheDocument()
+  expect(screen.getByText(/۱۲:۰۰/)).toBeInTheDocument()
+  expect(screen.getByText(/۱۳:۰۰/)).toBeInTheDocument()
   fireEvent.keyDown(screen.getByLabelText("نتیجه تماس"), { key: "ArrowDown", code: "ArrowDown" })
   fireEvent.click(screen.getByText("اشغال"))
   await waitFor(() => expect(getIncomingCalls).toHaveBeenLastCalledWith(expect.objectContaining({ schoolId: "94", page: 1, disposition: "BUSY", adviserName: "Ali" })))
@@ -71,10 +76,86 @@ test("renders incoming CDR values and audio file URL", async () => {
 })
 
 test.each([["admin", true], ["manager", false], ["super_manager", false]])("only admin loads report without school (%s)", async (role, shouldLoad) => {
-  getIncomingCalls.mockClear();
-  useAuth.mockReturnValue({ user: { roles: [role] }, hasPermission: () => false });
-  getIncomingCalls.mockResolvedValue({ items: [], pagination: { page: 1, limit: 20, total: 0 } });
-  render(<MemoryRouter initialEntries={["/incoming-calls?disposition=ANSWERED"]}><IncomingCallList /></MemoryRouter>);
-  if (shouldLoad) await waitFor(() => expect(getIncomingCalls).toHaveBeenCalledWith(expect.objectContaining({ allSchools: true, schoolId: "", disposition: "ANSWERED" })));
-  else { expect(screen.getByText("مجموعه را انتخاب کنید.")).toBeInTheDocument(); expect(getIncomingCalls).not.toHaveBeenCalled(); }
-});
+  getIncomingCalls.mockClear()
+  useAuth.mockReturnValue({ user: { roles: [role] }, hasPermission: () => false })
+  getIncomingCalls.mockResolvedValue({ items: [], pagination: { page: 1, limit: 20, total: 0 } })
+  render(<MemoryRouter initialEntries={["/incoming-calls?disposition=ANSWERED"]}><IncomingCallList /></MemoryRouter>)
+  if (shouldLoad) await waitFor(() => expect(getIncomingCalls).toHaveBeenCalledWith(expect.objectContaining({ allSchools: true, schoolId: "", disposition: "ANSWERED" })))
+  else { expect(screen.getByText("مجموعه را انتخاب کنید.")).toBeInTheDocument(); expect(getIncomingCalls).not.toHaveBeenCalled() }
+})
+
+test("admin gets the summary, zero durations and multiple recordings without per-row requests", async () => {
+  getIncomingCalls.mockClear()
+  useAuth.mockReturnValue({ user: { roles: ["admin"] }, hasPermission: () => false })
+  getIncomingCalls.mockResolvedValue({
+    items: [{
+      id: 8, school: { id: 94, name: "مدرسه" }, disposition: "ANSWERED",
+      student: { id: 12, name: "سارا", ssn: "001", phone: "0912", username: "sara" },
+      supporter: { name: "علی", username: "ali", phone: "0935" }, adviser: { name: "مریم" },
+      incomingSupportForm: { title: "پیگیری تماس", submittedAt: "2026-12-18T08:30:00Z", answerSessionId: "session" },
+      durationSeconds: 0, cdr: { waitSeconds: 3661 }, src: "0911", dst: "021",
+      result: "پیگیری شد", note: "یادداشت تست",
+      audioFiles: ["a", "b"].map(name => ({ name, url: "/" + name })),
+    }, {
+      id: 9, schoolId: 94, student: { id: 0, name: "بدون پرونده" }, disposition: "ANSWERED",
+      cdr: { waitSeconds: 0, record: "/private.wav" }, audioFiles: [],
+    }],
+    pagination: { page: 1, limit: 20, total: 2 },
+  })
+  render(<MemoryRouter initialEntries={["/incoming-calls?disposition=ANSWERED"]}><IncomingCallList /></MemoryRouter>)
+  expect(await screen.findByText("پیگیری تماس")).toBeInTheDocument()
+  expect(getIncomingCalls).toHaveBeenCalledTimes(1)
+  expect(getIncomingCalls).toHaveBeenCalledWith(expect.objectContaining({
+    allSchools: true, page: 1, limit: 20, disposition: "ANSWERED", sortBy: "startedAt", sortOrder: "DESC",
+  }))
+  expect(screen.getByText(/۱۲:۰۰/)).toBeInTheDocument()
+  expect(screen.getByRole("link", { name: "سارا" })).toHaveAttribute("href", "/incoming-calls/students/12?schoolId=94")
+  expect(screen.queryByRole("link", { name: "بدون پرونده" })).toBeNull()
+  expect(screen.getAllByText("00:00:00")).toHaveLength(2)
+  expect(screen.getByText("01:01:01")).toBeInTheDocument()
+  expect(screen.getByText("فایل در دسترس نیست")).toBeInTheDocument()
+  expect(document.querySelectorAll("audio")).toHaveLength(2)
+  for (const name of ["a", "b"]) {
+    const player = screen.getByLabelText(name)
+    expect(player).toHaveAttribute("controls")
+    expect(player).toHaveAttribute("preload", "none")
+    expect(player).toHaveAttribute("src", "/" + name)
+  }
+  fireEvent.click(screen.getAllByText("جزئیات تماس")[0])
+  for (const text of ["ali", "0935", "0912", "0911", "021", "مریم", "علی"]) expect(screen.getByText(text)).toBeInTheDocument()
+  expect(screen.getByText(/پیگیری شد/)).toBeInTheDocument()
+  expect(screen.getByText(/یادداشت تست/)).toBeInTheDocument()
+})
+
+test("refreshes only the selected school after form submission", async () => {
+  getIncomingCalls.mockClear()
+  getIncomingCalls.mockResolvedValue({ items: [], pagination: { total: 0 } })
+  render(<MemoryRouter initialEntries={["/incoming-calls?schoolId=94&formId=6&page=2"]}><IncomingCallList /></MemoryRouter>)
+  await waitFor(() => expect(getIncomingCalls).toHaveBeenCalledTimes(1))
+  const notify = schoolId => act(async () => {
+    window.dispatchEvent(new CustomEvent("incoming-calls:submitted", { detail: { schoolId } }))
+  })
+  await notify(95)
+  expect(getIncomingCalls).toHaveBeenCalledTimes(1)
+  await notify(94)
+  expect(getIncomingCalls).toHaveBeenCalledTimes(2)
+  expect(getIncomingCalls).toHaveBeenLastCalledWith(expect.objectContaining({ schoolId: "94", page: 2, formId: "6" }))
+})
+
+test.each([[true, true], [true, false], [true, "true"], [false, true]])("report edit link requires permission %s and explicit canEdit %s", async (allowed, canEdit) => {
+  const session = "550e8400-e29b-41d4-a716-446655440000"
+  const incomingSupportForm = { title: "فرم ثبت‌شده", answerSessionId: session, canEdit }
+  useAuth.mockReturnValue({ user: { roles: ["admin"] }, hasPermission: key => allowed && key === "incoming-calls.result.update" })
+  getIncomingCalls.mockResolvedValue({ items: [
+    { id: 71, school: { id: 146 }, incomingSupportForm },
+    { id: 72, school: { id: 146 }, incomingSupportForm: null, supportForm: incomingSupportForm },
+    { id: 73, incomingSupportForm },
+    { id: 74, schoolId: 146, incomingSupportForm: { ...incomingSupportForm, answerSessionId: "" } },
+    { id: 0, schoolId: 146, incomingSupportForm },
+  ], pagination: { page: 1, total: 5, limit: 20 } })
+  render(<MemoryRouter><IncomingCallList /></MemoryRouter>)
+  await screen.findByText("ثبت نشده")
+  const links = screen.queryAllByRole("link", { name: "مشاهده و ویرایش" })
+  expect(links).toHaveLength(allowed && canEdit === true ? 1 : 0)
+  if (links.length) expect(links[0]).toHaveAttribute("href", "/incoming-calls/my-submissions?schoolId=146&callId=71&session=" + session)
+})
