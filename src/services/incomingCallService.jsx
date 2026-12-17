@@ -233,11 +233,11 @@ export const saveIncomingCallsExport = ({ blob, filename }, documentRef = docume
   link.href = url; link.download = filename; documentRef.body.appendChild(link); link.click(); link.remove(); urlApi.revokeObjectURL(url)
 }
 export const saveIncomingCallResult = async (id, { schoolId, result, note }) => unwrap(await apiPatch(getApiUrl(API_ROUTES.incomingCalls.result(id)), { schoolId: schoolIdOf(schoolId), result: result.trim(), note: note?.trim() || undefined }, options))
-export const getIncomingStudents = async ({ schoolId, search = "", page = 1, limit = 15 }) => pageResult(await apiGet(getApiUrl(API_ROUTES.incomingCalls.students), { params: { schoolId: schoolIdOf(schoolId), search: search.trim() || undefined, page, limit }, ...options }), page, limit)
+export const getIncomingStudents = async ({ schoolId, search = "", page = 1, limit = 15, signal }) => pageResult(await apiGet(getApiUrl(API_ROUTES.incomingCalls.students), { params: { schoolId: schoolIdOf(schoolId), search: search.trim() || undefined, page, limit }, signal, ...options }), page, limit)
 export const createIncomingStudent = async (payload) => unwrap(await apiPost(getApiUrl(API_ROUTES.incomingCalls.students), { ...payload, schoolId: schoolIdOf(payload.schoolId) }, options))
 export const submitIncomingSupportForm = async (callId, payload) => unwrap(await apiPost(getApiUrl(API_ROUTES.incomingCalls.supportFormSubmissions(callId)), { schoolId: schoolIdOf(payload.schoolId), studentId: Number(payload.studentId), supportFormId: payload.supportFormId ? Number(payload.supportFormId) : undefined, result: payload.result.trim(), note: payload.note?.trim() || undefined, answers: payload.answers }, options))
-export const getIncomingStudentProfile = async (id, schoolId) => unwrap(await apiGet(getApiUrl(API_ROUTES.incomingCalls.studentProfile(id)), { params: { schoolId: schoolIdOf(schoolId) }, ...options }))
-export const getIncomingStudentTimeline = async (id, schoolId) => unwrap(await apiGet(getApiUrl(API_ROUTES.incomingCalls.studentTimeline(id)), { params: { schoolId: schoolIdOf(schoolId) }, ...options }))
+export const getIncomingStudentProfile = async (id, schoolId, signal) => unwrap(await apiGet(getApiUrl(API_ROUTES.incomingCalls.studentProfile(id)), { params: { schoolId: schoolIdOf(schoolId) }, signal, ...options }))
+export const getIncomingStudentTimeline = async (id, schoolId, signal) => unwrap(await apiGet(getApiUrl(API_ROUTES.incomingCalls.studentTimeline(id)), { params: { schoolId: schoolIdOf(schoolId) }, signal, ...options }))
 export const getIncomingStudentSupporterForms = async (id, schoolId, signal) => unwrap(await apiGet(getApiUrl(API_ROUTES.incomingCalls.studentSupporterForms(id)), { params: { schoolId: schoolIdOf(schoolId) }, signal, ...options }))
 
 export const incomingCallErrorMessage = (error, conflictMessage) => {

@@ -86,7 +86,7 @@ test.each([["admin", true], ["manager", false], ["super_manager", false]])("only
 
 test("admin gets the summary, zero durations and multiple recordings without per-row requests", async () => {
   getIncomingCalls.mockClear()
-  useAuth.mockReturnValue({ user: { roles: ["admin"] }, hasPermission: () => false })
+  useAuth.mockReturnValue({ user: { roles: ["admin"] }, hasPermission: key => key === "students.show" })
   getIncomingCalls.mockResolvedValue({
     items: [{
       id: 8, school: { id: 94, name: "مدرسه" }, disposition: "ANSWERED",
