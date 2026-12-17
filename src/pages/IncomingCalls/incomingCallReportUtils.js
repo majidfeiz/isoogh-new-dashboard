@@ -25,3 +25,10 @@ export const statusView = (status) => {
   const normalized = String(status || "").trim().toLowerCase().replace(/_/g, " ")
   return ({ routing: ["در حال مسیریابی", "info"], answered: ["پاسخ داده‌شده", "success"], missed: ["از دست‌رفته", "danger"], "no answer": ["بدون پاسخ", "warning"], busy: ["مشغول", "info"], failed: ["ناموفق", "danger"], voice: ["پیام صوتی", "warning"], ended: ["پایان‌یافته", "secondary"] }[normalized] || [status || "نامشخص", "secondary"])
 }
+
+export const validIncomingId = value => /^[1-9]\d*$/.test(String(value)) && Number.isSafeInteger(Number(value))
+
+export const studentProfilePath = (studentId, schoolId) =>
+  validIncomingId(studentId) && validIncomingId(schoolId)
+    ? `/incoming-calls/students/${studentId}?schoolId=${schoolId}`
+    : null

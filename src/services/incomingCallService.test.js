@@ -1,5 +1,5 @@
 import { apiGet, apiPatch, apiPost } from "../helpers/httpClient.jsx"
-import { getMyIncomingSubmissions, getMyIncomingSubmission, updateMyIncomingSubmission, buildIncomingCallParams, createIncomingStudent, exportIncomingCalls, getIncomingAvailability, getIncomingCalls, getIncomingSupportForm, normalizeIncomingCall, normalizeIncomingCallPriorities, saveIncomingSupportForm, setIncomingAvailability, submitIncomingSupportForm, updateIncomingCallSettings } from "./incomingCallService.jsx"
+import { getIncomingStudentProfile, getIncomingStudentTimeline, getIncomingStudentSupporterForms, getMyIncomingSubmissions, getMyIncomingSubmission, updateMyIncomingSubmission, buildIncomingCallParams, createIncomingStudent, exportIncomingCalls, getIncomingAvailability, getIncomingCalls, getIncomingSupportForm, normalizeIncomingCall, normalizeIncomingCallPriorities, saveIncomingSupportForm, setIncomingAvailability, submitIncomingSupportForm, updateIncomingCallSettings } from "./incomingCallService.jsx"
 
 jest.mock("../helpers/httpClient.jsx", () => ({
   apiGet: jest.fn(),
@@ -267,4 +267,18 @@ test("answered admin report uses the exact query and keeps sparse rows and submi
     { id: 1, incomingSupportForm: null },
     { id: 2, incomingSupportForm, durationSeconds: 0, cdr: { waitSeconds: 0 }, audioFiles: [] },
   ])
+})
+
+test.each([
+  ["profile", getIncomingStudentProfile, { student: { id: 27 }, incomingCalls: [] }],
+  ["timeline", getIncomingStudentTimeline, { items: [] }],
+  ["supporter-forms", getIncomingStudentSupporterForms, { items: [] }],
+])("student %s scopes the GET, forwards cancellation and unwraps once", async (path, load, payload) => {
+  const { signal } = new AbortController()
+  apiGet.mockResolvedValueOnce({ data: { data: payload } })
+  expect(await load("27", "14", signal)).toEqual(payload)
+  expect(apiGet).toHaveBeenCalledWith(
+    expect.stringContaining(`/incoming-calls/students/27/${path}`),
+    expect.objectContaining({ params: { schoolId: 14 }, signal }),
+  )
 })

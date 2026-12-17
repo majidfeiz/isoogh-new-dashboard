@@ -15,16 +15,18 @@ import { useAuth } from "../../context/AuthContext.jsx"
 import { getSupportForms } from "../../services/supportFormService.jsx"
 import { exportIncomingCalls, getIncomingCalls, getIncomingSupportForms, incomingCallErrorMessage, saveIncomingCallsExport } from "../../services/incomingCallService.jsx"
 import { formatDateTime, formatDuration, RequestState, SchoolPicker } from "./IncomingCallsCommon.jsx"
-import { INCOMING_CALL_RESULT_OPTIONS, incomingCallRangeError, parseIncomingCallQuery, serializeIncomingCallQuery, statusView } from "./incomingCallReportUtils.js"
+import { INCOMING_CALL_RESULT_OPTIONS, incomingCallRangeError, parseIncomingCallQuery, serializeIncomingCallQuery, studentProfilePath, statusView } from "./incomingCallReportUtils.js"
 
 const display = (input) => input == null || input === "" ? "—" : input
 const StudentInfo = ({ student, schoolId }) => {
+  const { hasPermission } = useAuth()
   if (!student) return "شناسایی نشده"
+  const path = hasPermission("students.show") && studentProfilePath(student.id, schoolId)
   const id = Number(student.id)
   const name = student.name || (id > 0 ? `دانش‌آموز ${id}` : "شناسایی نشده")
   return <>
-    {Number.isInteger(id) && id > 0 && schoolId
-      ? <Link to={`/incoming-calls/students/${id}?schoolId=${encodeURIComponent(schoolId)}`}>{name}</Link>
+    {path
+      ? <Link to={path}>{name}</Link>
       : name}
     <div className="small text-muted">کد ملی: <bdi>{display(student.ssn)}</bdi></div>
     <div className="small text-muted">نام کاربری: <bdi>{display(student.username)}</bdi></div>
@@ -165,7 +167,7 @@ const IncomingCallList = () => {
           && typeof form.answerSessionId === "string" && form.answerSessionId.trim() !== ""
         return <tr key={item.id ?? item.callId}>
         <td>{display(item.school?.name)}</td>
-        <td><StudentInfo student={item.student} schoolId={schoolId} /></td>
+        <td><StudentInfo student={item.student} schoolId={allSchools ? item.school?.id : schoolId} /></td>
         <td>{display(item.supporter?.name)}</td>
         <td>{display(item.adviser?.name)}</td>
         <td>{form ? <>{display(form.title)}<div className="small text-muted">{formatDateTime(form.submittedAt, "Asia/Tehran")}</div></> : "ثبت نشده"}</td>
