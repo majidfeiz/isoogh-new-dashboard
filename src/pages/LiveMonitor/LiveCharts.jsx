@@ -48,7 +48,7 @@ export default function LiveCharts({ data, roles }) {
       </Col>
       <Col xs={12} xl={7}>
         <Chart title="مقایسه مجموعه‌ها" fields={["online", "onCall"]}
-          rows={data.schools.map(row => ({ ...row, label: row.name || "بدون نام" }))} />
+          rows={data.schools.filter(row => row.isActive === true).map(row => ({ ...row, label: row.name || "بدون نام" }))} />
       </Col>
     </Row>
     <p className="text-muted small mt-2">یک حساب ممکن است در چند نقش یا مجموعه دیده شود. در آمار کل، هر حساب فقط یک بار شمرده می‌شود.</p>

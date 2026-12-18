@@ -6,6 +6,7 @@ import ProtectedRoute from "../../components/Access/ProtectedRoute.jsx"
 import PresenceHeartbeat from "../../components/PresenceHeartbeat.jsx"
 import http, { apiGet } from "../../helpers/httpClient.jsx"
 import { getLiveMonitor } from "../../services/liveMonitorService.js"
+import LiveCharts from "./LiveCharts.jsx"
 import LiveMonitor from "./LiveMonitor.jsx"
 
 jest.mock("../../context/AuthContext.jsx", () => ({ useAuth: jest.fn() }))
@@ -19,7 +20,7 @@ jest.mock("recharts", () => {
   return { ...actual, ResponsiveContainer: Chart }
 })
 
-const schools = [{ schoolId: 7, name: "مدرسه اول", online: 9, onCall: 1 }, { schoolId: 8, name: "مدرسه دوم", online: 4, onCall: 0 }]
+const schools = [{ schoolId: 7, isActive: true, name: "مدرسه اول", online: 9, onCall: 1 }, { schoolId: 8, isActive: false, name: "مدرسه دوم", online: 4, onCall: 0 }]
 const report = {
   schools, asOf: "2026-12-18T09:30:00Z", refreshSeconds: 10, onlineWindowSeconds: 90,
   summary: { online: 13, onCall: 1, incoming: 0, outgoing: 1, answered: 0, completed: 0, talkSeconds: 0 },
@@ -262,4 +263,11 @@ test("heartbeat defaults to thirty seconds after completion without overlapping"
   app.unmount()
   await advance(60000)
   expect(http.post).toHaveBeenCalledTimes(2)
+})
+
+test("school comparison keeps active schools even with zero online users", () => {
+  const rows = [{ ...schools[0], online: 0, onCall: 0 }, schools[1]]
+  render(<LiveCharts data={{ ...report, schools: rows }} roles={{}} />)
+  expect(screen.getByText("مدرسه اول")).toBeInTheDocument()
+  expect(screen.queryByText("مدرسه دوم")).not.toBeInTheDocument()
 })
