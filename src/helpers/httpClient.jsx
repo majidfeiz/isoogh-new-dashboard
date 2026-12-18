@@ -1,9 +1,9 @@
 // src/helpers/httpClient.jsx
 
-import axios from "axios";
-import { API_BASE_URL } from "./apiRoutes.jsx";
-import { getAccessToken, clearAuthData } from "./authStorage.jsx";
-import { toast } from "react-toastify";
+import axios from "axios"
+import { API_BASE_URL } from "./apiRoutes.jsx"
+import { getAccessToken, clearAuthData } from "./authStorage.jsx"
+import { toast } from "react-toastify"
 
 const PERSIAN_STATUS = {
   400: "درخواست نامعتبر است",
@@ -16,63 +16,63 @@ const PERSIAN_STATUS = {
   500: "خطای داخلی سرور",
   502: "سرور موقتاً در دسترس نیست",
   503: "سرویس موقتاً در دسترس نیست",
-};
+}
 
 const http = axios.create({
   baseURL: API_BASE_URL,
-});
+})
 
 http.interceptors.request.use(
   (config) => {
-    const token = getAccessToken();
-    const requestUrl = String(config.url || "");
-    const isExternalApiRequest = requestUrl.includes("/external-api/v1/");
+    const token = getAccessToken()
+    const requestUrl = String(config.url || "")
+    const isExternalApiRequest = requestUrl.includes("/external-api/v1/")
     if (token && !isExternalApiRequest) {
-      config.headers.Authorization = `Bearer ${token}`;
+      config.headers.Authorization = `Bearer ${token}`
     }
-    return config;
+    return config
   },
   (error) => Promise.reject(error)
-);
+)
 
 http.interceptors.response.use(
   (response) => response,
   async (error) => {
     if (error?.code === "ERR_CANCELED") {
-      return Promise.reject(error);
+      return Promise.reject(error)
     }
 
-    const status = error?.response?.status;
+    const status = error?.response?.status
 
     if (status === 401 && !error.config?.preserveAuthOn401) {
-      clearAuthData();
+      clearAuthData()
       if (
         typeof window !== "undefined" &&
         window.location.pathname !== "/login"
       ) {
-        window.location.replace("/login");
+        window.location.replace("/login")
       }
     }
 
     // اگر پاسخ blob بود و json دارد، تبدیلش کنیم تا message خوانده شود
-    const data = error?.response?.data;
+    const data = error?.response?.data
     if (data instanceof Blob) {
       try {
-        const text = await data.text();
-        const parsed = JSON.parse(text);
-        error.response.data = parsed;
+        const text = await data.text()
+        const parsed = JSON.parse(text)
+        error.response.data = parsed
       } catch {
         // blob قابل خواندن نبود
       }
     }
 
     const extractMessage = () => {
-      const d = error?.response?.data;
-      if (!d) return null;
-      if (typeof d === "string") return d;
+      const d = error?.response?.data
+      if (!d) return null
+      if (typeof d === "string") return d
 
       if (Array.isArray(d?.message)) {
-        return d.message.filter(Boolean).join("، ");
+        return d.message.filter(Boolean).join("، ")
       }
 
       return (
@@ -81,42 +81,42 @@ http.interceptors.response.use(
         d?.errors?.[0]?.message ||
         d?.errors?.[0] ||
         null
-      );
-    };
+      )
+    }
 
     const msg =
       extractMessage() ||
       PERSIAN_STATUS[status] ||
       (error?.code === "ERR_NETWORK" ? "خطا در اتصال به سرور" : null) ||
-      "خطای نامشخص از سرور";
+      "خطای نامشخص از سرور"
 
     // config.silent = true باعث می‌شود toast نمایش داده نشود (مثلاً در فرم لاگین)
-    const errorPayload = error?.response?.data?.data ?? error?.response?.data;
-    const isSupportFormEnded = status === 403 && errorPayload?.code === "SUPPORT_FORM_ENDED";
-    const isActiveAdviserCall = status === 409 && errorPayload?.code === "ADVISER_CALL_ALREADY_QUEUED";
+    const errorPayload = error?.response?.data?.data ?? error?.response?.data
+    const isSupportFormEnded = status === 403 && errorPayload?.code === "SUPPORT_FORM_ENDED"
+    const isActiveAdviserCall = status === 409 && errorPayload?.code === "ADVISER_CALL_ALREADY_QUEUED"
     if (!error.config?.silent && !isSupportFormEnded && !isActiveAdviserCall) {
-      toast.error(msg, { autoClose: 4000 });
+      toast.error(msg, { autoClose: 4000 })
     }
 
     // eslint-disable-next-line no-console
-    console.error("[API ERROR]", msg, {
+    if (!error.config?.skipErrorLog) console.error("[API ERROR]", msg, {
       status,
       code: error?.code,
       method: error?.config?.method,
       url: error?.config?.url,
-    });
+    })
 
-    return Promise.reject(error);
+    return Promise.reject(error)
   }
-);
+)
 
-export const apiGet = (url, config = {}) => http.get(url, config);
+export const apiGet = (url, config = {}) => http.get(url, config)
 export const apiPost = (url, data = {}, config = {}) =>
-  http.post(url, data, config);
+  http.post(url, data, config)
 export const apiPut = (url, data = {}, config = {}) =>
-  http.put(url, data, config);
+  http.put(url, data, config)
 export const apiPatch = (url, data = {}, config = {}) =>
-  http.patch(url, data, config);
-export const apiDelete = (url, config = {}) => http.delete(url, config);
+  http.patch(url, data, config)
+export const apiDelete = (url, config = {}) => http.delete(url, config)
 
-export default http;
+export default http
