@@ -1,11 +1,13 @@
 import React from "react"
-import { act, fireEvent, render, screen } from "@testing-library/react"
+import userEvent from "@testing-library/user-event"
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { MemoryRouter, Routes, Route } from "react-router-dom"
 import { useAuth } from "../../context/AuthContext.jsx"
 import ProtectedRoute from "../../components/Access/ProtectedRoute.jsx"
 import PresenceHeartbeat from "../../components/PresenceHeartbeat.jsx"
 import http, { apiGet } from "../../helpers/httpClient.jsx"
 import { getLiveMonitor } from "../../services/liveMonitorService.js"
+import LiveCharts from "./LiveCharts.jsx"
 import LiveMonitor from "./LiveMonitor.jsx"
 
 jest.mock("../../context/AuthContext.jsx", () => ({ useAuth: jest.fn() }))
@@ -19,7 +21,7 @@ jest.mock("recharts", () => {
   return { ...actual, ResponsiveContainer: Chart }
 })
 
-const schools = [{ schoolId: 7, name: "مدرسه اول", online: 9, onCall: 1 }, { schoolId: 8, name: "مدرسه دوم", online: 4, onCall: 0 }]
+const schools = [{ schoolId: 7, isActive: true, name: "مدرسه اول", online: 9, onCall: 1 }, { schoolId: 8, isActive: false, name: "مدرسه دوم", online: 4, onCall: 0 }]
 const report = {
   schools, asOf: "2026-12-18T09:30:00Z", refreshSeconds: 10, onlineWindowSeconds: 90,
   summary: { online: 13, onCall: 1, incoming: 0, outgoing: 1, answered: 0, completed: 0, talkSeconds: 0 },
@@ -262,4 +264,103 @@ test("heartbeat defaults to thirty seconds after completion without overlapping"
   app.unmount()
   await advance(60000)
   expect(http.post).toHaveBeenCalledTimes(2)
+})
+
+test("school comparison keeps active schools even with zero online users", () => {
+  const rows = [{ ...schools[0], online: 0, onCall: 0 }, schools[1]]
+  render(<LiveCharts data={{ ...report, schools: rows }} roles={{}} />)
+  expect(screen.getByText("مدرسه اول")).toBeInTheDocument()
+  expect(screen.queryByText("مدرسه دوم")).not.toBeInTheDocument()
+})
+
+const activeCall = {
+  ...report.activeCalls[0], direction: "outgoing", name: "پاسخ‌گوی نمونه",
+  studentId: 41, studentName: "دانش‌آموز اول", supportFormTitle: "پیگیری هفتگی",
+}
+const callTable = () => screen.getByRole("columnheader", { name: "پاسخ‌گو" }).closest("table")
+const callRows = () => within(callTable()).getAllByRole("row").slice(1)
+const values = row => within(row).getAllByRole("cell").map(cell => cell.textContent)
+
+test("single call keeps responder, student and full form title in separate columns", async () => {
+  const title = "برنامه پیگیری هفتگی ".repeat(10).trim()
+  apiGet.mockResolvedValueOnce(result({ activeCalls: [{ ...activeCall, supportFormTitle: title }] }))
+  render(view())
+  await advance(0)
+  expect(callTable().closest(".table-responsive")).toBeInTheDocument()
+  expect(within(callTable()).getAllByRole("columnheader")).toHaveLength(8)
+  const cells = values(callRows()[0])
+  expect(cells).toHaveLength(8)
+  expect(cells.slice(0, 3)).toEqual(["پاسخ‌گوی نمونه", "دانش‌آموز اول", title])
+  expect(within(callTable()).queryByRole("button")).toBeNull()
+  expect(apiGet).toHaveBeenCalledTimes(1)
+})
+
+test("one group row opens with keyboard or click and shows the latest participants across polls", async () => {
+  const user = userEvent.setup({ advanceTimers: jest.advanceTimersByTime })
+  const students = [{ id: 41, name: "نفر اول" }, { id: 52, name: "نفر دوم" }, { id: 63 }]
+  const group = { ...activeCall, studentName: null, students }
+  apiGet.mockResolvedValueOnce(result({ activeCalls: [group] }))
+    .mockResolvedValueOnce(result({ activeCalls: [{ ...group, students: [students[0], { id: 82, name: "عضو جدید" }] }] }))
+  render(view())
+  await advance(0)
+  expect(callRows()).toHaveLength(1)
+  expect(within(callTable()).getByText("نفر اول")).toBeInTheDocument()
+  const button = screen.getByRole("button", { name: "+2 نفر" })
+  button.focus()
+  await user.keyboard("{Enter}")
+  const dialog = within(screen.getByRole("dialog"))
+  expect(dialog.getAllByRole("listitem").map(item => item.textContent)).toEqual(["نفر اول", "نفر دوم", "دانش‌آموز #63"])
+  expect(apiGet).toHaveBeenCalledTimes(1)
+  await advance(10000)
+  expect(screen.getByRole("dialog")).toHaveTextContent("عضو جدید")
+  expect(screen.queryByText("نفر دوم")).toBeNull()
+  fireEvent.click(screen.getByRole("button", { name: "بستن" }))
+  await advance(0)
+  expect(screen.queryByRole("dialog")).toBeNull()
+  fireEvent.click(screen.getByRole("button", { name: "+1 نفر" }))
+  expect(screen.getByRole("dialog")).toBeInTheDocument()
+  await advance(10000)
+  expect(screen.queryByRole("dialog")).toBeNull()
+})
+
+test("unknown incoming call and id-only student never inherit a title", async () => {
+  apiGet.mockResolvedValueOnce(result({ activeCalls: [
+    { ...report.activeCalls[0], students: null, supportFormId: 87, supportFormTitle: "  " },
+    { ...activeCall, id: 23, studentName: null, supportFormTitle: null },
+  ] }))
+  render(view())
+  await advance(0)
+  const [unknown, known] = callRows()
+  expect(values(unknown).slice(0, 3)).toEqual(["پاسخ‌گو نامشخص", "شناسایی نشده", "—"])
+  expect(values(known).slice(1, 3)).toEqual(["دانش‌آموز #41", "—"])
+})
+
+test("next response fills in missing data and explicit nulls remove it again", async () => {
+  const incoming = { ...activeCall, direction: "incoming" }
+  const empty = { ...incoming, studentName: null, studentId: null, students: null, supportFormTitle: null }
+  apiGet.mockResolvedValueOnce(result({ activeCalls: [empty] }))
+    .mockResolvedValueOnce(result({ activeCalls: [incoming] }))
+    .mockResolvedValueOnce(result({ activeCalls: [empty] }))
+  render(view())
+  await advance(0)
+  expect(values(callRows()[0]).slice(1, 3)).toEqual(["شناسایی نشده", "—"])
+  await advance(10000)
+  expect(values(callRows()[0]).slice(1, 3)).toEqual(["دانش‌آموز اول", "پیگیری هفتگی"])
+  await advance(10000)
+  expect(values(callRows()[0]).slice(1, 3)).toEqual(["شناسایی نشده", "—"])
+  expect(apiGet).toHaveBeenCalledTimes(3)
+})
+
+test("same numeric id in opposite directions keeps two distinct rows after reordering", async () => {
+  const incoming = { ...activeCall, direction: "incoming", studentName: "ورودی نمونه", supportFormTitle: null }
+  apiGet.mockResolvedValueOnce(result({ activeCalls: [incoming, activeCall] }))
+    .mockResolvedValueOnce(result({ activeCalls: [activeCall, incoming] }))
+  render(view())
+  await advance(0)
+  const [first, second] = callRows()
+  expect(values(first).slice(1, 3)).toEqual(["ورودی نمونه", "—"])
+  expect(values(second).slice(1, 3)).toEqual(["دانش‌آموز اول", "پیگیری هفتگی"])
+  await advance(10000)
+  expect(callRows()[0]).toBe(second)
+  expect(callRows()[1]).toBe(first)
 })
