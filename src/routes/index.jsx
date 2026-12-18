@@ -1,6 +1,7 @@
 import React from "react";
 import { Navigate } from "react-router-dom";
 
+import LiveMonitor from "../pages/LiveMonitor/LiveMonitor.jsx"
 // Pages Component
 import Chat from "../pages/Chat/Chat";
 import ChatAiSettings from "../pages/ChatAi/ChatAiSettings.jsx";
@@ -352,6 +353,7 @@ import ManagedJobRunDetail from "../pages/ManagedJobs/ManagedJobRunDetail.jsx";
 
 const authProtectedRoutes = [
   { path: "/403", component: <AccessDenied /> },
+  { path: "/live-monitor", component: <ProtectedRoute roles={["admin", "manager"]} permission="live-monitor.index"><LiveMonitor /></ProtectedRoute> },
   { path: "/dashboard", component: <Dashboard /> },
   { path: "/billing/invoices", component: <ProtectedRoute permission="billing.invoices.index"><BillingInvoices /></ProtectedRoute> },
   { path: "/billing/invoices/:id", component: <ProtectedRoute permission="billing.invoices.show"><BillingInvoiceDetail /></ProtectedRoute> },

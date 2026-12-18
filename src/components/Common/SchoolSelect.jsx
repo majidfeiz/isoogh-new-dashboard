@@ -15,7 +15,7 @@ const schoolSelectStyles = {
   option: (base, state) => ({ ...base, backgroundColor: state.isSelected ? "#556ee6" : state.isFocused ? "#e9edf9" : "var(--bs-body-bg, #fff)", color: state.isSelected ? "#fff" : state.isFocused ? "#343a40" : "var(--bs-body-color, #343a40)", opacity: 1 }),
 }
 
-export default function SchoolSelect({ value, onChange, disabled, id, multiple, required, name, allowAll = false, preserveSelection = false, ...rest }) {
+export default function SchoolSelect({ value, onChange, disabled, id, multiple, required, name, allowAll = false, preserveSelection = false, suppliedOptions, ...rest }) {
   const { user } = useAuth()
   const [schools, setSchools] = useState([])
   const [loading, setLoading] = useState(false)
@@ -24,6 +24,7 @@ export default function SchoolSelect({ value, onChange, disabled, id, multiple, 
   const admin = (user?.roles || []).some((role) => ["admin", "super_manager"].includes(typeof role === "string" ? role : role?.name))
   useEffect(() => { setSchools([]) }, [user?.id])
   useEffect(() => {
+    if (suppliedOptions) return undefined
     setError("")
     if (!admin) {
       const scoped = [user?.managedSchools, user?.manager?.schools, user?.dataManager?.schools, user?.schools].find((items) => Array.isArray(items) && items.length) || (user?.school ? [user.school] : [])
@@ -41,17 +42,17 @@ export default function SchoolSelect({ value, onChange, disabled, id, multiple, 
       finally { if (!controller.signal.aborted) setLoading(false) }
     }, 350)
     return () => { clearTimeout(timer); controller.abort() }
-  }, [user?.id, JSON.stringify(user?.schools), JSON.stringify(user?.managedSchools), JSON.stringify(user?.school), admin, search])
+  }, [suppliedOptions, user?.id, JSON.stringify(user?.schools), JSON.stringify(user?.managedSchools), JSON.stringify(user?.school), admin, search])
   const canSelectAll = allowAll && (user?.roles || []).some((role) => (typeof role === "string" ? role : role?.name) === "admin")
-  const options = useMemo(() => [...(canSelectAll ? [{ value: "all", label: "همه مجموعه‌ها" }] : []), ...schools.map((school) => ({ value: String(school.id), label: school.name || school.title || school.code || `مجموعه ${school.id}` }))], [schools, canSelectAll])
+  const options = useMemo(() => suppliedOptions ?? [...(canSelectAll ? [{ value: "all", label: "همه مجموعه‌ها" }] : []), ...schools.map((school) => ({ value: String(school.id), label: school.name || school.title || school.code || `مجموعه ${school.id}` }))], [schools, canSelectAll, suppliedOptions])
   const emit = (next) => {
     const values = multiple ? (next || []).map((option) => option.value) : next?.value || ""
     const target = { name, id, value: values, options: options.map((option) => ({ value: option.value, selected: multiple ? values.includes(option.value) : values === option.value })), selectedOptions: (next ? (Array.isArray(next) ? next : [next]) : []).map((option) => ({ value: option.value })) }
     onChange?.({ target, currentTarget: target })
   }
   useEffect(() => {
-    if (!admin && (!preserveSelection || !value) && options.length === 1 && (multiple ? !(value || []).length : String(value || "") !== options[0].value)) emit(multiple ? options : options[0])
-  }, [options, admin, value, preserveSelection])
+    if (!suppliedOptions && !admin && (!preserveSelection || !value) && options.length === 1 && (multiple ? !(value || []).length : String(value || "") !== options[0].value)) emit(multiple ? options : options[0])
+  }, [options, admin, value, preserveSelection, suppliedOptions])
   const selected = multiple ? options.filter((option) => (value || []).map(String).includes(option.value)) : options.find((option) => option.value === String(value)) || null
   return <div><Select inputId={id} isRtl isSearchable isMulti={multiple} isClearable={!required} isDisabled={disabled} isLoading={loading} options={options} value={selected} onChange={emit} onInputChange={(text, action) => { if (action.action === "input-change") setSearch(text) }} placeholder="جست‌وجو و انتخاب مجموعه" noOptionsMessage={() => error || "مجموعه فعالی یافت نشد"} menuPortalTarget={typeof document !== "undefined" ? document.body : null} menuPosition="fixed" styles={schoolSelectStyles} aria-label={rest["aria-label"] || "انتخاب مجموعه"}/></div>
 }
@@ -64,6 +65,7 @@ SchoolSelect.propTypes = {
   value: PropTypes.oneOfType([PropTypes.string, PropTypes.number, PropTypes.array]),
   onChange: PropTypes.func, disabled: PropTypes.bool, id: PropTypes.string,
   multiple: PropTypes.bool, required: PropTypes.bool, name: PropTypes.string,
+  suppliedOptions: PropTypes.arrayOf(PropTypes.object),
   allowAll: PropTypes.bool, preserveSelection: PropTypes.bool,
 }
 SearchableSchoolSelect.propTypes = {

@@ -21,6 +21,7 @@ import NonAuthLayout from "./components/NonAuthLayout";
 // ✅ مهم: Provider
 import { AuthProvider } from "./context/AuthContext.jsx";
 import ImpersonationBanner from "./components/Common/ImpersonationBanner.jsx";
+import PresenceHeartbeat from "./components/PresenceHeartbeat.jsx"
 import IncomingCallRealtime from "./components/IncomingCalls/IncomingCallRealtime.jsx";
 import { ActiveCallProvider } from "./context/ActiveCallContext.jsx";
 
@@ -84,6 +85,7 @@ const App = (props) => {
             />
           ))}
         </Routes></ActiveCallProvider>
+        <PresenceHeartbeat />
         <IncomingCallRealtime />
         <ToastContainer position="top-right" rtl autoClose={5000} />
       </>
