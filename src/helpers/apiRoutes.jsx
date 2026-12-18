@@ -23,7 +23,9 @@ export const API_VERSION = {
 // همه‌ی endpoint ها اینجا متمرکز می‌شن
 export const API_ROUTES = {
   version: "/version",
+  liveMonitor: "/live-monitor",
   auth: {
+    heartbeat: "/auth/heartbeat",
     login: `${API_VERSION.v1}/auth/login`,
     captcha: `${API_VERSION.v1}/auth/captcha`,
     verifyOtp: `${API_VERSION.v1}/auth/verify-otp`,
