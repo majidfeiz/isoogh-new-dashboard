@@ -1,3 +1,4 @@
+import IncomingExcelButton from "../../components/IncomingCalls/IncomingExcelButton.jsx"
 import { useIncomingRefresh } from "../../components/IncomingCalls/useIncomingRefresh.js"
 import React, { useCallback, useEffect, useRef, useState } from "react"
 import { Button, Card, CardBody, Col, Input, Label, Row, Table } from "reactstrap"
@@ -40,7 +41,9 @@ const IncomingStudents = () => {
     load()
     return () => request.current?.abort()
   }, [load])
-  return <div className="page-content"><div className="container-fluid"><Breadcrumbs title="تماس‌های ورودی" breadcrumbItem="دانش‌آموزان" /><Card><CardBody><Row className="g-3 align-items-end"><Col lg="4"><SchoolPicker value={schoolId} onChange={value => { if (schoolId !== value) { setItems([]); setSchoolId(value) } }} /></Col><Col lg="6"><form onSubmit={(e) => { e.preventDefault(); setQuery(search.trim()) }}><Label>جستجو</Label><div className="input-group"><Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="نام، نام کاربری یا شماره تماس" /><Button type="submit" color="primary">جستجو</Button></div></form></Col></Row>
+  return <div className="page-content"><div className="container-fluid"><Breadcrumbs title="تماس‌های ورودی" breadcrumbItem="دانش‌آموزان" /><Card><CardBody><Row className="g-3 align-items-end"><Col lg="4"><SchoolPicker value={schoolId} onChange={value => { if (schoolId !== value) { setItems([]); setSchoolId(value) } }} /></Col><Col lg="5"><form onSubmit={(e) => { e.preventDefault(); setQuery(search.trim()) }}><Label>جستجو</Label><div className="input-group"><Input value={search} onChange={(e) => setSearch(e.target.value)} placeholder="نام، نام کاربری یا شماره تماس" /><Button type="submit" color="primary">جستجو</Button></div></form></Col>
+      <Col lg="3"><IncomingExcelButton report="students" filters={{ schoolId, search: query }} /></Col>
+    </Row>
     {!schoolId ? <div className="text-center text-muted py-5">مجموعه را انتخاب کنید.</div> : <RequestState loading={loading} error={error} empty={!items.length} onRetry={() => load(meta.page)} emptyText="دانش‌آموزی یافت نشد." />}
     {!!items.length && !loading && <><div className="table-responsive mt-4"><Table hover><thead><tr><th>نام</th><th>نام کاربری</th><th>تلفن</th></tr></thead><tbody>{items.map(item => {
       const path = hasPermission("students.show") && studentProfilePath(item.id, schoolId)

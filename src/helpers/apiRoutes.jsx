@@ -3,22 +3,22 @@
 // آدرس بک‌اند Nest (از env که راحت عوض بشه)
 // اولویت با env در زمان build؛ اگر نبود، می‌توان در runtime مقدار window.__ENV__.VITE_API_BASE_URL را ست کرد.
 const runtimeBase =
-  typeof window !== "undefined" && window.__ENV__ && window.__ENV__.VITE_API_BASE_URL;
-const buildBase = import.meta.env?.VITE_API_BASE_URL;
-const defaultBase = "https://napi.isoogh.ir";
-const normalizeBaseUrl = (value) => String(value || "").trim().replace(/\/+$/, "");
-export const API_BASE_URL = normalizeBaseUrl(runtimeBase || buildBase || defaultBase);
+  typeof window !== "undefined" && window.__ENV__ && window.__ENV__.VITE_API_BASE_URL
+const buildBase = import.meta.env?.VITE_API_BASE_URL
+const defaultBase = "https://napi.isoogh.ir"
+const normalizeBaseUrl = (value) => String(value || "").trim().replace(/\/+$/, "")
+export const API_BASE_URL = normalizeBaseUrl(runtimeBase || buildBase || defaultBase)
 
 if (!API_BASE_URL) {
   // هشدار برای توسعه: بدون base URL اپ کار نمی‌کند
   // eslint-disable-next-line no-console
-  console.warn("[API] VITE_API_BASE_URL is not set. Set it in .env or window.__ENV__");
+  console.warn("[API] VITE_API_BASE_URL is not set. Set it in .env or window.__ENV__")
 }
 // ورژن‌ها
 export const API_VERSION = {
   v1: "",
   v2: "/api/v2",
-};
+}
 
 // همه‌ی endpoint ها اینجا متمرکز می‌شن
 export const API_ROUTES = {
@@ -306,6 +306,12 @@ export const API_ROUTES = {
     supporter: (id) => `/incoming-calls/supporters/${id}`,
     availability: "/incoming-calls/availability",
     result: (id) => `/incoming-calls/${id}/result`,
+    submissionsXlsx: "/incoming-calls/support-form-submissions/export/xlsx",
+    submissionXlsx: (id) => `/incoming-calls/support-form-submissions/${id}/export/xlsx`,
+    studentsXlsx: "/incoming-calls/students/export/xlsx",
+    supportersXlsx: "/incoming-calls/supporters/export/xlsx",
+    studentTimelineXlsx: (id) => `/incoming-calls/students/${id}/timeline/export/xlsx`,
+    studentFormsXlsx: (id) => `/incoming-calls/students/${id}/supporter-forms/export/xlsx`,
     mySubmissions: "/incoming-calls/support-form-submissions",
     mySubmission: (id) => `/incoming-calls/support-form-submissions/${id}`,
     supportFormSubmissions: (id) => `/incoming-calls/${id}/support-form-submissions`,
@@ -636,7 +642,7 @@ export const API_ROUTES = {
     adminOutboxItem: (id) => `/bale/admin/outbox/${id}`,
     adminNotifications: "/bale/admin/notifications",
   },
-};
+}
 
 // کمک برای ساختن URL کامل
-export const getApiUrl = (path) => `${API_BASE_URL}${path}`;
+export const getApiUrl = (path) => `${API_BASE_URL}${path}`
