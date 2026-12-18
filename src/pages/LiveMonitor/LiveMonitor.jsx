@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from
 import Select from "react-select"
 import SchoolSelect from "../../components/Common/SchoolSelect.jsx"
 import PropTypes from "prop-types"
-import { Alert, Badge, Button, Card, CardBody, Col, Input, Label, Row, Table } from "reactstrap"
+import { Alert, Badge, Button, Card, CardBody, Col, Input, Label, Modal, ModalBody, ModalHeader, Row, Table } from "reactstrap"
 import { useAuth } from "../../context/AuthContext.jsx"
 import { getLiveMonitor } from "../../services/liveMonitorService.js"
 import { startVisiblePolling } from "../../helpers/visiblePolling.js"
@@ -49,8 +49,34 @@ function Summary({ summary }) {
 }
 Summary.propTypes = { summary: PropTypes.object.isRequired }
 
+const studentLabel = (name, id) => name?.trim() || (Number(id) > 0 ? `دانش‌آموز #${id}` : "شناسایی نشده")
+
+function GroupStudents({ students, firstName }) {
+  const [open, setOpen] = useState(false)
+  const close = () => setOpen(false)
+  return <>
+    <Button type="button" color="primary" outline size="sm" className="ms-2"
+      aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}>
+      <bdi dir="ltr">+{students.length - 1}</bdi> نفر
+    </Button>
+    <Modal isOpen={open} toggle={close} size="sm" centered scrollable fade={false}
+      dir="rtl" labelledBy="live-call-students-title">
+      <ModalHeader id="live-call-students-title" toggle={close} closeAriaLabel="بستن">دانش‌آموزان تماس گروهی</ModalHeader>
+      <ModalBody>
+        <ol className="mb-0 ps-4">
+          {students.map((student, index) => <li className="py-1 text-break" key={student?.id ?? index}>
+            {index === 0 ? firstName : studentLabel(student?.name, student?.id)}
+          </li>)}
+        </ol>
+      </ModalBody>
+    </Modal>
+  </>
+}
+GroupStudents.propTypes = { students: PropTypes.array.isRequired, firstName: PropTypes.string.isRequired }
+
 function Calls({ calls, names, received, running }) {
   const [offset, setOffset] = useState(0)
+  useLayoutEffect(() => { setOffset(0) }, [received])
   useEffect(() => {
     if (!running || !calls.length) return
     const tick = () => setOffset(Math.max(0, Math.floor((Date.now() - received) / 1000)))
@@ -67,11 +93,20 @@ function Calls({ calls, names, received, running }) {
     </div>
     {!calls.length ? <div className="text-muted py-3">تماسی در جریان نیست.</div> :
       <Table responsive hover className="align-middle text-nowrap mb-0">
-        <thead className="table-light"><tr><th>پاسخ‌گو</th><th>مجموعه</th><th>جهت</th><th>وضعیت</th><th>شروع به وقت تهران</th><th>زمان سپری‌شده</th></tr></thead>
+        <thead className="table-light"><tr><th>پاسخ‌گو</th><th>دانش‌آموز</th><th>فرم تماس</th><th>مجموعه</th><th>جهت</th><th>وضعیت</th><th>شروع به وقت تهران</th><th>زمان سپری‌شده</th></tr></thead>
         <tbody>{calls.map(call => {
           const [label, color, icon] = states[call.state] || ["نامشخص", "secondary", "help-circle"]
+          const first = call.students?.[0]
+          const firstName = studentLabel(call.studentName?.trim() || first?.name, call.studentId || first?.id)
           return <tr key={`${call.direction}:${call.id}`}>
-            <td>{call.name || "پاسخ‌گو نامشخص"}</td><td>{names.get(call.schoolId) || "—"}</td>
+            <td>{call.name || "پاسخ‌گو نامشخص"}</td>
+            <td>{firstName}
+              {call.students?.length > 1 && <GroupStudents students={call.students} firstName={firstName} />}
+            </td>
+            <td className="text-wrap" style={{ minWidth: "12rem", maxWidth: "22rem", overflowWrap: "anywhere" }}>
+              {call.supportFormTitle?.trim() || "—"}
+            </td>
+            <td>{names.get(call.schoolId) || "—"}</td>
             <td>{call.direction === "incoming" ? "ورودی" : "خروجی"}</td>
             <td><Badge color={color}><i className={`bx bx-${icon} me-1`} />{label}</Badge></td>
             <td>{time(call.startedAt)}</td><td><bdi dir="ltr" className="font-monospace">{duration(Number(call.elapsedSeconds) + offset)}</bdi></td>
@@ -229,7 +264,7 @@ function Dashboard({ admin }) {
         {!data && !stale && <div className="text-center py-5">{paused && !busy ? "به‌روزرسانی متوقف است." : "در حال دریافت گزارش…"}</div>}
         {data && (!data.schools.length ? <Alert color="info">مجموعه‌ای در محدوده دسترسی شما وجود ندارد.</Alert> : <>
           <Summary summary={data.summary} />
-          <Calls key={snapshot.received} calls={data.activeCalls} names={names} received={snapshot.received} running={!paused && state === "ready"} />
+          <Calls calls={data.activeCalls} names={names} received={snapshot.received} running={!paused && state === "ready"} />
           <LiveCharts data={data} roles={roles} />
           <Users data={data} names={names} filters={filters} change={change} />
         </>)}
