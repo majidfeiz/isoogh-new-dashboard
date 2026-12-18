@@ -10,7 +10,12 @@ import { withTranslation } from "react-i18next";
 
 import { connect } from "react-redux";
 
+import { useAuth } from "../../context/AuthContext.jsx"
+
 const Navbar = (props) => {
+  const { user, hasPermission } = useAuth()
+  const showMonitor = hasPermission("live-monitor.index") && user?.roles?.some(role =>
+    ["admin", "manager"].includes(typeof role === "string" ? role : role?.name))
   const [dashboard, setdashboard] = useState(false);
   const [ui, setui] = useState(false);
   const [app, setapp] = useState(false);
@@ -106,6 +111,9 @@ const Navbar = (props) => {
               id="topnav-menu-content"
             >
               <ul className="navbar-nav">
+                {showMonitor && <li className="nav-item">
+                  <Link className="nav-link" to="/live-monitor"><i className="bx bx-pulse me-1" />پایش زنده</Link>
+                </li>}
                 <li className="nav-item dropdown">
                   <Link
                     className="nav-link  arrow-none"

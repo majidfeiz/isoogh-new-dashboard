@@ -7,7 +7,7 @@ const Footer = () => {
       <footer className="footer">
         <Container fluid={true}>
           <Row>
-            <Col md={6}>{new Date().getFullYear()} © Isoogh.</Col>
+            <Col md={6}><small>مدت حضور شما در پنل به‌صورت تقریبی ثبت می‌شود.</small> · {new Date().getFullYear()} © Isoogh.</Col>
             <Col md={6}>
               <div className="text-sm-end d-none d-sm-block">
                 طراحی و توسعه توسط تیم آیسوق

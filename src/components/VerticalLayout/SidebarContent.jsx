@@ -199,6 +199,14 @@ const SidebarContent = (props) => {
       },
       {
         type: "item",
+        label: "پایش زنده",
+        icon: "bx bx-pulse",
+        to: "/live-monitor",
+        roles: ["admin", "manager"],
+        permission: "live-monitor.index",
+      },
+      {
+        type: "item",
         label: "چت آنلاین",
         icon: "bx bx-chat",
         to: "/chat",
