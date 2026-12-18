@@ -280,3 +280,85 @@ export const getMyIncomingSubmission = async (id, schoolId, signal) => {
   return normalizeSubmissionAnswers(data)
 }
 export const updateMyIncomingSubmission = async (id, schoolId, answers, signal) => unwrap(await apiPatch(getApiUrl(API_ROUTES.incomingCalls.mySubmission(id)), { schoolId: schoolIdOf(schoolId), answers }, { ...options, signal }))
+
+const xlsxMime = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+const exportId = value => {
+  if (!/^[1-9]\d*$/.test(String(value)) || !Number.isSafeInteger(Number(value))) throw new Error("شناسه گزارش نامعتبر است.")
+  return Number(value)
+}
+
+const exportRequest = (report, filters) => {
+  const routes = API_ROUTES.incomingCalls
+  const aggregate = report === "submissions" && filters.allSchools === true && !filters.schoolId
+  const params = aggregate ? {} : { schoolId: exportId(filters.schoolId) }
+  const request = (route, name) => ({ route, params, fallback: `incoming-${name}.xlsx` })
+  if (report === "submissions" || report === "students") {
+    const keys = report === "students" ? ["search"] : ["search", "supporterName", "from", "to"]
+    for (const key of keys) {
+      const value = cleanText(filters[key])
+      if (value) params[key] = value
+    }
+  }
+  switch (report) {
+    case "submissions":
+      for (const key of ["supporterId", "callId", "formId"]) {
+        const value = cleanText(filters[key])
+        if (value != null && value !== "") params[key] = exportId(value)
+      }
+      return request(routes.submissionsXlsx, "submissions")
+    case "submission":
+      if (typeof filters.sessionId !== "string" || !/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(filters.sessionId)) {
+        throw new Error("شناسه نشست پاسخ‌نامه نامعتبر است.")
+      }
+      return request(routes.submissionXlsx(filters.sessionId), "submission")
+    case "students": return request(routes.studentsXlsx, "students")
+    case "supporters": return request(routes.supportersXlsx, "supporters")
+    case "timeline": return request(routes.studentTimelineXlsx(exportId(filters.studentId)), "student-timeline")
+    case "forms": return request(routes.studentFormsXlsx(exportId(filters.studentId)), "student-forms")
+    default: throw new Error("نوع گزارش نامعتبر است.")
+  }
+}
+
+const exportErrorMessage = async error => {
+  if (["ECONNABORTED", "ETIMEDOUT"].includes(error?.code)) return "مهلت دریافت فایل به پایان رسید. دوباره تلاش کنید."
+  if (!error?.response) return "ارتباط با سرور برقرار نشد. اتصال شبکه را بررسی کنید."
+  const { status } = error.response
+  let data = error.response.data
+  if (data instanceof Blob) {
+    try {
+      const text = data.text ? await data.text() : await new Promise((resolve, reject) => {
+        const reader = new FileReader()
+        reader.onload = () => resolve(reader.result)
+        reader.onerror = reject
+        reader.readAsText(data)
+      })
+      data = JSON.parse(text)
+    } catch { data = null }
+  }
+  const message = data?.message ?? data?.data?.message ?? data?.error
+  const detail = Array.isArray(message) ? message.join("، ") : typeof message === "string" ? message : ""
+  const description = status === 403 ? "اجازه دریافت این گزارش را ندارید."
+    : status === 404 ? "گزارش درخواستی یافت نشد." : "دریافت فایل اکسل ناموفق بود."
+  return [description, detail].filter(Boolean).join(" ")
+}
+
+export const exportIncomingXlsx = async (report, filters, signal) => {
+  const { route, params, fallback } = exportRequest(report, filters)
+  let response
+  try {
+    response = await apiGet(getApiUrl(route), {
+      params, signal, responseType: "blob", timeout: 60000, skipErrorLog: true, ...options,
+    })
+  } catch (error) {
+    throw new Error(await exportErrorMessage(error))
+  }
+  const blob = response.data
+  const type = (blob?.type || response.headers?.["content-type"] || "").split(";")[0].toLowerCase()
+  if (!(blob instanceof Blob) || !blob.size || type !== xlsxMime || response.status >= 400) {
+    throw new Error(await exportErrorMessage({ response }))
+  }
+  return {
+    blob,
+    filename: downloadFilename(response.headers?.["content-disposition"] ?? response.headers?.["Content-Disposition"], fallback),
+  }
+}

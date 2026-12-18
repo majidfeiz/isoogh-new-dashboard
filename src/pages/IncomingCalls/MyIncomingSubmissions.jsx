@@ -1,5 +1,6 @@
+import IncomingExcelButton from "../../components/IncomingCalls/IncomingExcelButton.jsx"
 import PropTypes from "prop-types"
-import React, { useEffect, useRef, useState } from "react"
+import React, { useMemo, useEffect, useRef, useState } from "react"
 import { useSearchParams } from "react-router-dom"
 import IncomingAnswerFields from "../../components/IncomingCalls/IncomingAnswerFields.jsx"
 import { Alert, Button, Card, CardBody, Col, Input, Label, Modal, ModalBody, ModalFooter, ModalHeader, Row, Table } from "reactstrap"
@@ -80,7 +81,9 @@ const SubmissionEditor = ({ id, schoolId, onClose, onSaved, item, editable }) =>
     {loading ? <div role="status">در حال دریافت پاسخ‌نامه…</div> : <fieldset disabled={saving} className="border rounded p-3">
       <IncomingAnswerFields questions={questions} answers={answers} setAnswers={setAnswers} readOnly={!editable || saving} allowClear={editable} />
     </fieldset>}
-  </ModalBody><ModalFooter><Button disabled={saving} onClick={onClose}>بستن</Button>{editable && <Button color="primary" disabled={loading || saving || !changes.length} onClick={save}>{saving ? "در حال ذخیره…" : "ذخیره تغییرات"}</Button>}</ModalFooter></Modal>
+  </ModalBody><ModalFooter>
+    {!denied && <IncomingExcelButton report="submission" filters={{ schoolId, sessionId: id }} dirty={changes.length > 0} />}
+    <Button disabled={saving} onClick={onClose}>بستن</Button>{editable && <Button color="primary" disabled={loading || saving || !changes.length} onClick={save}>{saving ? "در حال ذخیره…" : "ذخیره تغییرات"}</Button>}</ModalFooter></Modal>
 }
 
 const SubmissionList = ({ schoolId, report, allSchools }) => {
@@ -124,7 +127,13 @@ const SubmissionList = ({ schoolId, report, allSchools }) => {
   }, [schoolId, useOptions])
 
   const [loadedQuery, setLoadedQuery] = useState(null)
-  const query = JSON.stringify([page, limit, search, callId, formId, from, to, supporterId, supporterName, revision])
+  const filters = useMemo(() => ({
+    ...(allSchools ? { allSchools: true } : { schoolId }),
+    ...(supporterId ? { supporterId: Number(supporterId) } : {}),
+    ...(supporterName.trim() ? { supporterName: supporterName.trim() } : {}),
+    search, callId, formId, from, to,
+  }), [allSchools, schoolId, supporterId, supporterName, search, callId, formId, from, to])
+  const query = JSON.stringify([page, limit, filters, revision])
   useEffect(() => {
     if (!allowed) return
     const controller = new AbortController()
@@ -134,12 +143,7 @@ const SubmissionList = ({ schoolId, report, allSchools }) => {
     setLoadedQuery(null)
     const timer = setTimeout(async () => {
       try {
-        const data = await getMyIncomingSubmissions({
-          ...(allSchools ? { allSchools: true } : { schoolId }),
-          ...(supporterId ? { supporterId: Number(supporterId) } : {}),
-          ...(supporterName.trim() ? { supporterName: supporterName.trim() } : {}),
-          page, limit, search, callId, formId, from, to, signal: controller.signal,
-        })
+        const data = await getMyIncomingSubmissions({ ...filters, page, limit, signal: controller.signal })
         if (controller.signal.aborted) return
         setItems(data.items)
         setMeta(data.pagination)
@@ -151,7 +155,7 @@ const SubmissionList = ({ schoolId, report, allSchools }) => {
       }
     }, 350)
     return () => { clearTimeout(timer); controller.abort() }
-  }, [allowed, allSchools, schoolId, query, page, limit, search, callId, formId, from, to, supporterId, supporterName])
+  }, [allowed, filters, query, page, limit])
 
   useEffect(() => {
     if (!session || loadedQuery !== query) return
@@ -187,6 +191,7 @@ const SubmissionList = ({ schoolId, report, allSchools }) => {
         </Input>
         {supporterError && <div className="text-danger">{supporterError}</div>}
       </Col>}
+      <Col xs="auto"><IncomingExcelButton report="submissions" filters={filters} disabled={!allowed || loadedQuery !== query} /></Col>
     </Row>
     {!allowed ? <Alert color="info">مجموعه را انتخاب کنید.</Alert> : <RequestState loading={loading} error={error} empty={!items.length} onRetry={() => setRevision(value => value + 1)} emptyText="پاسخ‌نامه‌ای مطابق فیلترها یافت نشد." />}
     {!!items.length && !loading && <>

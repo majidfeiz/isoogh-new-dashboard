@@ -1,3 +1,4 @@
+import IncomingExcelButton from "../../components/IncomingCalls/IncomingExcelButton.jsx"
 import React, { useCallback, useEffect, useRef, useState } from "react"
 import PropTypes from "prop-types"
 import { Alert, Button, Card, CardBody, Col, Nav, NavItem, NavLink, Row, Table } from "reactstrap"
@@ -103,7 +104,10 @@ function History({ id, schoolId, calls }) {
       <NavItem><NavLink tag="button" active={isTimeline} onClick={() => setTab("timeline")}>خط زمانی</NavLink></NavItem>
       <NavItem><NavLink tag="button" active={!isTimeline} onClick={openForms}>فرم‌های تماس پشتیبان</NavLink></NavItem>
     </Nav>
-    {!section.error && <Button outline size="sm" color="primary" className="mb-3" disabled={section.loading} onClick={section.load}>بازخوانی</Button>}
+    <div className="d-flex flex-wrap gap-2 align-items-center mb-3">
+      {!section.error && <Button outline size="sm" color="primary" disabled={section.loading} onClick={section.load}>بازخوانی</Button>}
+      <IncomingExcelButton report={tab} filters={{ studentId: id, schoolId }} />
+    </div>
     <RequestState loading={section.loading} error={section.error} onRetry={section.load} empty={!items.length}
       emptyText={isTimeline ? "رویدادی ثبت نشده است." : "فرم تماس پشتیبانی ثبت نشده است."} />
     {isTimeline ? <Timeline calls={items} /> : <SupporterForms sessions={items} />}
