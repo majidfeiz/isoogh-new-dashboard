@@ -1,3 +1,4 @@
+import userEvent from "@testing-library/user-event"
 import React from "react"
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import InvoiceCreateModal, { billingPreviewKey } from "./InvoiceCreateModal.jsx"
@@ -239,4 +240,58 @@ test("uses day-five exclusion and day-six distinct usage returned by the server 
   expect(screen.getByText(/مشاور قراردادی 50/)).toBeInTheDocument()
   expect(screen.getByText("مهلت فعال")).toBeInTheDocument()
   expect(getBillingInvoicePreview).toHaveBeenLastCalledWith(expect.objectContaining({ jalaliMonth: "9" }))
+})
+
+test("switches customer type by label and arrow keys without submitting or clearing a repeated selection", async () => {
+  const user = userEvent.setup()
+  render(<InvoiceCreateModal {...props} />)
+  const individual = screen.getByRole("radio", { name: "حقیقی" })
+  const legal = screen.getByRole("radio", { name: "حقوقی" })
+  expect(individual).toBeChecked()
+  await user.click(legal)
+  expect(legal).toBeChecked()
+  expect(screen.queryByLabelText("کد ملی")).toBeNull()
+  await user.type(screen.getByLabelText("نام شرکت"), "نمونه")
+  await user.click(legal)
+  expect(screen.getByLabelText("نام شرکت")).toHaveValue("نمونه")
+  await user.keyboard("{ArrowRight}")
+  expect(individual).toHaveFocus()
+  expect(individual).toBeChecked()
+  await user.click(legal)
+  await user.click(individual)
+  expect(screen.getByLabelText("کد ملی")).toBeEnabled()
+  expect(createBillingInvoice).not.toHaveBeenCalled()
+})
+
+test("selects multiple advisers by name and keyboard, keeps capacity edits and submits the legal customer", async () => {
+  const user = userEvent.setup()
+  getBillingInvoicePreview.mockResolvedValueOnce({ ...preview, advisers: [
+    preview.advisers[0], { ...preview.advisers[0], adviserId: 13, adviserName: "مشاور دوم" },
+  ] })
+  createBillingInvoice.mockResolvedValue({ id: 21 })
+  render(<InvoiceCreateModal {...props} allowOverrides />)
+  selectAban1405()
+  await user.click(await screen.findByText("مریم احمدی"))
+  const first = screen.getByRole("checkbox", { name: "انتخاب مریم احمدی" })
+  expect(first).toBeChecked()
+  await user.keyboard(" ")
+  expect(first).not.toBeChecked()
+  await user.keyboard("{Enter}")
+  await user.click(screen.getByText("مشاور دوم"))
+  expect(screen.getByRole("checkbox", { name: "انتخاب مشاور دوم" })).toBeChecked()
+  const capacity = screen.getAllByLabelText("ظرفیت دوره")[0]
+  await user.clear(capacity)
+  await user.type(capacity, "250")
+  expect(first).toBeChecked()
+  await user.click(screen.getByRole("switch", { name: /قیمت‌گذاری دستی/ }))
+  expect(screen.getAllByLabelText("مبلغ دستی کل دوره (تومان)")).toHaveLength(2)
+  await user.click(screen.getByText("حقوقی"))
+  await user.type(screen.getByLabelText("نام شرکت"), "نمونه")
+  await user.type(screen.getByLabelText("شناسه ملی"), "12345678901")
+  expect(createBillingInvoice).not.toHaveBeenCalled()
+  await user.click(screen.getByRole("button", { name: "صدور فاکتور" }))
+  expect(createBillingInvoice).toHaveBeenCalledWith(expect.objectContaining({
+    customerType: "legal", customerSnapshot: expect.objectContaining({ companyName: "نمونه", nationalCode: "12345678901" }),
+    advisers: [{ adviserId: 12, targetStudentCapacity: 250 }, { adviserId: 13, targetStudentCapacity: 240 }],
+  }))
 })

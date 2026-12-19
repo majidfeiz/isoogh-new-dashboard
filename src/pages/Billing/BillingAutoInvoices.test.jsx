@@ -1,3 +1,4 @@
+import userEvent from "@testing-library/user-event"
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
@@ -40,6 +41,7 @@ test("creates a 56 adviser contract without fixed invoice lines", async () => {
   expect(screen.getByText(/مبلغ پایه ماهانه قرارداد/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "ذخیره تنظیم" }));
   await waitFor(() => expect(createAutoInvoice).toHaveBeenCalledWith(expect.objectContaining({ schoolId: 94, adviserCount: 56, adviserMonthlyAmount: 4110000, includedStudentsPerAdviser: 200, items: [] })));
+  expect(screen.queryByRole("switch")).not.toBeInTheDocument()
   expect(createAutoInvoice.mock.calls[0][0]).not.toHaveProperty("isActive");
 });
 
@@ -129,3 +131,30 @@ test("repeating the same month follows the idempotent invoice returned by backen
   await waitFor(() => expect(executeAutoInvoiceForMonth).toHaveBeenCalledTimes(1));
   expect(await screen.findByTestId("location")).toHaveTextContent("/billing/invoices/99?schoolId=94");
 });
+
+test.each([
+  [{ is_active: true }, true],
+  [{ is_active: false }, false],
+  [{ isActive: false, is_active: true }, false],
+  [{ is_active: "0" }, false],
+])("edits and persists schedule status from %j", async (fields, initial) => {
+  const user = userEvent.setup()
+  getAutoInvoices.mockResolvedValue([{ ...schedule, ...fields }])
+  renderPage()
+  await user.click(await screen.findByRole("button", { name: "ویرایش" }))
+  const toggle = screen.getByRole("switch", { name: /وضعیت صدور خودکار/ })
+  expect(toggle).toHaveAttribute("aria-checked", String(initial))
+  await user.click(screen.getByText("وضعیت صدور خودکار"))
+  expect(toggle).toHaveAttribute("aria-checked", String(!initial))
+  await user.keyboard(" ")
+  expect(toggle).toHaveAttribute("aria-checked", String(initial))
+  await user.keyboard("{Enter}")
+  expect(toggle).toHaveAttribute("aria-checked", String(!initial))
+  expect(updateAutoInvoice).not.toHaveBeenCalled()
+  getAutoInvoices.mockResolvedValue([{ ...schedule, is_active: !initial }])
+  await user.click(screen.getByRole("button", { name: "ذخیره تنظیم" }))
+  expect(updateAutoInvoice).toHaveBeenCalledTimes(1)
+  expect(updateAutoInvoice).toHaveBeenCalledWith(12, expect.objectContaining({ schoolId: 94, isActive: !initial }))
+  await user.click(await screen.findByRole("button", { name: "ویرایش" }))
+  expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", String(!initial))
+})
