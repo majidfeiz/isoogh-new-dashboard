@@ -1,4 +1,5 @@
 // src/pages/SupportForms/SupportFormDetail.jsx
+import { adviserLimitMessage } from "./adviserLimitMessage.js"
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import classnames from "classnames";
@@ -732,8 +733,8 @@ export const AdvisersTab = ({ formId }) => {
       setSelectedCandidateIds(new Set());
       await Promise.all([fetchData(meta.page), fetchCandidates(1)]);
       setAlert({ type: "success", message: `${adviserIds.length.toLocaleString("fa-IR")} مشاور اضافه شد.` });
-    } catch {
-      setAlert({ type: "danger", message: "خطا در افزودن مشاوران." });
+    } catch (error) {
+      setAlert({ type: "danger", message: adviserLimitMessage(error) || "خطا در افزودن مشاوران." })
     } finally {
       setAttaching(false);
     }

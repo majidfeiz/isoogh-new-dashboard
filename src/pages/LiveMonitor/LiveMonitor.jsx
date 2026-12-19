@@ -187,8 +187,18 @@ function Dashboard({ admin }) {
       fallback: 10,
       paused,
       onData: data => {
-        if (!schoolId) setSchools(data.schools)
-        setSnapshot({ data, received: Date.now() })
+        const activeSchools = data.schools.filter(row => row.isActive === true)
+        if (!schoolId) {
+          setSchools(activeSchools)
+        } else if (!activeSchools.some(row => String(row.schoolId) === schoolId)) {
+          setSchools(current => current.filter(row => String(row.schoolId) !== schoolId))
+          setSchoolId("")
+          setSnapshot(null)
+          setState("initial")
+          change({})
+          return
+        }
+        setSnapshot({ data: { ...data, schools: activeSchools }, received: Date.now() })
       },
       onState: next => {
         setBusy(next === "loading")
@@ -208,7 +218,7 @@ function Dashboard({ admin }) {
       instance.stop()
       poll.current = null
     }
-  }, [schoolId, filters, paused, denied])
+  }, [schoolId, filters, paused, denied, change])
 
   const data = snapshot?.data
   const stale = state === "stale" || state === "offline"
@@ -235,7 +245,7 @@ function Dashboard({ admin }) {
               <Label htmlFor="monitor-school">مجموعه</Label>
               <SchoolSelect id="monitor-school" value={schoolId} onChange={chooseSchool}
                 suppliedOptions={[
-                  { value: "", label: admin ? "همه مجموعه‌ها" : "همه مجموعه‌های تحت مدیریت" },
+                  { value: "", label: admin ? "نمای کلی" : "نمای کلی مدیریت" },
                   ...schools.map(row => ({ value: String(row.schoolId), label: row.name })),
                 ]} />
             </Col>
@@ -262,7 +272,7 @@ function Dashboard({ admin }) {
           {!paused && " به‌روزرسانی خودکار دوباره تلاش می‌کند."}
         </Alert>}
         {!data && !stale && <div className="text-center py-5">{paused && !busy ? "به‌روزرسانی متوقف است." : "در حال دریافت گزارش…"}</div>}
-        {data && (!data.schools.length ? <Alert color="info">مجموعه‌ای در محدوده دسترسی شما وجود ندارد.</Alert> : <>
+        {data && (!data.schools.length ? <Alert color="info">مجموعهٔ فعالی در محدوده دسترسی شما وجود ندارد.</Alert> : <>
           <Summary summary={data.summary} />
           <Calls calls={data.activeCalls} names={names} received={snapshot.received} running={!paused && state === "ready"} />
           <LiveCharts data={data} roles={roles} />

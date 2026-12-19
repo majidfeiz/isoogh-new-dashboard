@@ -173,6 +173,9 @@ export const API_ROUTES = {
   billing: {
     incomingCallPerformanceReports: "/incoming-call-performance-reports",
     invoices: "/billing/invoices",
+    deleteInvoice: (id) => `/billing/invoices/${id}/delete`,
+    formGrace: "/billing/form-grace",
+    revokeFormGrace: (id) => `/billing/form-grace/${id}/revoke`,
     invoicePreview: "/billing/invoices/preview",
     invoice: (id) => `/billing/invoices/${id}`,
     downloadInvoice: (id) => `/billing/invoices/${id}/download`,
