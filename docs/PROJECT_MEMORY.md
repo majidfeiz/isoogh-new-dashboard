@@ -39,6 +39,7 @@ main.jsx
 - Business page data should remain local component state. Redux/sagas are mostly inherited template infrastructure plus layout/auth.
 - The UI is Persian RTL. Prefer Reactstrap/Bootstrap utilities and existing shared components.
 - Boolean controls have a durable RTL constraint: bare Reactstrap `FormGroup switch` controls can display normally while their input/label hit areas fail to toggle. New on/off controls must use `components/Common/AccessibleSwitch.jsx`; conventional checkboxes must use the repository's clickable-wrapper/read-only-input pattern. Include a click plus `aria-checked` regression test.
+- When adding or editing a boolean control, follow [the RTL troubleshooting and regression checklist](RTL_BOOLEAN_CONTROLS.md). Verify false survives API mapping, editing, submission and reload. Check create and update contracts independently.
 
 ## Configuration and authentication
 
