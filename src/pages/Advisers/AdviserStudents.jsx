@@ -482,14 +482,15 @@ const AdviserStudents = () => {
       return;
     }
 
+    const payload = { tagId: Number(selectedParentTag) }
+    if (selectedTagValue) {
+      payload.subTagId = Number(selectedTagValue)
+    }
+
     setSubmitLoading(true);
     setTagAlert(null);
 
     try {
-      const payload = { schoolId: Number(schoolId) };
-      if (selectedParentTag) payload.tagId = Number(selectedParentTag);
-      if (selectedTagValue) payload.subTagId = Number(selectedTagValue);
-
       const res = await attachAdviserStudentsByTag(adviserId, payload);
       const result = res?.data || res || {};
       const added = Number(result.added || 0);
@@ -509,7 +510,6 @@ const AdviserStudents = () => {
       setAlert(outcome);
       setTagAlert(outcome);
     } catch (e) {
-      const payload = { schoolId: Number(schoolId), tagId: Number(selectedParentTag), ...(selectedTagValue ? { subTagId: Number(selectedTagValue) } : {}) };
       if (rememberCapacityInvoice(e, () => attachAdviserStudentsByTag(adviserId, payload))) { setTagModal(false); return; }
       console.error("خطا در افزودن دانش‌آموز بر اساس تگ", e);
       const error = { type: "danger", message: e?.response?.data?.message || "خطا در افزودن بر اساس تگ." };
@@ -959,7 +959,7 @@ const AdviserStudents = () => {
               <Col md="12">
                 <Label className="form-label fw-semibold">زیرتگ {tagValuesLoading
                   ? <span className="text-muted fw-normal">(در حال بررسی)</span>
-                  : tagValues.length ? <span className="text-danger fw-normal">(الزامی)</span>
+                  : tagValues.length ? <span className="text-muted fw-normal">(اختیاری)</span>
                     : <span className="text-muted fw-normal">(برای این سرتگ تعریف نشده)</span>}</Label>
                 <Select
                   inputId="adviser-students-child-tag"
@@ -980,7 +980,6 @@ const AdviserStudents = () => {
                   onChange={(option) => setSelectedTagValue(option?.value || "")}
                   styles={TAG_SELECT_STYLES}
                 />
-                {selectedParentTag && tagValues.length > 0 && !selectedTagValue && <small className="text-warning d-block mt-2"><i className="bx bx-info-circle ms-1" />دانش‌آموزان براساس زیرتگ دسته‌بندی شده‌اند؛ یک زیرتگ را انتخاب کنید.</small>}
               </Col>
 
             </Row>
@@ -989,7 +988,7 @@ const AdviserStudents = () => {
               <Button color="light" type="button" onClick={closeTagModal}>
                 انصراف
               </Button>
-              <Button color="primary" type="submit" disabled={submitLoading || tagValuesLoading || !selectedParentTag || (tagValues.length > 0 && !selectedTagValue)}>
+              <Button color="primary" type="submit" disabled={submitLoading || tagValuesLoading}>
                 {submitLoading ? "در حال افزودن..." : "افزودن"}
               </Button>
             </div>
