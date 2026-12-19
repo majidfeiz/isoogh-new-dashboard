@@ -249,6 +249,8 @@ export const API_ROUTES = {
     toggleAdviserActive: (formId, adviserId) => `/support-forms/${formId}/${adviserId}/active`,
   },
   advisers: {
+    students: (adviserId) => `/advisers/${adviserId}/students`,
+    studentsByTag: (adviserId) => `/advisers/${adviserId}/students/by-tag`,
     list: "/advisers",
     register: "/advisers/register",
     import: "/advisers/import",
