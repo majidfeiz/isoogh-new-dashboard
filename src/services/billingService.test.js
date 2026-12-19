@@ -1,5 +1,5 @@
 import { apiGet, apiPatch, apiPost } from "../helpers/httpClient.jsx"
-import { addAutoInvoiceAdviser, billingPreviewQueryKey, createBillingInvoice, createCustomBillingInvoice, createManualBillingPayment, createManualWalletTopup, createWalletAdjustment, downloadBillingInvoice, executeAutoInvoiceForMonth, exportWalletTransactions, getAutoInvoices, getBillingInvoice, getBillingInvoicePreview, getBillingInvoices, getBillingPricingHistory, getBillingWallet, getBillingWallets, getWalletTopups, normalizeInvoiceKpis, payBillingInvoiceFromWallet, previewBillingCapacity, purchaseBillingCapacity, requestBillingPayment, requestWalletTopup, updateBillingPricing, verifyBillingPayment, verifyWalletTopup } from "./billingService.jsx"
+import { deleteBillingInvoice, grantFormGrace, listFormGrace, revokeFormGrace, addAutoInvoiceAdviser, billingPreviewQueryKey, createBillingInvoice, createCustomBillingInvoice, createManualBillingPayment, createManualWalletTopup, createWalletAdjustment, downloadBillingInvoice, executeAutoInvoiceForMonth, exportWalletTransactions, getAutoInvoices, getBillingInvoice, getBillingInvoicePreview, getBillingInvoices, getBillingPricingHistory, getBillingWallet, getBillingWallets, getWalletTopups, normalizeInvoiceKpis, payBillingInvoiceFromWallet, previewBillingCapacity, purchaseBillingCapacity, requestBillingPayment, requestWalletTopup, updateBillingPricing, verifyBillingPayment, verifyWalletTopup } from "./billingService.jsx"
 
 jest.mock("../helpers/httpClient.jsx", () => ({ apiGet: jest.fn(), apiPatch: jest.fn(), apiPost: jest.fn() }))
 
@@ -210,4 +210,29 @@ describe("billing API contract", () => {
     await expect(getBillingPricingHistory()).resolves.toEqual([{ id: 1, is_active: true }])
     expect(apiGet).toHaveBeenCalledWith(expect.stringMatching(/billing\/pricing\/history$/))
   })
+})
+
+test("retains deleted invoices for audit but excludes them from complete page totals", async () => {
+  apiGet.mockResolvedValue({ data: { data: { items: [
+    { status: "expired", total_amount: 4000000 },
+    { status: "expired", total_amount: 200000000, deleted_at: "2027-05-01" },
+  ], meta: { total: 2 } } } })
+  const result = await getBillingInvoices({ visibility: "all" })
+  expect(apiGet).toHaveBeenLastCalledWith(expect.anything(), { params: expect.objectContaining({ visibility: "all" }) })
+  expect(result.items).toHaveLength(2)
+  expect(result.kpis.expired).toEqual({ count: 1, amount: 4000000 })
+})
+
+test("uses scoped delete and form grace endpoints with exact bodies", async () => {
+  const grant = { schoolId: 146, jalaliYear: 1406, jalaliMonth: 2, expiresAt: "2027-05-10T18:00:00+03:30", reason: "تمدید مهلت" }
+  apiGet.mockResolvedValueOnce({ data: { data: [{ id: 8 }] } })
+  apiPost.mockResolvedValue({ data: { data: {} } })
+  await deleteBillingInvoice(89, "146", "  تکراری  ")
+  expect(apiPost).toHaveBeenLastCalledWith(expect.stringMatching(/\/billing\/invoices\/89\/delete$/), { schoolId: 146, reason: "تکراری" })
+  expect(await listFormGrace(146)).toEqual([{ id: 8 }])
+  expect(apiGet).toHaveBeenLastCalledWith(expect.stringMatching(/\/billing\/form-grace$/), { params: { schoolId: 146 } })
+  await grantFormGrace(grant)
+  expect(apiPost).toHaveBeenLastCalledWith(expect.stringMatching(/\/billing\/form-grace$/), grant)
+  await revokeFormGrace(8, 146)
+  expect(apiPost).toHaveBeenLastCalledWith(expect.stringMatching(/\/billing\/form-grace\/8\/revoke$/), { schoolId: 146 })
 })
