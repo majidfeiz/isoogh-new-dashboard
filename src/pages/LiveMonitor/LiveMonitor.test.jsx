@@ -83,7 +83,7 @@ test("independent intervals, zero values, Tehran time and immediate removal of c
   render(view())
   await advance(0)
   expect(apiGet.mock.calls[0][1].params).toStrictEqual({ page: 1, limit: 20 })
-  expect(screen.getByText("همه مجموعه‌ها")).toBeInTheDocument()
+  expect(screen.getByText("نمای کلی")).toBeInTheDocument()
   expect(screen.getByText("پاسخ‌گو نامشخص")).toBeInTheDocument()
   expect(screen.getByText(/در حال هدایت/)).toBeInTheDocument()
   expect(screen.getByText("0 پاسخ تأییدشده")).toBeInTheDocument()
@@ -137,9 +137,11 @@ test("hidden and offline tabs stop both loops, logout and account replacement ca
 
 test("manager retains authorized choices, aborts stale requests and never overlaps polls", async () => {
   grant("manager")
+  const managed = schools.map(row => ({ ...row, isActive: true }))
+  apiGet.mockResolvedValueOnce(result({ schools: managed }))
   render(view())
   await advance(0)
-  expect(screen.getByText("همه مجموعه‌های تحت مدیریت")).toBeInTheDocument()
+  expect(screen.getByText("نمای کلی مدیریت")).toBeInTheDocument()
   let complete
   apiGet.mockImplementationOnce(() => new Promise(resolve => { complete = resolve }))
   choose("مدرسه اول")
@@ -148,7 +150,7 @@ test("manager retains authorized choices, aborts stale requests and never overla
   expect(apiGet.mock.calls[1][1].params.schoolId).toBe(7)
   await advance(30000)
   expect(apiGet).toHaveBeenCalledTimes(2)
-  apiGet.mockResolvedValueOnce(result({ schools: [schools[1]], items: [] }))
+  apiGet.mockResolvedValueOnce(result({ schools: [managed[1]], items: [] }))
   choose("مدرسه دوم")
   expect(apiGet.mock.calls[1][1].signal.aborted).toBe(true)
   await advance(0)
@@ -245,7 +247,7 @@ test("manager with no schools sees an empty scope and no fabricated totals", asy
   apiGet.mockResolvedValueOnce(result({ schools: [], items: [], activeCalls: [] }))
   render(view())
   await advance(0)
-  expect(screen.getByText(/مجموعه‌ای در محدوده/)).toBeInTheDocument()
+  expect(screen.getByText(/مجموعهٔ فعالی در محدوده/)).toBeInTheDocument()
   expect(screen.queryByText("کاربران آنلاین")).toBeNull()
 })
 
@@ -363,4 +365,26 @@ test("same numeric id in opposite directions keeps two distinct rows after reord
   await advance(10000)
   expect(callRows()[0]).toBe(second)
   expect(callRows()[1]).toBe(first)
+})
+
+test.each(["admin", "manager"])("%s only sees active schools, including those with no online users", async role => {
+  grant(role)
+  apiGet.mockResolvedValueOnce(result({ schools: [{ ...schools[0], online: 0 }, schools[1]] }))
+  render(view())
+  await advance(0)
+  fireEvent.keyDown(screen.getByLabelText("انتخاب مجموعه"), { key: "ArrowDown" })
+  expect(screen.getByRole("option", { name: "مدرسه اول" })).toBeInTheDocument()
+  expect(screen.queryByRole("option", { name: "مدرسه دوم" })).toBeNull()
+})
+
+test("returns to overview when the selected school becomes inactive", async () => {
+  render(view())
+  await advance(0)
+  apiGet.mockResolvedValue(result({ schools: [{ ...schools[0], isActive: false }] }))
+  choose("مدرسه اول")
+  await advance(0)
+  await advance(0)
+  expect(apiGet.mock.calls.at(-1)[1].params).not.toHaveProperty("schoolId")
+  expect(screen.getByText(/مجموعهٔ فعالی/)).toBeInTheDocument()
+  expect(screen.queryByText("مدرسه اول")).toBeNull()
 })
