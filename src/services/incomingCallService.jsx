@@ -1,4 +1,4 @@
-import { apiGet, apiPost, apiPatch } from "../helpers/httpClient.jsx"
+import { apiDelete, apiGet, apiPost, apiPatch } from "../helpers/httpClient.jsx"
 import { normalizeSubmissionAnswers } from "../helpers/incomingSubmissionUtils.js"
 import { API_ROUTES, getApiUrl } from "../helpers/apiRoutes.jsx"
 
@@ -142,16 +142,40 @@ export const buildIncomingCallParams = (params = {}, includePagination = true) =
 }
 
 export const getIncomingCallSettings = async (schoolId) => unwrap(await apiGet(getApiUrl(API_ROUTES.incomingCalls.settings), { params: { schoolId: schoolIdOf(schoolId) }, ...options }))
-export const getIncomingSupportForm = async (schoolId, signal) => unwrap(await apiGet(getApiUrl(API_ROUTES.incomingCalls.supportForm), { params: { schoolId: schoolIdOf(schoolId) }, signal, ...options }))
-export const getIncomingSupportForms = async ({ schoolId, search = "", page = 1, limit = 20, signal } = {}) => {
+const supportFormIdOf = id => {
+  const value = Number(id)
+  if (!Number.isSafeInteger(value) || value <= 0) throw new Error("شناسه فرم نامعتبر است")
+  return value
+}
+export const getIncomingSupportForm = async (schoolId, signal, supportFormId) => {
+  const params = { schoolId: schoolIdOf(schoolId) }
+  if (supportFormId != null) params.supportFormId = supportFormIdOf(supportFormId)
+  return unwrap(await apiGet(getApiUrl(API_ROUTES.incomingCalls.supportForm), { params, signal, ...options }))
+}
+export const getIncomingSupportForms = async ({ schoolId, search = "", page = 1, limit = 20, archived = false, signal } = {}) => {
   const safePage = Number.isInteger(Number(page)) && Number(page) > 0 ? Number(page) : 1
   const safeLimit = Number.isInteger(Number(limit)) ? Math.min(100, Math.max(1, Number(limit))) : 20
   const params = new URLSearchParams({ schoolId: String(schoolIdOf(schoolId)), page: String(safePage), limit: String(safeLimit) })
+  if (archived) params.set("status", "archived")
   if (search.trim()) params.set("search", search.trim())
   const response = await apiGet(getApiUrl(API_ROUTES.incomingCalls.supportForms), { params, signal, ...options })
   const payload = response.data.data
   return { items: payload.items, pagination: payload.meta }
 }
+const formPath = (id, archive = false) => {
+  if (!Number.isSafeInteger(Number(id)) || Number(id) <= 0) throw new Error("شناسه فرم نامعتبر است")
+  const routes = API_ROUTES.incomingCalls
+  return getApiUrl(archive ? routes.archiveIncomingForm(id) : routes.incomingForm(id))
+}
+export const getIncomingFormDetails = async (id, schoolId, signal) =>
+  unwrap(await apiGet(formPath(id), { params: { schoolId: schoolIdOf(schoolId) }, signal, ...options }))
+export const updateIncomingForm = async (id, { schoolId, title, questions }) =>
+  unwrap(await apiPatch(formPath(id), { schoolId: schoolIdOf(schoolId), title: title.trim(), questions }, options))
+export const archiveIncomingForm = async (id, schoolId) =>
+  unwrap(await apiPatch(formPath(id, true), { schoolId: schoolIdOf(schoolId) }, options))
+export const deleteIncomingForm = async (id, schoolId) =>
+  unwrap(await apiDelete(formPath(id), { params: { schoolId: schoolIdOf(schoolId) }, ...options }))
+
 export const saveIncomingSupportForm = async (payload) => unwrap(await apiPost(getApiUrl(API_ROUTES.incomingCalls.supportForm), { schoolId: schoolIdOf(payload.schoolId), title: payload.title.trim(), questions: payload.questions }, options))
 export const setDefaultIncomingSupportForm = async (schoolId, supportFormId) => unwrap(await apiPatch(getApiUrl(API_ROUTES.incomingCalls.supportFormDefault), { schoolId: schoolIdOf(schoolId), supportFormId: Number(supportFormId) }, options))
 export const getIncomingCallerProfile = async (callId, schoolId) => unwrap(await apiGet(getApiUrl(API_ROUTES.incomingCalls.callerProfile(callId)), { params: { schoolId: schoolIdOf(schoolId) }, ...options }))
@@ -235,7 +259,7 @@ export const saveIncomingCallsExport = ({ blob, filename }, documentRef = docume
 export const saveIncomingCallResult = async (id, { schoolId, result, note }) => unwrap(await apiPatch(getApiUrl(API_ROUTES.incomingCalls.result(id)), { schoolId: schoolIdOf(schoolId), result: result.trim(), note: note?.trim() || undefined }, options))
 export const getIncomingStudents = async ({ schoolId, search = "", page = 1, limit = 15, signal }) => pageResult(await apiGet(getApiUrl(API_ROUTES.incomingCalls.students), { params: { schoolId: schoolIdOf(schoolId), search: search.trim() || undefined, page, limit }, signal, ...options }), page, limit)
 export const createIncomingStudent = async (payload) => unwrap(await apiPost(getApiUrl(API_ROUTES.incomingCalls.students), { ...payload, schoolId: schoolIdOf(payload.schoolId) }, options))
-export const submitIncomingSupportForm = async (callId, payload) => unwrap(await apiPost(getApiUrl(API_ROUTES.incomingCalls.supportFormSubmissions(callId)), { schoolId: schoolIdOf(payload.schoolId), studentId: Number(payload.studentId), supportFormId: payload.supportFormId ? Number(payload.supportFormId) : undefined, result: payload.result.trim(), note: payload.note?.trim() || undefined, answers: payload.answers }, options))
+export const submitIncomingSupportForm = async (callId, payload) => unwrap(await apiPost(getApiUrl(API_ROUTES.incomingCalls.supportFormSubmissions(callId)), { schoolId: schoolIdOf(payload.schoolId), studentId: Number(payload.studentId), supportFormId: supportFormIdOf(payload.supportFormId), result: payload.result.trim(), note: payload.note?.trim() || undefined, answers: payload.answers }, options))
 export const getIncomingStudentProfile = async (id, schoolId, signal) => unwrap(await apiGet(getApiUrl(API_ROUTES.incomingCalls.studentProfile(id)), { params: { schoolId: schoolIdOf(schoolId) }, signal, ...options }))
 export const getIncomingStudentTimeline = async (id, schoolId, signal) => unwrap(await apiGet(getApiUrl(API_ROUTES.incomingCalls.studentTimeline(id)), { params: { schoolId: schoolIdOf(schoolId) }, signal, ...options }))
 export const getIncomingStudentSupporterForms = async (id, schoolId, signal) => unwrap(await apiGet(getApiUrl(API_ROUTES.incomingCalls.studentSupporterForms(id)), { params: { schoolId: schoolIdOf(schoolId) }, signal, ...options }))
