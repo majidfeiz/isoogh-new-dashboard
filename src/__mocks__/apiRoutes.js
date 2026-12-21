@@ -53,6 +53,8 @@ export const API_ROUTES = {
     settings: "/incoming-calls/settings",
     supportForm: "/incoming-calls/support-form",
     supportForms: "/incoming-calls/support-forms",
+    incomingForm: (id) => `/incoming-calls/support-forms/${id}`,
+    archiveIncomingForm: (id) => `/incoming-calls/support-forms/${id}/archive`,
     supportFormDefault: "/incoming-calls/support-form/default",
     callerProfile: (id) => `/incoming-calls/${id}/caller-profile`,
     supporters: "/incoming-calls/supporters",
