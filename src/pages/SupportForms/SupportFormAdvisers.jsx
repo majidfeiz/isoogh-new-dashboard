@@ -1,4 +1,5 @@
 // src/pages/SupportForms/SupportFormAdvisers.jsx
+import { adviserLimitMessage } from "./adviserLimitMessage.js"
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
@@ -244,8 +245,7 @@ const SupportFormAdvisers = () => {
       );
       setAlert({ type: "success", message: "مشاور به فرم تماس اضافه شد." });
     } catch (e) {
-      console.error("خطا در افزودن مشاور", e);
-      setAlert({ type: "danger", message: "خطا در افزودن مشاور." });
+      setAlert({ type: "danger", message: adviserLimitMessage(e) || "خطا در افزودن مشاور." })
     } finally {
       setActionLoading(null);
     }

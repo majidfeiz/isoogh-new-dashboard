@@ -216,6 +216,9 @@ export const API_ROUTES = {
   billing: {
     incomingCallPerformanceReports: "/incoming-call-performance-reports",
     invoices: "/billing/invoices",
+    deleteInvoice: (id) => `/billing/invoices/${id}/delete`,
+    formGrace: "/billing/form-grace",
+    revokeFormGrace: (id) => `/billing/form-grace/${id}/revoke`,
     invoicePreview: "/billing/invoices/preview",
     invoice: (id) => `/billing/invoices/${id}`,
     downloadInvoice: (id) => `/billing/invoices/${id}/download`,
@@ -302,6 +305,8 @@ export const API_ROUTES = {
     settings: "/incoming-calls/settings",
     supportForm: "/incoming-calls/support-form",
     supportForms: "/incoming-calls/support-forms",
+    incomingForm: (id) => `/incoming-calls/support-forms/${id}`,
+    archiveIncomingForm: (id) => `/incoming-calls/support-forms/${id}/archive`,
     supportFormDefault: "/incoming-calls/support-form/default",
     callerProfile: (id) => `/incoming-calls/${id}/caller-profile`,
     supporters: "/incoming-calls/supporters",

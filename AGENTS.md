@@ -355,6 +355,7 @@ After delete, re-fetch the current page: `await fetchData(meta.page, filters, so
 - RTL layout is handled by the template — don't add `dir` or `text-align` manually unless isolated.
 
 ### Checkbox and switch controls in RTL
+- When adding or editing a boolean control, follow [the RTL troubleshooting and regression checklist](docs/RTL_BOOLEAN_CONTROLS.md). Verify false survives API mapping, editing, submission and reload. Check create and update contracts independently.
 
 - Do not introduce new boolean controls with Reactstrap's bare `<FormGroup switch><Input type="switch" /></FormGroup>` pattern. In this RTL theme, the generated label/input hit areas can overlap or stop pointer events, so the switch may render correctly but ignore clicks.
 - Use `src/components/Common/AccessibleSwitch.jsx` for on/off controls. It uses a real `button`, `role="switch"`, `aria-checked`, and toggles from the whole visible control.

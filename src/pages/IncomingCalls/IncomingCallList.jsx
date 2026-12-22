@@ -172,7 +172,7 @@ const IncomingCallList = () => {
         <td><StudentInfo student={item.student} schoolId={allSchools ? item.school?.id : schoolId} /></td>
         <td>{display(item.supporter?.name)}</td>
         <td>{display(item.adviser?.name)}</td>
-        <td>{form ? <>{display(form.title)}<div className="small text-muted">{formatDateTime(form.submittedAt, "Asia/Tehran")}</div></> : "ثبت نشده"}</td>
+        <td>{item.phoneOnly === true ? <Badge color="info">تلفنی، بدون فرم</Badge> : form ? <>{display(form.title)}<div className="small text-muted">{formatDateTime(form.submittedAt, "Asia/Tehran")}</div></> : "ثبت نشده"}</td>
         <td dir="ltr">{display(item.src ?? item.callerNumber)}</td>
         <td dir="ltr">{display(item.dst ?? item.destination)}</td>
         <td><Badge color={status[1]}>{status[0]}</Badge></td>
