@@ -27,6 +27,7 @@ export default function BillingInvoices() {
   const fixedSchoolId = getUserSchoolId(user) || ""
   const schoolScoped = Boolean(fixedSchoolId)
   const canManage = hasBillingRole(user, BILLING_ADMIN_ROLES) && hasPermission("billing.auto-invoices.manage")
+  const [selectedSchoolName, setSelectedSchoolName] = useState("")
   const [adminAction, setAdminAction] = useState(null)
   const allowInvoiceOverrides = hasBillingRole(user, BILLING_ADMIN_ROLES) && hasPermission("billing.invoices.override")
   const [filters, setFilters] = useState({ schoolId: fixedSchoolId, status: "", search: "", page: 1, limit: 10 })
@@ -80,6 +81,9 @@ export default function BillingInvoices() {
   }, [filters, canManage, schoolScoped, fixedSchoolId, schools, schoolsLoading])
   useEffect(() => { load(); return subscribeBillingCache(load) }, [load])
   useEffect(() => { setSelectedInvoices([]) }, [filters.schoolId, filters.status, filters.search, filters.visibility])
+  const school = schools.find(item => String(item.id) === String(filters.schoolId))
+  const schoolName = selectedSchoolName || school?.name || school?.title ||
+    (String(filters.schoolId) === String(fixedSchoolId) && (user?.school?.name || user?.schoolName)) || ""
   const reminderSchoolId = selectedInvoices[0]?.schoolId
   useEffect(() => { setSmsTemplates([]); setSmsTemplateId(""); if (reminderSchoolId) getSystemSmsTemplates(reminderSchoolId, "unpaid_invoice").then(setSmsTemplates).catch(() => {}) }, [reminderSchoolId])
 
@@ -109,7 +113,10 @@ export default function BillingInvoices() {
       {hasPermission("billing.pricing.show") && <Button size="sm" tag={Link} to="/billing/pricing">تنظیم قیمت</Button>}
     </div></CardHeader><CardBody>
       <Row className="g-2 mb-3">
-        <Col md={4}><Label for="schoolFilter">مجموعه</Label><SchoolSelect id="schoolFilter"  value={filters.schoolId} disabled={schoolsLoading || (schoolScoped && schools.length === 1)} onChange={(e) => setFilters({ ...filters, schoolId: e.target.value, page: 1 })}><option value="">{schoolScoped ? "انتخاب مجموعه" : "همه مجموعه‌ها"}</option>{schools.map((s) => <option key={s.id} value={s.id}>{s.name || s.title}</option>)}</SchoolSelect></Col>
+        <Col md={4}><Label for="schoolFilter">مجموعه</Label><SchoolSelect id="schoolFilter"  value={filters.schoolId} disabled={schoolsLoading || (schoolScoped && schools.length === 1)} onChange={(e) => {
+          setSelectedSchoolName(e.target.selectedOptions?.[0]?.label || "")
+          setFilters({ ...filters, schoolId: e.target.value, page: 1 })
+        }}><option value="">{schoolScoped ? "انتخاب مجموعه" : "همه مجموعه‌ها"}</option>{schools.map((s) => <option key={s.id} value={s.id}>{s.name || s.title}</option>)}</SchoolSelect></Col>
         <Col md={3}><Label for="statusFilter">وضعیت</Label><Input id="statusFilter" type="select" value={filters.status} onChange={(e) => setFilters({ ...filters, status: e.target.value, page: 1 })}><option value="">همه</option>{Object.entries(STATUS_LABELS).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</Input></Col>
         <Col md={5}><Label for="invoiceSearch">شماره فاکتور</Label><Input id="invoiceSearch" value={filters.search} onChange={(e) => setFilters({ ...filters, search: e.target.value, page: 1 })} placeholder="جستجو…" /></Col>
       </Row>
@@ -117,7 +124,7 @@ export default function BillingInvoices() {
         <Select isRtl isSearchable aria-label="نمایش فاکتورها" options={visibilityOptions}
           value={visibilityOptions.find((option) => option.value === (filters.visibility || "active"))}
           onChange={({ value }) => setFilters({ ...filters, visibility: value, page: 1 })} />
-        <Button color="primary" outline disabled={!filters.schoolId} onClick={() => setAdminAction({ schoolId: filters.schoolId })}>مهلت تنظیم فرم مجموعه</Button>
+        <Button color="primary" outline disabled={!filters.schoolId} onClick={() => setAdminAction({ schoolId: filters.schoolId, schoolName })}>مهلت تنظیم فرم مجموعه</Button>
         {adminAction && <BillingAdminActions action={adminAction} close={() => setAdminAction(null)} refresh={() => { setSelectedInvoices([]); invalidateBillingContractViews() }} />}
       </div>}
       {error && <Alert color="danger">{error}<Button color="link" onClick={load}>تلاش دوباره</Button></Alert>}

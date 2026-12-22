@@ -1,3 +1,8 @@
+import DatePicker from "react-multi-date-picker"
+import TimePicker from "react-multi-date-picker/plugins/time_picker"
+import persian from "react-date-object/calendars/persian"
+import persianFa from "react-date-object/locales/persian_fa"
+import { toTehranOffsetIso } from "../CallReminders/callReminderUtils.js"
 import { formatBillingDateOnlyLabel } from "./billingPeriodDate.js"
 import PropTypes from "prop-types"
 import React, { useEffect, useState } from "react"
@@ -11,7 +16,8 @@ export default function BillingAdminActions({ action, close, refresh }) {
   const [reason, setReason] = useState("")
   const [year, setYear] = useState("")
   const [month, setMonth] = useState("")
-  const [expires, setExpires] = useState("")
+  const [expires, setExpires] = useState(null)
+  const expiresAt = toTehranOffsetIso(expires)
   const [rows, setRows] = useState([])
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
@@ -31,7 +37,7 @@ export default function BillingAdminActions({ action, close, refresh }) {
   }, [schoolId, deleting, revision])
   const valid = schoolId > 0 && reason.trim().length >= 3 && reason.trim().length <= 500 &&
     (deleting || (Number.isInteger(+year) && year >= 1300 && year <= 1600 &&
-      Number.isInteger(+month) && month >= 1 && month <= 12 && expires))
+      Number.isInteger(+month) && month >= 1 && month <= 12 && expiresAt))
 
   const submit = async (revokeId) => {
     if (busy || loading || (!revokeId && !valid)) return
@@ -45,12 +51,12 @@ export default function BillingAdminActions({ action, close, refresh }) {
         return
       }
       if (deleting) await deleteBillingInvoice(action.id, schoolId, reason.trim())
-      else await grantFormGrace({ schoolId, jalaliYear: Number(year), jalaliMonth: Number(month), expiresAt: expires.slice(0, 16) + ":00+03:30", reason: reason.trim() })
+      else await grantFormGrace({ schoolId, jalaliYear: Number(year), jalaliMonth: Number(month), expiresAt, reason: reason.trim() })
       refresh()
       if (deleting) close()
       else {
         setReason("")
-        setExpires("")
+        setExpires(null)
         setRevision((value) => value + 1)
       }
     } catch (e) {
@@ -58,7 +64,7 @@ export default function BillingAdminActions({ action, close, refresh }) {
     } finally { setBusy(false) }
   }
   return <Modal isOpen toggle={busy ? undefined : close} dir="rtl">
-    <ModalHeader toggle={busy ? undefined : close}>{deleting ? "حذف فاکتور " + (action.number || action.invoiceNumber || action.id) : "مهلت تنظیم فرم مجموعه " + schoolId}</ModalHeader>
+    <ModalHeader toggle={busy ? undefined : close}>{deleting ? "حذف فاکتور " + (action.number || action.invoiceNumber || action.id) : `مهلت تنظیم فرم مجموعه ${action.schoolName || ""}`}</ModalHeader>
     <ModalBody>
       {error && <Alert color="danger">{error}</Alert>}
       {deleting ? <Alert color="warning">فاکتور از دید مشتری پنهان و از محاسبات خارج می‌شود. سابقه و دلیل حذف برای ادمین می‌ماند. برای صدور اصلاحی، همان قرارداد را برای ماه مورد نظر دستی اجرا کنید.</Alert> : <>
@@ -68,7 +74,11 @@ export default function BillingAdminActions({ action, close, refresh }) {
         <p>مهلت تنظیم فرم تا سقف قرارداد و افزایش‌های فاکتورشده همان ماه است. مهلت به معنی پرداخت یا بخشش بدهی نیست. فاکتور حذف‌شده باید جداگانه اصلاح و دوباره صادر شود. پیش از صدور، سقف قرارداد فعال ملاک است. صدور فاکتور طبق برنامه ادامه دارد. بدهی و محدودیت تماس تغییری نمی‌کند.</p>
         <Label for="graceYear">سال شمسی</Label><Input id="graceYear" type="number" value={year} onChange={(e) => setYear(e.target.value)} />
         <Label for="graceMonth">ماه شمسی</Label><Input id="graceMonth" type="number" min="1" max="12" value={month} onChange={(e) => setMonth(e.target.value)} />
-        <Label for="graceEnd">پایان مهلت به وقت تهران (میلادی)</Label><Input id="graceEnd" type="datetime-local" value={expires} onChange={(e) => setExpires(e.target.value)} />
+        <Label for="graceEnd" className="d-block">پایان مهلت به وقت تهران (شمسی)</Label>
+        <DatePicker id="graceEnd" calendar={persian} locale={persianFa} format="YYYY/MM/DD HH:mm"
+          value={expires} onChange={setExpires} placeholder="انتخاب تاریخ و ساعت"
+          plugins={[<TimePicker key="grace-time" position="bottom" hideSeconds />]}
+          inputClass="form-control" containerClassName="w-100" portal fixRelativePosition zIndex={11000} />
       </>}
       <Label for="billingReason">دلیل (حداقل ۳ حرف)</Label>
       <Input type="textarea" id="billingReason" maxLength={500} value={reason} onChange={(e) => setReason(e.target.value)} />
@@ -82,6 +92,7 @@ export default function BillingAdminActions({ action, close, refresh }) {
 
 BillingAdminActions.propTypes = {
   action: PropTypes.shape({
+    schoolName: PropTypes.string,
     schoolId: PropTypes.oneOfType([PropTypes.number, PropTypes.string]).isRequired,
     id: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
     number: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),

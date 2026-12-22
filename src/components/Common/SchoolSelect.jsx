@@ -47,7 +47,7 @@ export default function SchoolSelect({ value, onChange, disabled, id, multiple, 
   const options = useMemo(() => suppliedOptions ?? [...(canSelectAll ? [{ value: "all", label: "همه مجموعه‌ها" }] : []), ...schools.map((school) => ({ value: String(school.id), label: school.name || school.title || school.code || `مجموعه ${school.id}` }))], [schools, canSelectAll, suppliedOptions])
   const emit = (next) => {
     const values = multiple ? (next || []).map((option) => option.value) : next?.value || ""
-    const target = { name, id, value: values, options: options.map((option) => ({ value: option.value, selected: multiple ? values.includes(option.value) : values === option.value })), selectedOptions: (next ? (Array.isArray(next) ? next : [next]) : []).map((option) => ({ value: option.value })) }
+    const target = { name, id, value: values, options: options.map((option) => ({ value: option.value, selected: multiple ? values.includes(option.value) : values === option.value })), selectedOptions: (next ? (Array.isArray(next) ? next : [next]) : []).map((option) => ({ value: option.value, label: option.label })) }
     onChange?.({ target, currentTarget: target })
   }
   useEffect(() => {
