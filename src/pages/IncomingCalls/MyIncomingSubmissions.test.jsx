@@ -1,5 +1,6 @@
+/* eslint-env jest */
 import React from "react"
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 import MyIncomingSubmissions from "./MyIncomingSubmissions.jsx"
 import { getIncomingSupporters, getMyIncomingSubmissions, getMyIncomingSubmission, updateMyIncomingSubmission } from "../../services/incomingCallService.jsx"
@@ -53,7 +54,7 @@ test("renders names from list response and keeps answerSessionId for detail", as
   expect(await screen.findByText("علی رضایی")).toBeInTheDocument()
   expect(screen.getByText("پیگیری آموزشی")).toBeInTheDocument()
   expect(screen.getByRole("columnheader", { name: "نام دانش‌آموز" })).toBeInTheDocument()
-  expect(screen.getByRole("columnheader", { name: "فرم تماس" })).toBeInTheDocument()
+  expect(screen.getByRole("columnheader", { name: "فرم تماس ورودی" })).toBeInTheDocument()
   expect(getMyIncomingSubmission).not.toHaveBeenCalled()
   fireEvent.click(screen.getByText("مشاهده و ویرایش"))
   await waitFor(() => expect(getMyIncomingSubmission).toHaveBeenCalledWith(9, "146", expect.anything()))
@@ -61,7 +62,8 @@ test("renders names from list response and keeps answerSessionId for detail", as
 test.each([null, "", "   "])("renders placeholders for missing names (%s)", async (value) => {
   getMyIncomingSubmissions.mockResolvedValue({ items: [{ schoolId: 146, canEdit: true, answerSessionId: 9, incomingCallId: 71, studentId: 12, supportFormId: 4, studentName: value, supportFormTitle: value, submittedAt: "today" }], pagination: { page: 1, limit: 20, total: 1 } })
   render(<MemoryRouter initialEntries={["/?schoolId=146"]}><MyIncomingSubmissions /></MemoryRouter>)
-  expect(await screen.findAllByText("—")).toHaveLength(4)
+  expect(await screen.findByText("فرم شماره ۴")).toBeInTheDocument()
+  expect(screen.getAllByText("—")).toHaveLength(3)
 })
 
 test("opens the owned session from the report and edits preselected choices", async () => {
@@ -233,4 +235,82 @@ test.each([146, 147])("admin direct link matches row school %s as well as call a
     await screen.findByText(/در فهرست شما یافت نشد/)
     expect(getMyIncomingSubmission).not.toHaveBeenCalled()
   }
+})
+
+test("shows Jalali dates from old links and applies and clears the range on page one", async () => {
+  render(<MemoryRouter initialEntries={["/incoming-calls/my-submissions?schoolId=146&from=1405/01/01&to=2026-03-22&page=3"]}><MyIncomingSubmissions /></MemoryRouter>)
+  const start = screen.getByLabelText("از تاریخ")
+  const end = screen.getByLabelText("تا تاریخ")
+  await waitFor(() => expect(start).toHaveValue("۱۴۰۵/۰۱/۰۱"))
+  expect(end).toHaveValue("۱۴۰۵/۰۱/۰۲")
+  fireEvent.change(start, { target: { value: "1405/01/02" } })
+  fireEvent.change(end, { target: { value: "1405/01/05" } })
+  await waitFor(() => expect(getMyIncomingSubmissions).toHaveBeenLastCalledWith(expect.objectContaining({
+    page: 1, schoolId: "146", from: "2026-03-22", to: "2026-03-25",
+  })))
+  fireEvent.change(end, { target: { value: "" } })
+  await waitFor(() => expect(getMyIncomingSubmissions).toHaveBeenLastCalledWith(expect.objectContaining({ from: "2026-03-22", to: "" })))
+})
+
+test("shows each selected row's form in the read-only dialog across schools", async () => {
+  mockRoles = [{ name: "admin" }]
+  const items = [
+    { ...reportRow, canEdit: false, supportFormTitle: "  فرم اول  ", supportFormId: "7" },
+    { ...reportRow, canEdit: false, schoolId: 147, answerSessionId: "session-2", supportFormTitle: "فرم دوم", supportFormId: 12 },
+  ]
+  getMyIncomingSubmissions.mockResolvedValue({ items, pagination: { total: 2 } })
+  renderReport()
+  const buttons = await screen.findAllByText("مشاهده")
+  expect(getMyIncomingSubmission).not.toHaveBeenCalled()
+  expect(getMyIncomingSubmissions).toHaveBeenCalledTimes(1)
+  for (const [index, title, id] of [[0, "فرم اول", "۷"], [1, "فرم دوم", "۱۲"]]) {
+    const row = within(buttons[index].closest("tr"))
+    expect(row.getByText(title).textContent).toBe(title)
+    expect(row.getByText("شناسه فرم " + id)).toBeInTheDocument()
+    fireEvent.click(buttons[index])
+    const dialog = within(await screen.findByRole("dialog"))
+    await dialog.findByLabelText("موضوع")
+    expect(dialog.getByText("فرم تماس ورودی")).toBeInTheDocument()
+    expect(dialog.getByText(title)).toBeInTheDocument()
+    expect(dialog.getByText("شناسه فرم " + id)).toBeInTheDocument()
+    expect(dialog.queryByText("ذخیره تغییرات")).toBeNull()
+    expect(getMyIncomingSubmission).toHaveBeenCalledTimes(index + 1)
+    fireEvent.click(dialog.getByText("بستن"))
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+  }
+})
+
+test("renders long and HTML titles as text and rejects invalid form identifiers", async () => {
+  const long = "عنوان".repeat(90)
+  const html = "<b>آزمون</b>"
+  const values = [[long, "71"], [html, null], [null, "7"], [" ", 8], [null, null], ["", 0], ["", -2], ["", "abc"]]
+  const items = values.map(([supportFormTitle, supportFormId], index) => ({
+    ...reportRow, answerSessionId: String(index + 1), supportFormTitle, supportFormId,
+  }))
+  getMyIncomingSubmissions.mockResolvedValue({ items, pagination: { total: items.length } })
+  renderReport("schoolId=146")
+  const rows = (await screen.findAllByRole("row")).slice(1)
+  expect(screen.getByText(long).parentElement).toHaveStyle({ overflowWrap: "anywhere" })
+  expect(screen.getByText(html).querySelector("b")).toBeNull()
+  expect(rows.map(row => row.cells[3].textContent)).toEqual([
+    long + "شناسه فرم ۷۱", html, "فرم شماره ۷", "فرم شماره ۸", "—", "—", "—", "—",
+  ])
+  expect(getMyIncomingSubmission).not.toHaveBeenCalled()
+})
+
+test("formId filtering replaces the previous form title in the list and editable dialog", async () => {
+  renderReport("schoolId=146&page=3")
+  await screen.findByText("پیگیری آموزشی")
+  getMyIncomingSubmissions.mockResolvedValue({
+    items: [{ ...reportRow, supportFormTitle: "فرم جایگزین", supportFormId: "19" }], pagination: { total: 1 },
+  })
+  fireEvent.change(screen.getByLabelText("شناسه فرم"), { target: { value: "19" } })
+  await screen.findByText("فرم جایگزین")
+  expect(screen.queryByText("پیگیری آموزشی")).toBeNull()
+  expect(getMyIncomingSubmissions).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1, formId: "19" }))
+  fireEvent.click(screen.getByText("مشاهده و ویرایش"))
+  const dialog = within(await screen.findByRole("dialog"))
+  await dialog.findByLabelText("موضوع")
+  expect(dialog.getByText("فرم جایگزین")).toBeInTheDocument()
+  expect(dialog.getByText("شناسه فرم ۱۹")).toBeInTheDocument()
 })

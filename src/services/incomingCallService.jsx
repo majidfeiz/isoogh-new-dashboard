@@ -86,6 +86,7 @@ export const normalizeIncomingCall = (item = {}) => {
     .filter((audio) => audio.url)
   return {
     ...item,
+    phoneOnly: (item.phoneOnly ?? item.phone_only) === true || Number(item.phoneOnly ?? item.phone_only) === 1,
     callerNumber: item.src ?? item.callerNumber ?? item.caller ?? item.from ?? "",
     disposition: item.disposition ?? cdr?.disposition ?? null,
     isUnknownCaller: item.isUnknownCaller ?? !item.student,
@@ -199,30 +200,30 @@ export const getIncomingSupporters = async (schoolId, signal) => {
 }
 export const createIncomingSupporter = async (schoolId, supporter) => unwrap(await apiPost(getApiUrl(API_ROUTES.incomingCalls.supporters), { ...supporter, schoolId: schoolIdOf(schoolId) }, options))
 export const updateIncomingSupporter = async (id, schoolId, supporter) => unwrap(await apiPatch(getApiUrl(API_ROUTES.incomingCalls.supporter(id)), { ...supporter, schoolId: schoolIdOf(schoolId) }, options))
+const normalizeAvailability = (data, schoolId) => ({
+  actorType: data?.actorType ?? data?.actor_type ?? "",
+  schoolId: Number(data?.schoolId ?? data?.school_id ?? schoolId),
+  isAvailable: Number(data?.isAvailable ?? data?.is_available) === 1,
+  isPhoneAvailable: Number(data?.isPhoneAvailable ?? data?.is_phone_available) === 1,
+})
 export const getIncomingAvailability = async (schoolId, signal) => {
-  const data = unwrap(await apiGet(getApiUrl(API_ROUTES.incomingCalls.availability), {
-    params: { schoolId: schoolIdOf(schoolId) },
-    signal,
-    ...options,
-  }))
-  return {
-    actorType: data?.actorType ?? data?.actor_type ?? "",
-    schoolId: Number(data?.schoolId ?? data?.school_id ?? schoolIdOf(schoolId)),
-    isAvailable: data?.isAvailable === true || Number(data?.is_available) === 1,
-  }
+  const id = schoolIdOf(schoolId)
+  const response = await apiGet(getApiUrl(API_ROUTES.incomingCalls.availability), {
+    params: { schoolId: id }, signal, ...options,
+  })
+  return normalizeAvailability(unwrap(response), id)
 }
-export const setIncomingAvailability = async (schoolId, isAvailable, config = options) => {
-  const normalizedSchoolId = schoolIdOf(schoolId)
-  const data = unwrap(await apiPatch(getApiUrl(API_ROUTES.incomingCalls.availability), {
-    schoolId: normalizedSchoolId,
-    isAvailable: Boolean(isAvailable),
-  }, config))
-  return {
-    actorType: data?.actorType ?? data?.actor_type ?? "",
-    schoolId: Number(data?.schoolId ?? data?.school_id ?? normalizedSchoolId),
-    isAvailable: data?.isAvailable === true || Number(data?.is_available) === 1,
-  }
+const patchAvailability = async (schoolId, isAvailable, config, phone) => {
+  const id = schoolIdOf(schoolId)
+  const response = await apiPatch(getApiUrl(API_ROUTES.incomingCalls.availability), {
+    schoolId: id, ...(phone ? { mode: "phone" } : {}), isAvailable: Boolean(isAvailable),
+  }, config)
+  return normalizeAvailability(unwrap(response), id)
 }
+export const setIncomingAvailability = (schoolId, isAvailable, config = options) =>
+  patchAvailability(schoolId, isAvailable, config, false)
+export const setIncomingPhoneAvailability = (schoolId, isAvailable, config = options) =>
+  patchAvailability(schoolId, isAvailable, config, true)
 const serializeReportParams = (params) => {
   const query = new URLSearchParams()
   Object.entries(params).forEach(([key, value]) => { if (value != null) query.set(key, String(value)) })

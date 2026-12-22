@@ -1,3 +1,8 @@
+import DatePicker, { DateObject } from "react-multi-date-picker"
+import gregorian from "react-date-object/calendars/gregorian"
+import persian from "react-date-object/calendars/persian"
+import gregorianEn from "react-date-object/locales/gregorian_en"
+import persianFa from "react-date-object/locales/persian_fa"
 import IncomingExcelButton from "../../components/IncomingCalls/IncomingExcelButton.jsx"
 import PropTypes from "prop-types"
 import React, { useMemo, useEffect, useRef, useState } from "react"
@@ -12,8 +17,33 @@ import { validIncomingId } from "./incomingCallReportUtils.js"
 import { submissionScope, changedSubmissionAnswers, validateSubmissionAnswers } from "../../helpers/incomingSubmissionUtils.js"
 import { formatDateTime, RequestState, SchoolPicker } from "./IncomingCallsCommon.jsx"
 
+const pickerValue = value => {
+  if (!value) return null
+  const date = value.replace(/[۰-۹]/g, digit => "۰۱۲۳۴۵۶۷۸۹".indexOf(digit)).replaceAll("/", "-")
+  const calendar = Number(date.split("-")[0]) < 1700 ? persian : gregorian
+  return new DateObject({ date, calendar, locale: gregorianEn, format: "YYYY-MM-DD" }).convert(persian, persianFa)
+}
+const apiDate = date => date ? new DateObject(date).convert(gregorian, gregorianEn).format("YYYY-MM-DD") : ""
+
 const submissionName = (value) => typeof value === "string" && value.trim() ? value : "—"
 const submissionError = (error) => [403, 404].includes(error?.response?.status) ? "پاسخ‌نامه در دسترس نیست یا اجازه مشاهده و ویرایش آن را ندارید." : incomingCallErrorMessage(error)
+function SubmissionFormTitle({ item }) {
+  const title = typeof item.supportFormTitle === "string" ? item.supportFormTitle.trim() : ""
+  const id = item.supportFormId
+  const number = (typeof id === "number" || typeof id === "string") && validIncomingId(id)
+    ? Number(id).toLocaleString("fa-IR", { useGrouping: false }) : ""
+  return <div dir="rtl" className="text-wrap" style={{ maxWidth: "20rem", overflowWrap: "anywhere" }}>
+    <span className="fw-semibold">{title || (number ? `فرم شماره ${number}` : "—")}</span>
+    {title && number && <small className="d-block text-muted">شناسه فرم {number}</small>}
+  </div>
+}
+SubmissionFormTitle.propTypes = {
+  item: PropTypes.shape({
+    supportFormId: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
+    supportFormTitle: PropTypes.string,
+  }).isRequired,
+}
+
 const SubmissionEditor = ({ id, schoolId, onClose, onSaved, item, editable }) => {
   const saveRequest = useRef(null)
   const [saved, setSaved] = useState(false)
@@ -75,7 +105,13 @@ const SubmissionEditor = ({ id, schoolId, onClose, onSaved, item, editable }) =>
   }
   return <Modal dir="rtl" isOpen toggle={saving ? undefined : onClose} size="lg" centered><ModalHeader toggle={saving ? undefined : onClose}>{editable ? "ویرایش پاسخ‌نامه" : "مشاهده پاسخ‌نامه"}</ModalHeader><ModalBody>
     {saved && <Alert color="success">تغییرات پاسخ‌نامه ذخیره شد</Alert>}
-    {!denied && <Alert color="info">{submissionName(item.studentName)} · {submissionName(item.supportFormTitle)} · تماس {item.incomingCallId}</Alert>}
+    {!denied && <Alert color="info">
+      <Row className="g-2">
+        <Col sm={4}><small className="d-block">دانش‌آموز</small>{submissionName(item.studentName)}</Col>
+        <Col sm={3}><small className="d-block">شناسه تماس</small>{item.incomingCallId}</Col>
+        <Col sm={5}><small className="d-block">فرم تماس ورودی</small><SubmissionFormTitle item={item} /></Col>
+      </Row>
+    </Alert>}
     {error && <Alert color="danger">{error}</Alert>}
     {!denied && error && !rows.length && <Button onClick={() => setRevision(value => value + 1)}>تلاش مجدد</Button>}
     {loading ? <div role="status">در حال دریافت پاسخ‌نامه…</div> : <fieldset disabled={saving} className="border rounded p-3">
@@ -108,6 +144,7 @@ const SubmissionList = ({ schoolId, report, allSchools }) => {
   const session = params.get("session")
   const canEdit = item => !report && item.canEdit === true && hasPermission("incoming-calls.result.update")
   const filter = (key, value) => {
+    setSelected(null)
     const next = new URLSearchParams(params)
     value ? next.set(key, value) : next.delete(key)
     if (key !== "page") next.delete("page")
@@ -174,7 +211,6 @@ const SubmissionList = ({ schoolId, report, allSchools }) => {
   const fields = [
     ["search", "جست‌وجوی دانش‌آموز", search, "نام، کد ملی یا تلفن"],
     ["callId", "شناسه تماس", callId], ["formId", "شناسه فرم", formId],
-    ["from", "از تاریخ", from, "شمسی یا میلادی"], ["to", "تا پایان روز", to, "شمسی یا میلادی"],
   ]
   if (report && allowed && !useOptions) fields.push(["supporterName", "نام پشتیبان", supporterName])
   return <>
@@ -183,6 +219,15 @@ const SubmissionList = ({ schoolId, report, allSchools }) => {
         <Label htmlFor={`submission-filter-${key}`}>{label}</Label>
         <Input id={`submission-filter-${key}`} value={value} onChange={event => filter(key, event.target.value)} placeholder={placeholder} />
       </Col>)}
+      {[["from", "از تاریخ", from], ["to", "تا تاریخ", to]].map(([key, label, value]) => (
+        <Col md="4" key={key}>
+          <Label htmlFor={`submission-filter-${key}`} className="d-block">{label}</Label>
+          <DatePicker id={`submission-filter-${key}`} calendar={persian} locale={persianFa}
+            format="YYYY/MM/DD" value={pickerValue(value)} onChange={date => filter(key, apiDate(date))}
+            inputClass="form-control" containerClassName="w-100" className="backup-date-picker-popup"
+            calendarPosition="bottom-right" portal fixRelativePosition placeholder="انتخاب تاریخ شمسی" />
+        </Col>
+      ))}
       {useOptions && <Col md="4">
         <Label htmlFor="submission-supporter">پشتیبان</Label>
         <Input type="select" id="submission-supporter" value={supporterId} onChange={event => filter("supporterId", event.target.value)}>
@@ -196,10 +241,10 @@ const SubmissionList = ({ schoolId, report, allSchools }) => {
     {!allowed ? <Alert color="info">مجموعه را انتخاب کنید.</Alert> : <RequestState loading={loading} error={error} empty={!items.length} onRetry={() => setRevision(value => value + 1)} emptyText="پاسخ‌نامه‌ای مطابق فیلترها یافت نشد." />}
     {!!items.length && !loading && <>
       <div className="table-responsive"><Table bordered hover className="align-middle">
-        <thead><tr><th>مجموعه</th><th>پشتیبان</th><th>نام دانش‌آموز</th><th>فرم تماس</th><th>تماس</th><th>زمان ثبت</th><th>عملیات</th></tr></thead>
+        <thead><tr><th>مجموعه</th><th>پشتیبان</th><th>نام دانش‌آموز</th><th>فرم تماس ورودی</th><th>تماس</th><th>زمان ثبت</th><th>عملیات</th></tr></thead>
         <tbody>{items.map(item => <tr key={`${item.schoolId}:${item.answerSessionId}`}>
           <td>{submissionName(item.schoolName)}</td><td>{submissionName(item.supporterName)}</td>
-          <td>{submissionName(item.studentName)}</td><td>{submissionName(item.supportFormTitle)}</td>
+          <td>{submissionName(item.studentName)}</td><td style={{ minWidth: "10rem" }}><SubmissionFormTitle item={item} /></td>
           <td>{item.incomingCallId}</td><td>{formatDateTime(item.submittedAt, "Asia/Tehran")}</td>
           <td><Button color="primary" size="sm" disabled={!validIncomingId(item.schoolId) || !item.answerSessionId}
             onClick={() => setSelected(item)}>{canEdit(item) ? "مشاهده و ویرایش" : "مشاهده"}</Button></td>

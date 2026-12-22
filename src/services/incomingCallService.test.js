@@ -1,5 +1,6 @@
+/* eslint-env jest */
 import { apiDelete, apiGet, apiPatch, apiPost } from "../helpers/httpClient.jsx"
-import { archiveIncomingForm, deleteIncomingForm, getIncomingFormDetails, getIncomingSupportForms, updateIncomingForm, getIncomingStudentProfile, getIncomingStudentTimeline, getIncomingStudentSupporterForms, getMyIncomingSubmissions, getMyIncomingSubmission, updateMyIncomingSubmission, buildIncomingCallParams, createIncomingStudent, exportIncomingCalls, getIncomingAvailability, getIncomingCalls, getIncomingSupportForm, normalizeIncomingCall, normalizeIncomingCallPriorities, saveIncomingSupportForm, setIncomingAvailability, submitIncomingSupportForm, updateIncomingCallSettings } from "./incomingCallService.jsx"
+import { archiveIncomingForm, deleteIncomingForm, getIncomingFormDetails, getIncomingSupportForms, updateIncomingForm, getIncomingStudentProfile, getIncomingStudentTimeline, getIncomingStudentSupporterForms, getMyIncomingSubmissions, getMyIncomingSubmission, updateMyIncomingSubmission, buildIncomingCallParams, createIncomingStudent, exportIncomingCalls, getIncomingAvailability, getIncomingCalls, getIncomingSupportForm, normalizeIncomingCall, normalizeIncomingCallPriorities, saveIncomingSupportForm, setIncomingAvailability, setIncomingPhoneAvailability, submitIncomingSupportForm, updateIncomingCallSettings } from "./incomingCallService.jsx"
 
 jest.mock("../helpers/httpClient.jsx", () => ({
   apiGet: jest.fn(),
@@ -140,7 +141,7 @@ test("gets and normalizes consultant availability for the selected school", asyn
   apiGet.mockResolvedValue({ data: { data: { actorType: "consultant", schoolId: 146, isAvailable: true } } })
 
   await expect(getIncomingAvailability("146", controller.signal)).resolves.toEqual({
-    actorType: "consultant", schoolId: 146, isAvailable: true,
+    actorType: "consultant", schoolId: 146, isAvailable: true, isPhoneAvailable: false,
   })
   expect(apiGet).toHaveBeenCalledWith("http://127.0.0.1:8040/incoming-calls/availability", {
     params: { schoolId: 146 }, signal: controller.signal, silent: true,
@@ -151,7 +152,7 @@ test("patches availability with the exact numeric school body and trusts the res
   apiPatch.mockResolvedValue({ data: { data: { actorType: "supporter", schoolId: 146, isAvailable: false } } })
 
   await expect(setIncomingAvailability("146", true)).resolves.toEqual({
-    actorType: "supporter", schoolId: 146, isAvailable: false,
+    actorType: "supporter", schoolId: 146, isAvailable: false, isPhoneAvailable: false,
   })
   expect(apiPatch).toHaveBeenCalledWith(
     "http://127.0.0.1:8040/incoming-calls/availability",
@@ -333,4 +334,38 @@ test("incoming form management keeps list search and mutations school scoped", a
   expect(apiDelete).not.toHaveBeenCalled()
   await deleteIncomingForm(7, 94)
   expect(apiDelete).toHaveBeenCalledWith(url, { params: { schoolId: 94 }, silent: true })
+})
+
+test("submission list preserves each form title and original identifier in one request", async () => {
+  const items = [
+    { schoolId: 31, answerSessionId: "s1", supportFormId: "7", supportFormTitle: "  فرم قدیمی  " },
+    { schoolId: 32, answerSessionId: "s2", supportFormId: 12, supportFormTitle: "<b>فرم</b>" },
+    { schoolId: 32, answerSessionId: "s3", supportFormId: null, supportFormTitle: null },
+  ]
+  const meta = { page: 1, limit: 20, total: 3, lastPage: 1 }
+  apiGet.mockResolvedValueOnce({ data: { data: { items, meta } } })
+  const result = await getMyIncomingSubmissions({ allSchools: true })
+  expect(result.items).toMatchObject(items)
+  expect(result.pagination).toEqual(meta)
+  expect(apiGet).toHaveBeenCalledTimes(1)
+})
+
+test.each([true, false])("phone availability request %s uses one exact PATCH and maps both flags", async enabled => {
+  const url = "http://127.0.0.1:8040/incoming-calls/availability"
+  const data = { schoolId: 144, actorType: "supporter", isAvailable: false, isPhoneAvailable: enabled }
+  apiGet.mockResolvedValueOnce({ data: { data } })
+  expect(await getIncomingAvailability("144")).toEqual(data)
+  expect(apiGet).toHaveBeenCalledWith(url, expect.objectContaining({ params: { schoolId: 144 } }))
+  apiPatch.mockResolvedValueOnce({ data: { data } })
+  expect(await setIncomingPhoneAvailability("144", enabled)).toEqual(data)
+  expect(apiPatch).toHaveBeenCalledTimes(1)
+  expect(apiPatch).toHaveBeenCalledWith(url, { schoolId: 144, mode: "phone", isAvailable: enabled }, { silent: true })
+})
+
+test("online PATCH retains custom config and maps snake case availability", async () => {
+  const config = { signal: new AbortController().signal }
+  apiPatch.mockResolvedValueOnce({ data: { data: { school_id: 144, actor_type: "supporter", is_available: 0, is_phone_available: 1 } } })
+  expect(await setIncomingAvailability(144, false, config)).toMatchObject({ isAvailable: false, isPhoneAvailable: true })
+  expect(apiPatch).toHaveBeenCalledWith(expect.any(String), { schoolId: 144, isAvailable: false }, config)
+  expect(normalizeIncomingCall({ phoneOnly: true }).phoneOnly).toBe(true)
 })

@@ -23,13 +23,14 @@ test("requires a trimmed deletion reason and refreshes the list", async () => {
 
 test("scopes revocation and grant to the selected school and Tehran time", async () => {
   listFormGrace.mockResolvedValue([{ id: 6, reason: "تعطیلی" }])
-  render(<BillingAdminActions action={{ schoolId: 5 }} close={jest.fn()} refresh={jest.fn()} />)
+  render(<BillingAdminActions action={{ schoolId: 5, schoolName: "علامه حلی" }} close={jest.fn()} refresh={jest.fn()} />)
   fireEvent.click(await screen.findByText("لغو مهلت"))
   await waitFor(() => expect(revokeFormGrace).toHaveBeenCalledWith(6,5))
   await waitFor(() => expect(listFormGrace).toHaveBeenCalledTimes(2))
   change(/سال شمسی/, "1406")
   change(/ماه شمسی/, "2")
-  change(/پایان مهلت/, "2027-05-01T10:00")
+  expect(screen.getByText("مهلت تنظیم فرم مجموعه علامه حلی")).toBeInTheDocument()
+  change(/پایان مهلت.*شمسی/, "1406/02/11 10:00")
   change(/دلیل/, "تعطیلی")
   fireEvent.click(screen.getByText("ثبت مهلت"))
   await waitFor(() => expect(listFormGrace).toHaveBeenCalledTimes(3))

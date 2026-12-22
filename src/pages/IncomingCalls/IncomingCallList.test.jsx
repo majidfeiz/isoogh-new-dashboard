@@ -1,3 +1,4 @@
+/* eslint-env jest */
 import React from "react"
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
@@ -177,4 +178,15 @@ test.each([
   await screen.findByText("فرم نمونه")
   if (label) expect(screen.getByRole("link", { name: label })).toHaveAttribute("href", "/incoming-calls/my-submissions?schoolId=146&callId=71&session=" + answerSessionId)
   else expect(screen.queryByRole("link")).toBeNull()
+})
+
+test("phone-only calls are labeled without a missing submission warning", async () => {
+  getSupportForms.mockResolvedValue({ items: [] })
+  getIncomingCalls.mockResolvedValue({
+    items: [{ id: 12, phoneOnly: true, incomingSupportForm: null }],
+    pagination: { page: 1, limit: 20, total: 1, lastPage: 1 },
+  })
+  render(<MemoryRouter initialEntries={["/incoming-calls?schoolId=94"]}><IncomingCallList /></MemoryRouter>)
+  await screen.findByText("تلفنی، بدون فرم")
+  expect(screen.queryByText("ثبت نشده")).toBeNull()
 })
