@@ -147,8 +147,10 @@ test("keeps an adviser selectable and allows another invoice when the period was
   await screen.findByText("مریم احمدی")
   const adviserCheckbox = screen.getByLabelText("انتخاب مریم احمدی")
   expect(adviserCheckbox).not.toBeDisabled()
+  expect(adviserCheckbox).toHaveAttribute("aria-checked", "false")
   expect(screen.queryByText(/برای مشاور انتخاب‌شده در این دوره قبلاً فاکتور صادر شده است/)).not.toBeInTheDocument()
   fireEvent.click(adviserCheckbox)
+  expect(adviserCheckbox).toHaveAttribute("aria-checked", "true")
   fireEvent.change(screen.getByLabelText("نام و نام خانوادگی"), { target: { value: "کاربر تست" } })
   fireEvent.change(screen.getByLabelText("کد ملی"), { target: { value: "0012345678" } })
 
@@ -195,7 +197,9 @@ test("can exclude the base amount and submits only the backend pricing choice", 
   createBillingInvoice.mockResolvedValue({ id: 11 })
   render(<InvoiceCreateModal {...props} />)
   await prepareValidInvoice()
-  fireEvent.click(screen.getByRole("switch", { name: /محاسبه مبلغ ظرفیت پایه هر مشاور/ }))
+  const baseSwitch = screen.getByRole("switch", { name: /محاسبه مبلغ ظرفیت پایه هر مشاور/ })
+  fireEvent.click(baseSwitch)
+  expect(baseSwitch).toHaveAttribute("aria-checked", "false")
   expect(screen.getByText(/مبلغ پایه محاسبه نمی‌شود؛ فقط پله‌های مازاد/)).toBeInTheDocument()
   fireEvent.click(screen.getByRole("button", { name: "صدور فاکتور" }))
   await waitFor(() => expect(createBillingInvoice).toHaveBeenCalledWith(expect.objectContaining({ includeBaseAmount: false })))
@@ -294,4 +298,18 @@ test("selects multiple advisers by name and keyboard, keeps capacity edits and s
     customerType: "legal", customerSnapshot: expect.objectContaining({ companyName: "نمونه", nationalCode: "12345678901" }),
     advisers: [{ adviserId: 12, targetStudentCapacity: 250 }, { adviserId: 13, targetStudentCapacity: 240 }],
   }))
+})
+
+test("locks the base amount switch while creating the invoice", async () => {
+  let finish
+  createBillingInvoice.mockReturnValueOnce(new Promise(resolve => { finish = resolve }))
+  render(<InvoiceCreateModal {...props} />)
+  await prepareValidInvoice()
+  const baseSwitch = screen.getByRole("switch", { name: /محاسبه مبلغ ظرفیت پایه هر مشاور/ })
+  fireEvent.click(screen.getByRole("button", { name: "صدور فاکتور" }))
+  expect(baseSwitch).toBeDisabled()
+  fireEvent.click(baseSwitch)
+  expect(baseSwitch).toBeChecked()
+  finish({ id: 21 })
+  await waitFor(() => expect(baseSwitch).toBeEnabled())
 })

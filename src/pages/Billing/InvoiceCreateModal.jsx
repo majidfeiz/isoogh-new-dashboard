@@ -102,7 +102,7 @@ export default function InvoiceCreateModal({ open, toggle, schools, fixedSchoolI
     <FormGroup><Label for="billing-duration">مدت اشتراک</Label><Input id="billing-duration" type="select" value={form.durationMonths} onChange={(event) => { setForm({ ...form, durationMonths: Number(event.target.value), advisers: {} }); setPage(1) }}><option value={1}>یک‌ماهه</option><option value={3}>سه‌ماهه</option></Input></FormGroup>
     <FormGroup>
       <AccessibleSwitch label="محاسبه مبلغ ظرفیت پایه هر مشاور" checked={form.includeBaseAmount}
-        onChange={(includeBaseAmount) => setForm({ ...form, includeBaseAmount })} />
+        disabled={submitting} onChange={(includeBaseAmount) => setForm(current => ({ ...current, includeBaseAmount }))} />
       <small className="text-muted">این انتخاب برای همه مشاوران فاکتور است. برای شرایط متفاوت، فاکتورهای جدا صادر کنید. ردیف متنی فاکتور عمومی ظرفیت ایجاد نمی‌کند. مبلغ قطعی را سرور تعیین می‌کند.</small>
     </FormGroup>
     {!form.jalaliYear || !form.jalaliMonth ? <Alert color="secondary">برای مشاهده پیش‌نمایش، سال و ماه شروع صورتحساب را انتخاب کنید.</Alert> : null}
