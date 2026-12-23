@@ -168,6 +168,7 @@ export const API_ROUTES = {
     update: (id) => `/advisers/${id}`,
     delete: (id) => `/advisers/${id}`,
     export: "/advisers/export",
+    exportXlsx: "/advisers/export/xlsx",
     grades: (adviserId) => `/advisers/${adviserId}/grades`,
     superStatus: (adviserId) => `/advisers/${adviserId}/super-status`,
     accountStatus: (adviserId) => `/advisers/${adviserId}/account-status`,

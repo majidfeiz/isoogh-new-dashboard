@@ -1,10 +1,28 @@
 export const adviserSchool = (adviser, schoolId) => (adviser?.schools || []).find((school) => String(school?.id ?? school?.schoolId ?? school?.school_id) === String(schoolId)) || null
-export const adviserAccountActive = (adviser, schoolId) => {
-  const school = adviserSchool(adviser, schoolId)
-  if (!school) return null
-  const value = school.is_active ?? school.isActive
-  return value === true || value === 1 || value === "1"
+const membershipActive = school => {
+  const value = school?.is_active ?? school?.isActive
+  if ([true, 1, "1", "true"].includes(value)) return true
+  if ([false, 0, "0", "false"].includes(value)) return false
+  return null
 }
+
+export const adviserAccountActive = (adviser, schoolId) =>
+  schoolId ? membershipActive(adviserSchool(adviser, schoolId)) : null
+
+export const adviserAccountStatus = (adviser, schoolId) => {
+  if (schoolId) {
+    const active = adviserAccountActive(adviser, schoolId)
+    return active == null ? "unknown" : active ? "active" : "inactive"
+  }
+  if (["active", "inactive", "mixed", "unassigned"].includes(adviser.status)) return adviser.status
+  if (!Array.isArray(adviser.schools)) return "unknown"
+  if (!adviser.schools.length) return "unassigned"
+  const values = new Set(adviser.schools.map(membershipActive))
+  if (values.has(true) && values.has(false)) return "mixed"
+  if (values.has(null)) return "unknown"
+  return values.has(true) ? "active" : "inactive"
+}
+
 export const withAdviserAccountStatus = (adviser, schoolId, isActive) => ({
   ...adviser,
   schools: (adviser?.schools || []).map((school) => String(school?.id ?? school?.schoolId ?? school?.school_id) === String(schoolId)

@@ -257,6 +257,8 @@ export const API_ROUTES = {
     students: (adviserId) => `/advisers/${adviserId}/students`,
     studentsByTag: (adviserId) => `/advisers/${adviserId}/students/by-tag`,
     list: "/advisers",
+    export: "/advisers/export",
+    exportXlsx: "/advisers/export/xlsx",
     register: "/advisers/register",
     import: "/advisers/import",
     superStatus: (adviserId) => `/advisers/${adviserId}/super-status`,
