@@ -283,9 +283,15 @@ export async function detachSupportFormAdviserStudents(id, adviserId) {
   return res.data;
 }
 
-export async function copySupportForm(id) {
+export async function getSupportFormCopyPreview(id, schoolId, signal) {
+  const url = getApiUrl(API_ROUTES.supportForms.copyPreview(id));
+  const res = await apiGet(url, { params: { schoolId }, signal, silent: true });
+  return res.data?.data ?? res.data;
+}
+
+export async function copySupportForm(id, body = {}) {
   const url = getApiUrl(API_ROUTES.supportForms.copy(id));
-  const res = await apiPost(url, {});
+  const res = await apiPost(url, body, { silent: true });
   return res.data;
 }
 

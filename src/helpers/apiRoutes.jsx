@@ -352,6 +352,7 @@ export const API_ROUTES = {
     detail: (id) => `/support-forms/${id}`,
     update: (id) => `/support-forms/${id}`,
     delete: (id) => `/support-forms/${id}`,
+    copyPreview: (id) => `/support-forms/copy/${id}/preview`,
     copy: (id) => `/support-forms/copy/${id}`,
     allForms: "/support-forms/get-all-support-forms",
     questionsOrForms: "/support-forms/get-support-form-questions",
