@@ -79,11 +79,11 @@ export const validateInvoiceAdjustment = ({ subtotal, discountAmount, hasManualA
 };
 
 export const invalidateCapacityReport = () => window.dispatchEvent(new CustomEvent("adviser-form-capacity:refresh"));
-export const invalidateBillingContractViews = () => {
+export const invalidateBillingContractViews = (schoolId) => {
   invalidateBillingCache();
   invalidateCapacityReport();
   window.dispatchEvent(new CustomEvent("billing-invoice-preview:invalidate"));
-  window.dispatchEvent(new CustomEvent("billing-auto-invoices:invalidate"));
+  window.dispatchEvent(new CustomEvent("billing-auto-invoices:invalidate", { detail: { schoolId } }));
   window.dispatchEvent(new CustomEvent("billing-wallet:invalidate"));
 };
 

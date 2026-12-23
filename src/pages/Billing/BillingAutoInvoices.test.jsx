@@ -158,3 +158,23 @@ test.each([
   await user.click(await screen.findByRole("button", { name: "ویرایش" }))
   expect(screen.getByRole("switch")).toHaveAttribute("aria-checked", String(!initial))
 })
+
+test("immediate issue before day seven and deletion refresh the same school's server period", async () => {
+  jest.useFakeTimers("modern");
+  jest.setSystemTime(new Date("2026-12-23T10:00:00Z"));
+  try {
+    const row = { ...schedule, jalali_day: 7, last_generated_period: "2026-11-22", lastIssuedPeriod: null };
+    getAutoInvoices.mockResolvedValueOnce([row]).mockResolvedValueOnce([{ ...row, lastIssuedPeriod: "1405/10" }]).mockResolvedValue([row]);
+    renderPageWithLocation();
+    await screen.findByText("هنوز صادر نشده");
+    fireEvent.click(screen.getByRole("button", { name: "صدور فاکتور" }));
+    fireEvent.submit(screen.getByRole("button", { name: "تأیید و صدور فاکتور" }).closest("form"));
+    await screen.findByText("1405/10");
+    fireEvent(window, new CustomEvent("billing-auto-invoices:invalidate", { detail: { schoolId: 95 } }));
+    expect(getAutoInvoices).toHaveBeenCalledTimes(2);
+    fireEvent(window, new CustomEvent("billing-auto-invoices:invalidate", { detail: { schoolId: 94 } }));
+    await screen.findByText("هنوز صادر نشده");
+    expect(getAutoInvoices).toHaveBeenLastCalledWith("94");
+    expect(executeAutoInvoiceForMonth).toHaveBeenCalledTimes(1);
+  } finally { jest.useRealTimers(); }
+});

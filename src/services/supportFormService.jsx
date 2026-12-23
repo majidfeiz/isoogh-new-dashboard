@@ -283,9 +283,9 @@ export async function detachSupportFormAdviserStudents(id, adviserId) {
   return res.data;
 }
 
-export async function getSupportFormCopyPreview(id, schoolId, signal) {
+export async function getSupportFormCopyPreview(id, schoolId, signal, dates = {}) {
   const url = getApiUrl(API_ROUTES.supportForms.copyPreview(id));
-  const res = await apiGet(url, { params: { schoolId }, signal, silent: true });
+  const res = await apiGet(url, { params: { schoolId, ...dates }, signal, silent: true });
   return res.data?.data ?? res.data;
 }
 

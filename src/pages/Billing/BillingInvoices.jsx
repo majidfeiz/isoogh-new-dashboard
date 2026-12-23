@@ -125,7 +125,7 @@ export default function BillingInvoices() {
           value={visibilityOptions.find((option) => option.value === (filters.visibility || "active"))}
           onChange={({ value }) => setFilters({ ...filters, visibility: value, page: 1 })} />
         <Button color="primary" outline disabled={!filters.schoolId} onClick={() => setAdminAction({ schoolId: filters.schoolId, schoolName })}>مهلت تنظیم فرم مجموعه</Button>
-        {adminAction && <BillingAdminActions action={adminAction} close={() => setAdminAction(null)} refresh={() => { setSelectedInvoices([]); invalidateBillingContractViews() }} />}
+        {adminAction && <BillingAdminActions action={adminAction} close={() => setAdminAction(null)} refresh={() => { setSelectedInvoices([]); invalidateBillingContractViews(adminAction.schoolId) }} />}
       </div>}
       {error && <Alert color="danger">{error}<Button color="link" onClick={load}>تلاش دوباره</Button></Alert>}
       <div className="table-responsive"><Table hover className="align-middle"><thead><tr><th>شماره</th><th>نوع</th><th>مجموعه</th><th>وضعیت</th><th>تاریخ صدور</th><th>جمع قبل از تخفیف</th><th>تخفیف</th><th>مالیات</th><th>ارزش افزوده</th><th>مبلغ قابل پرداخت</th><th><span className="visually-hidden">عملیات</span></th></tr></thead><tbody>
