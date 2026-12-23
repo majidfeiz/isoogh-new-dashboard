@@ -1,3 +1,4 @@
+import CopyFormButton from "./CopyFormButton";
 // src/pages/SupportForms/SupportFormDetail.jsx
 import { adviserLimitMessage } from "./adviserLimitMessage.js"
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -60,7 +61,6 @@ import {
   detachSupportFormAdviserStudents,
   setSupportFormAdviserStudentArchive,
   getSupportFormAllStudents,
-  copySupportForm,
 } from "../../services/supportFormService.jsx";
 import {
   getParentTags,
@@ -115,7 +115,7 @@ const buildQuestion = (data = {}) => ({
 
 // ─── Overview Tab ─────────────────────────────────────────────────────────────
 
-const OverviewTab = ({ formData, formId, onEdit, onCopy, copyLoading }) => {
+const OverviewTab = ({ formData, formId, onEdit }) => {
   const parseJson = (str) => {
     if (Array.isArray(str)) return str;
     if (!str) return [];
@@ -142,9 +142,7 @@ const OverviewTab = ({ formData, formId, onEdit, onCopy, copyLoading }) => {
           <i className="mdi mdi-pencil me-1" />
           ویرایش فرم
         </Button>
-        <Button color="info" onClick={onCopy} disabled={copyLoading}>
-          {copyLoading ? "در حال کپی..." : <><i className="mdi mdi-content-copy me-1" />کپی فرم</>}
-        </Button>
+        <CopyFormButton form={formData} id={formId} />
       </div>
 
       <Row className="g-3">
@@ -1932,8 +1930,6 @@ const SupportFormDetail = () => {
   const [formData, setFormData] = useState(null);
   const [formLoading, setFormLoading] = useState(false);
   const [alert, setAlert] = useState(null);
-  const [copyLoading, setCopyLoading] = useState(false);
-
   document.title = "مدیریت فرم تماس | داشبورد آیسوق";
 
   const loadForm = useCallback(async () => {
@@ -1949,22 +1945,6 @@ const SupportFormDetail = () => {
   }, [id]);
 
   useEffect(() => { loadForm(); }, [loadForm]);
-
-  const handleCopy = async () => {
-    setCopyLoading(true);
-    try {
-      const res = await copySupportForm(id);
-      const newId = res?.data?.id || res?.id;
-      setAlert({ type: "success", message: `فرم با موفقیت کپی شد.${newId ? " در حال انتقال..." : ""}` });
-      if (newId) {
-        setTimeout(() => navigate(`/support-forms/${newId}/edit`), 1200);
-      }
-    } catch {
-      setAlert({ type: "danger", message: "خطا در کپی فرم." });
-    } finally {
-      setCopyLoading(false);
-    }
-  };
 
   const tabs = [
     { id: TAB.OVERVIEW, label: "اطلاعات", icon: "bx bx-info-circle" },
@@ -2034,8 +2014,6 @@ const SupportFormDetail = () => {
                         formData={formData}
                         formId={id}
                         onEdit={() => navigate(`/support-forms/${id}/edit`)}
-                        onCopy={handleCopy}
-                        copyLoading={copyLoading}
                       />
                     ) : null}
                   </TabPane>

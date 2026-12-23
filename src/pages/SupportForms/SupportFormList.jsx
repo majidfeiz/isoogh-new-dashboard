@@ -1,3 +1,4 @@
+import CopyFormButton from "./CopyFormButton";
 import SchoolSelect from "../../components/Common/SchoolSelect.jsx";
 // src/pages/SupportForms/SupportFormList.jsx
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -24,7 +25,6 @@ import Paginations from "../../components/Common/Paginations.jsx";
 import {
   getSupportForms,
   deleteSupportForm,
-  copySupportForm,
 } from "../../services/supportFormService.jsx";
 import { getSchools } from "../../services/schoolService.jsx";
 import { getGrades } from "../../services/gradeService.jsx";
@@ -179,28 +179,6 @@ const SupportFormList = () => {
     [navigate]
   );
 
-  const handleCopy = useCallback(
-    async (id) => {
-      const confirmed = window.confirm("آیا از کپی این فرم تماس مطمئن هستید؟");
-      if (!confirmed) return;
-      try {
-        setLoading(true);
-        const res = await copySupportForm(id);
-        const newId = res?.data?.id || res?.id;
-        if (newId) {
-          navigate(`/support-forms/${newId}/edit`);
-        } else {
-          await fetchData(meta.page, filters, sort);
-        }
-      } catch (e) {
-        console.error("خطا در کپی فرم تماس", e);
-      } finally {
-        setLoading(false);
-      }
-    },
-    [fetchData, filters, meta.page, navigate, sort]
-  );
-
   const handleDelete = useCallback(
     async (id) => {
       const confirmed = window.confirm("آیا از حذف این فرم تماس مطمئن هستید؟");
@@ -319,9 +297,7 @@ const SupportFormList = () => {
               <Button color="warning" size="sm" onClick={() => handleEdit(id)}>
                 ویرایش
               </Button>
-              <Button color="info" size="sm" onClick={() => handleCopy(id)} disabled={loading}>
-                کپی
-              </Button>
+              <CopyFormButton form={row.original} id={id} compact disabled={loading} />
               <Button
                 color="danger"
                 size="sm"
@@ -335,7 +311,7 @@ const SupportFormList = () => {
         },
       },
     ],
-    [gradeMap, handleCopy, handleDelete, handleEdit, handleManage, loading, schoolMap]
+    [gradeMap, handleDelete, handleEdit, handleManage, loading, schoolMap]
   );
 
   const handleSortingChange = useCallback(
