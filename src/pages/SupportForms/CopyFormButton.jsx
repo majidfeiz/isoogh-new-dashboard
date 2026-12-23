@@ -1,3 +1,11 @@
+import DatePicker from "react-multi-date-picker"
+import persian from "react-date-object/calendars/persian"
+import persianFa from "react-date-object/locales/persian_fa"
+import {
+  jalaliDateObject,
+  normalizeJalaliDateOnly,
+} from "../../helpers/jalaliDateOnly"
+import { currentMonth, dayOf, targetDates } from "./copyDates"
 import PropTypes from "prop-types"
 import React, { useEffect, useRef, useState } from "react"
 import {
@@ -54,7 +62,8 @@ const unique = (ids) => [...new Set(ids.map(Number))]
 const date = (t) =>
   t == null || t === ""
     ? "تعیین نشده"
-    : new Date(Number(t) * 1000).toLocaleDateString("fa-IR", {
+    : new Date(Number(t) * 1000).toLocaleString("fa-IR", {
+        hour12: false,
         timeZone: "Asia/Tehran",
       })
 const limit = (n) => (n == null ? "بدون سقف" : n)
@@ -66,7 +75,13 @@ export function assessMonth(m, ids) {
   const added = seats.filter((id) => fresh.has(id))
   const projected = m.usedBefore + added.length
   const removeCount =
-    m.capacity == null ? 0 : Math.max(0, seats.length - m.capacity)
+    m.capacity == null
+      ? 0
+      : Math.max(
+          0,
+          seats.length - m.capacity,
+          Math.min(added.length, projected - m.capacity),
+        )
   const allowed =
     m.capacity == null ||
     projected <= m.capacity ||
@@ -100,13 +115,15 @@ export default function CopyFormButton({ form, id, compact, disabled }) {
           id={id}
           schoolId={Number(schoolId)}
           title={form.title}
+          sourceStart={form.start_at ?? form.startAt}
+          sourceEnd={form.end_at ?? form.endAt}
           close={() => setOpen(false)}
         />
       )}
     </Can>
   )
 }
-function CopyModal({ id, schoolId, title, close }) {
+function CopyModal({ id, schoolId, title, close, sourceStart, sourceEnd }) {
   const navigate = useNavigate()
   const [preview, setPreview] = useState(null),
     [ids, setIds] = useState(null)
@@ -122,10 +139,30 @@ function CopyModal({ id, schoolId, title, close }) {
     lock = useRef(false)
   const prior = useRef([])
   const legacy = !schoolId
+  const [full, setFull] = useState(legacy)
+  const [source, setSource] = useState({ start: sourceStart, end: sourceEnd })
+  const [today] = useState(() => currentMonth())
+  const [range, setRange] = useState(null)
+  const dates = React.useMemo(() => targetDates(range), [range])
+  const touched = useRef(false)
+  const activeRequest = useRef(null)
+  function chooseRange(next) {
+    activeRequest.current?.abort()
+    touched.current = true
+    setRange(next)
+    setFailure("")
+    setStudent(null)
+    setMessage("")
+    confirm(false)
+    setPreview(null)
+    reload((v) => v + 1)
+  }
+  const fields = range || { start: dayOf(source.start), end: dayOf(source.end) }
   useEffect(() => {
-    if (legacy) return
+    if (legacy || !dates) return
     const controller = new AbortController()
-    getSupportFormCopyPreview(id, schoolId, controller.signal)
+    activeRequest.current = controller
+    getSupportFormCopyPreview(id, schoolId, controller.signal, dates)
       .then((p) => {
         if (controller.signal.aborted) return
         if (
@@ -133,6 +170,24 @@ function CopyModal({ id, schoolId, title, close }) {
           Number(p.schoolId) !== schoolId ||
           !Array.isArray(p.months) ||
           !Array.isArray(p.advisers)
+        )
+          throw new Error()
+        const original = { start: p.sourceStartAt, end: p.sourceEndAt }
+        setSource(original)
+        if (
+          !touched.current &&
+          dayOf(original.start ?? original.end).slice(0, 7) === today.previous
+        ) {
+          touched.current = true
+          setRange(today.range)
+          return
+        }
+        touched.current = true
+        if (
+          Number(p.startAt ?? 0) !==
+            Number(dates.targetStartAt ?? original.start ?? 0) ||
+          Number(p.endAt ?? 0) !==
+            Number(dates.targetEndAt ?? original.end ?? 0)
         )
           throw new Error()
         const valid = unique(
@@ -151,6 +206,7 @@ function CopyModal({ id, schoolId, title, close }) {
         setIds((old) =>
           old === null ? valid : old.filter((i) => valid.includes(i)),
         )
+        prior.current = []
         setPreview(p)
       })
       .catch((e) => {
@@ -158,7 +214,7 @@ function CopyModal({ id, schoolId, title, close }) {
           setFailure(e.response ? describe(e) : "دریافت پیش‌نمایش ممکن نشد.")
       })
     return () => controller.abort()
-  }, [id, schoolId, legacy, revision])
+  }, [id, schoolId, legacy, revision, dates, today])
   const rows = (preview?.advisers || []).map((a) => ({
     ...a,
     id: Number(a.adviserId),
@@ -166,31 +222,50 @@ function CopyModal({ id, schoolId, title, close }) {
   }))
   const name = (i) =>
     rows.find((a) => a.id === Number(i))?.label || "مشاور شماره " + i
-  const selected = empty ? [] : ids || []
+  const selected = empty
+    ? []
+    : full
+      ? unique(rows.filter((a) => a.selectable).map((a) => a.id))
+      : ids || []
   const visible = rows.filter(
     (a) =>
       (!only || selected.includes(a.id)) &&
       digits(a.label + " " + a.id).includes(digits(query.trim())),
   )
-  const months = (preview?.months || []).map((m) => assessMonth(m, selected))
+  const initial =
+    !empty &&
+    rows.filter((a) => a.selectable).every((a) => selected.includes(a.id))
+  const months = (preview?.months || []).map((m) => {
+    const result = assessMonth(m, selected)
+    if (initial) {
+      result.allowed = m.canCopySelection ?? result.allowed
+      result.removeCount = m.removeCount ?? result.removeCount
+    }
+    return result
+  })
   const blocked = months.find((m) => !m.allowed)
   const studentError =
-    student && selected.includes(Number(student.adviserId))
+    student && (full || selected.includes(Number(student.adviserId)))
       ? `${name(student.adviserId)} در ${student.period} دارای ${student.activeCount} دانش‌آموز یکتا با ظرفیت ${student.capacity} است. تیک این مشاور را بردارید.`
       : ""
-  const reason =
-    legacy || empty
-      ? !confirmed
-        ? "نوع کپی را تأیید کنید."
-        : ""
-      : !preview
-        ? "پیش‌نمایش لازم است."
-        : !selected.length
-          ? "حداقل یک مشاور انتخاب کنید."
-          : studentError ||
-            (blocked
-              ? "انتخاب ماه " + blocked.period + " از ظرفیت بیشتر است."
-              : "")
+  const reason = !dates
+    ? "هر دو تاریخ را انتخاب کنید. پایان باید بعد از شروع باشد."
+    : !legacy && !preview
+      ? "پیش‌نمایش منطبق با بازه لازم است."
+      : full && !legacy && blocked
+        ? "ظرفیت برای کپی کامل کافی نیست."
+        : full && studentError
+          ? studentError
+          : full || empty
+            ? !confirmed
+              ? "نوع کپی را تأیید کنید."
+              : ""
+            : !selected.length
+              ? "حداقل یک مشاور انتخاب کنید."
+              : studentError ||
+                (blocked
+                  ? "انتخاب ماه " + blocked.period + " از ظرفیت بیشتر است."
+                  : "")
   function change(next) {
     setIds(next)
     setMessage("")
@@ -203,7 +278,9 @@ function CopyModal({ id, schoolId, title, close }) {
     try {
       const result = await copySupportForm(
         id,
-        legacy ? {} : { schoolId, adviserIds: selected },
+        legacy
+          ? {}
+          : { schoolId, ...dates, ...(full ? {} : { adviserIds: selected }) },
       )
       const newId = result?.data?.id ?? result?.id
       if (newId) {
@@ -253,12 +330,78 @@ function CopyModal({ id, schoolId, title, close }) {
       </ModalHeader>
       <ModalBody>
         <fieldset disabled={busy}>
+          <p>
+            بازه مبدأ (فقط خواندنی) — {date(source.start)} تا {date(source.end)}
+          </p>
+          {!legacy && (
+            <>
+              <div className="row g-2 mb-2">
+                {["start", "end"].map((key) => {
+                  const label = key === "start" ? "شروع مقصد" : "پایان مقصد"
+                  return (
+                    <div key={key} className="col-sm-6">
+                      <label htmlFor={"copy-" + key}>{label}</label>
+                      <div className="d-flex gap-1">
+                        <DatePicker
+                          id={"copy-" + key}
+                          calendar={persian}
+                          locale={persianFa}
+                          format="YYYY/MM/DD"
+                          editable={false}
+                          inputClass="form-control"
+                          containerStyle={{ width: "100%" }}
+                          disabled={busy}
+                          placeholder={label}
+                          value={jalaliDateObject(fields[key])}
+                          onChange={(value) =>
+                            chooseRange({
+                              ...fields,
+                              [key]: normalizeJalaliDateOnly(value),
+                            })
+                          }
+                        />
+                        <Button
+                          size="sm"
+                          outline
+                          aria-label={"پاک کردن " + label}
+                          onClick={() => chooseRange({ ...fields, [key]: "" })}
+                        >
+                          ×
+                        </Button>
+                      </div>
+                    </div>
+                  )
+                })}
+              </div>
+              <div className="d-flex flex-wrap gap-2 mb-3">
+                <Button
+                  size="sm"
+                  color="primary"
+                  outline={!!range}
+                  onClick={() => chooseRange(null)}
+                >
+                  حفظ بازه مبدأ
+                </Button>
+                <Button
+                  size="sm"
+                  color="primary"
+                  outline={
+                    range?.start !== today.range.start ||
+                    range?.end !== today.range.end
+                  }
+                  onClick={() => chooseRange(today.range)}
+                >
+                  ماه جاری شمسی تهران
+                </Button>
+              </div>
+            </>
+          )}
           {legacy ? (
             <p>
-              این فرم مجموعه ندارد. کپی کامل شامل همه ارتباط‌های فعال و غیرفعال
-              است.
+              این فرم مجموعه ندارد و فقط با بازه مبدأ کپی می‌شود. کپی کامل شامل
+              همه ارتباط‌های فعال و غیرفعال است.
             </p>
-          ) : failure ? (
+          ) : !dates ? null : failure ? (
             <div role="alert">
               {failure}{" "}
               <Button
@@ -274,10 +417,6 @@ function CopyModal({ id, schoolId, title, close }) {
             "در حال دریافت پیش‌نمایش…"
           ) : (
             <>
-              <p>
-                تاریخ نسخه جدید از فرم مبدأ است. شروع {date(preview.startAt)}،
-                پایان {date(preview.endAt)}
-              </p>
               <p>
                 کل مشاوران {preview.sourceTotalCount} · فعال روی فرم{" "}
                 {preview.formActiveCount} · فعال در فرم و مجموعه{" "}
@@ -296,8 +435,9 @@ function CopyModal({ id, schoolId, title, close }) {
                   {limit(m.paidCapacity)} · ظرفیت مؤثر {limit(m.capacity)} ·
                   مهلت دستی {m.hasGrace ? "دارد" : "ندارد"}
                   <div>
-                    مصرف همین ماه پیش از کپی {m.usedBefore} · پس از کپی{" "}
-                    {m.projected} · حداقل تیک لازم برای برداشتن {m.removeCount}
+                    مصرف همین ماه پیش از کپی {m.usedBefore} · جدید{" "}
+                    {m.added.length} · پس از کپی {m.projected} · حداقل تیک لازم
+                    برای برداشتن {m.removeCount}
                   </div>
                   {m.capacity != null && m.usedBefore > m.capacity && (
                     <div>
@@ -327,6 +467,7 @@ function CopyModal({ id, schoolId, title, close }) {
               <CopyCheckbox
                 checked={empty}
                 onChange={() => {
+                  setFull(false)
                   setEmpty(!empty)
                   confirm(false)
                   setMessage("")
@@ -334,7 +475,18 @@ function CopyModal({ id, schoolId, title, close }) {
               >
                 فقط ساختار فرم، بدون مشاور و دانش‌آموز
               </CopyCheckbox>
-              {!empty && (
+              <CopyCheckbox
+                checked={full}
+                onChange={(value) => {
+                  setFull(value)
+                  setEmpty(false)
+                  confirm(false)
+                  setMessage("")
+                }}
+              >
+                کپی کامل با همه ارتباط‌های فعال و غیرفعال
+              </CopyCheckbox>
+              {!full && !empty && (
                 <>
                   <Input
                     className="my-2"
@@ -406,7 +558,7 @@ function CopyModal({ id, schoolId, title, close }) {
                         </span>
                       )}
                       {months
-                        .filter((m) => !m.allowed && m.added.includes(a.id))
+                        .filter((m) => m.added.includes(a.id))
                         .map((m) => (
                           <span className="text-danger" key={m.period}>
                             {" "}
@@ -419,13 +571,13 @@ function CopyModal({ id, schoolId, title, close }) {
               )}
             </>
           )}
-          {(legacy || empty) && (
+          {(full || empty) && (
             <CopyCheckbox
               className="w-100 mt-2"
               checked={confirmed}
               onChange={confirm}
             >
-              {legacy
+              {full
                 ? "کپی کامل را تأیید می‌کنم"
                 : "کپی بدون مشاور و دانش‌آموز را تأیید می‌کنم"}
             </CopyCheckbox>
@@ -434,16 +586,25 @@ function CopyModal({ id, schoolId, title, close }) {
       </ModalBody>
       <ModalFooter>
         <div className="w-100" aria-live="polite">
-          {preview && <strong>انتخاب‌شده {selected.length}</strong>}
+          {(preview || legacy) && (
+            <div>
+              تأیید بازه مقصد به وقت تهران —{" "}
+              {date(preview ? preview.startAt : source.start)} تا{" "}
+              {date(preview ? preview.endAt : source.end)}{" "}
+            </div>
+          )}
+          {preview && !full && <strong>انتخاب‌شده {selected.length}</strong>}
           {message && <div role="alert">{message}</div>}
           {reason && <div className="text-danger">{reason}</div>}
-          {studentError && (
+          {studentError && !legacy && (
             <Button
               disabled={busy}
               size="sm"
-              onClick={() =>
+              onClick={() => {
+                setFull(false)
+                confirm(false)
                 change(selected.filter((i) => i !== Number(student.adviserId)))
-              }
+              }}
             >
               حذف {name(student.adviserId)} از انتخاب
             </Button>
@@ -459,7 +620,7 @@ function CopyModal({ id, schoolId, title, close }) {
         >
           {busy
             ? "در حال ثبت…"
-            : legacy
+            : full
               ? "کپی کامل"
               : empty
                 ? "کپی ساختار"
@@ -476,6 +637,10 @@ CopyFormButton.propTypes = {
   compact: PropTypes.bool,
   disabled: PropTypes.bool,
   form: PropTypes.shape({
+    start_at: formIdType,
+    end_at: formIdType,
+    startAt: formIdType,
+    endAt: formIdType,
     school_id: formIdType,
     schoolId: formIdType,
     school: PropTypes.shape({ id: formIdType }),
@@ -485,6 +650,8 @@ CopyFormButton.propTypes = {
   }),
 }
 CopyModal.propTypes = {
+  sourceStart: formIdType,
+  sourceEnd: formIdType,
   id: formIdType.isRequired,
   schoolId: PropTypes.number,
   title: PropTypes.string,
