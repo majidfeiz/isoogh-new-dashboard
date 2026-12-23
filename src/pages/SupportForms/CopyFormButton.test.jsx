@@ -1,4 +1,5 @@
 /* eslint-env jest */
+import userEvent from "@testing-library/user-event"
 import React from "react"
 import { render, screen, fireEvent, waitFor } from "@testing-library/react"
 import CopyFormButton, { assessMonth } from "./CopyFormButton"
@@ -42,9 +43,7 @@ const click = (t) => fireEvent.click(screen.getByText(t))
 const submit = () => screen.getByText("ثبت انتخاب")
 async function start(compact = false) {
   get.mockResolvedValue(preview)
-  render(
-    <CopyFormButton compact={compact} id={10} form={{ school_id: 144 }} />,
-  )
+  render(<CopyFormButton compact={compact} id={10} form={{ school_id: 144 }} />)
   click(compact ? "کپی" : "کپی فرم")
   await screen.findByText(/A53 /)
 }
@@ -68,7 +67,7 @@ test.each([true, false])(
   async (compact) => {
     await start(compact)
     expect(submit().disabled).toBe(true)
-    expect(screen.getByLabelText(/A53 /).disabled).toBe(true)
+    expect(screen.getByRole("checkbox", { name: /A53 / }).disabled).toBe(true)
     const input = screen.getByPlaceholderText(/جست/)
     fireEvent.change(input, { target: { value: "۵۲" } })
     click(/لغو انتخاب/)
@@ -158,7 +157,9 @@ test("monthly conflict preserves valid checks and refreshes capacity", async () 
   fireEvent.click(submit())
   await screen.findByText(/کسری کل 3/)
   await screen.findByText(/A51 /)
-  expect(screen.getByLabelText(/A51 /).checked).toBe(false)
+  expect(
+    screen.getByRole("checkbox", { name: /A51 / }).getAttribute("aria-checked"),
+  ).toBe("false")
   expect(submit().disabled).toBe(true)
   click(/A50 /)
   expect(submit().disabled).toBe(false)
@@ -166,4 +167,24 @@ test("monthly conflict preserves valid checks and refreshes capacity", async () 
 test("incoming form has no entry", () => {
   render(<CopyFormButton id={10} form={{ form_type: "incoming" }} />)
   expect(screen.queryByRole("button")).toBeNull()
+})
+test("RTL adviser name, mark, Space and Enter toggle once without posting", async () => {
+  const user = userEvent.setup()
+  await start()
+  const name = screen.getByText(/A1 /)
+  const row = name.closest('[role="checkbox"]')
+  const checked = () => row.getAttribute("aria-checked")
+  expect(checked()).toBe("true")
+  await user.click(name)
+  expect(checked()).toBe("false")
+  await user.click(row.querySelector('[aria-hidden="true"]'))
+  expect(checked()).toBe("true")
+  await user.keyboard(" ")
+  expect(checked()).toBe("false")
+  await user.keyboard("{Enter}")
+  expect(checked()).toBe("true")
+  const locked = screen.getByText(/A53 /)
+  fireEvent.click(locked)
+  expect(locked.closest("button").getAttribute("aria-checked")).toBe("false")
+  expect(post).not.toHaveBeenCalled()
 })

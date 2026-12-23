@@ -15,6 +15,41 @@ import {
   getSupportFormCopyPreview,
 } from "../../services/supportFormService"
 
+function CopyCheckbox({
+  checked,
+  disabled,
+  onChange,
+  children,
+  className = "",
+}) {
+  return (
+    <button
+      type="button"
+      role="checkbox"
+      aria-checked={checked}
+      disabled={disabled}
+      className={`btn d-inline-flex align-items-center gap-2 text-start ${className}`}
+      onClick={() => onChange(!checked)}
+    >
+      <span
+        aria-hidden="true"
+        className={`rounded border d-inline-flex align-items-center justify-content-center flex-shrink-0 ${checked ? "bg-primary text-white" : "border-secondary"}`}
+        style={{ width: 18, height: 18 }}
+      >
+        {checked ? "✓" : ""}
+      </span>
+      <span>{children}</span>
+    </button>
+  )
+}
+CopyCheckbox.propTypes = {
+  checked: PropTypes.bool.isRequired,
+  disabled: PropTypes.bool,
+  onChange: PropTypes.func.isRequired,
+  children: PropTypes.node.isRequired,
+  className: PropTypes.string,
+}
+
 const unique = (ids) => [...new Set(ids.map(Number))]
 const date = (t) =>
   t == null || t === ""
@@ -289,18 +324,16 @@ function CopyModal({ id, schoolId, title, close }) {
                 دانش‌آموزان همان افراد کپی می‌شوند. تغییرات فقط روی نسخه جدید
                 اعمال می‌شود.
               </p>
-              <label>
-                <input
-                  type="checkbox"
-                  checked={empty}
-                  onChange={() => {
-                    setEmpty(!empty)
-                    confirm(false)
-                    setMessage("")
-                  }}
-                />{" "}
+              <CopyCheckbox
+                checked={empty}
+                onChange={() => {
+                  setEmpty(!empty)
+                  confirm(false)
+                  setMessage("")
+                }}
+              >
                 فقط ساختار فرم، بدون مشاور و دانش‌آموز
-              </label>
+              </CopyCheckbox>
               {!empty && (
                 <>
                   <Input
@@ -310,14 +343,9 @@ function CopyModal({ id, schoolId, title, close }) {
                     onChange={(e) => search(e.target.value)}
                   />
                   <div className="d-flex gap-2 align-items-center flex-wrap mb-2">
-                    <label>
-                      <input
-                        type="checkbox"
-                        checked={only}
-                        onChange={() => setOnly(!only)}
-                      />{" "}
+                    <CopyCheckbox checked={only} onChange={setOnly}>
                       فقط انتخاب‌شده‌ها
-                    </label>
+                    </CopyCheckbox>
                     <Button
                       size="sm"
                       onClick={() =>
@@ -349,19 +377,19 @@ function CopyModal({ id, schoolId, title, close }) {
                   </div>
                   {!visible.length && "مشاوری یافت نشد."}
                   {visible.map((a) => (
-                    <label key={a.id} className="d-block border-bottom py-2">
-                      <input
-                        type="checkbox"
-                        disabled={!a.selectable}
-                        checked={selected.includes(a.id)}
-                        onChange={(e) =>
-                          change(
-                            e.target.checked
-                              ? [...selected, a.id]
-                              : selected.filter((i) => i !== a.id),
-                          )
-                        }
-                      />{" "}
+                    <CopyCheckbox
+                      key={a.id}
+                      className="w-100 border-bottom py-2"
+                      disabled={!a.selectable}
+                      checked={selected.includes(a.id)}
+                      onChange={(next) =>
+                        change(
+                          next
+                            ? [...selected, a.id]
+                            : selected.filter((i) => i !== a.id),
+                        )
+                      }
+                    >
                       {a.label} ({a.id})
                       {!a.selectable && (
                         <span className="text-muted">
@@ -385,23 +413,22 @@ function CopyModal({ id, schoolId, title, close }) {
                             مصرف جدید {m.period}
                           </span>
                         ))}
-                    </label>
+                    </CopyCheckbox>
                   ))}
                 </>
               )}
             </>
           )}
           {(legacy || empty) && (
-            <label className="d-block mt-2">
-              <input
-                type="checkbox"
-                checked={confirmed}
-                onChange={() => confirm(!confirmed)}
-              />{" "}
+            <CopyCheckbox
+              className="w-100 mt-2"
+              checked={confirmed}
+              onChange={confirm}
+            >
               {legacy
                 ? "کپی کامل را تأیید می‌کنم"
                 : "کپی بدون مشاور و دانش‌آموز را تأیید می‌کنم"}
-            </label>
+            </CopyCheckbox>
           )}
         </fieldset>
       </ModalBody>
@@ -451,7 +478,7 @@ CopyFormButton.propTypes = {
   form: PropTypes.shape({
     school_id: formIdType,
     schoolId: formIdType,
-    school: PropTypes.shape({id:formIdType}),
+    school: PropTypes.shape({ id: formIdType }),
     form_type: PropTypes.string,
     formType: PropTypes.string,
     title: PropTypes.string,
