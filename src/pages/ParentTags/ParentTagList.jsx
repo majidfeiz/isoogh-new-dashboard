@@ -1,3 +1,4 @@
+import { panelFetch } from "../../helpers/panelRequest"
 import SchoolSelect from "../../components/Common/SchoolSelect.jsx";
 // src/pages/ParentTags/ParentTagList.jsx
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -675,7 +676,7 @@ const ParentTagList = () => {
     approxTotalRef.current = null;
 
     try {
-      const res = await fetch(url, {
+      const res = await panelFetch(url, {
         headers: {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },

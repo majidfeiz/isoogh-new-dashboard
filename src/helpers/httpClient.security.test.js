@@ -3,7 +3,7 @@ import { clearAuthData } from "./authStorage.jsx"
 
 // CRA Jest loads the browser CommonJS distribution of Axios.
 jest.mock("axios", () => jest.requireActual("../../node_modules/axios/dist/browser/axios.cjs"))
-jest.mock("./apiRoutes.jsx", () => ({ API_BASE_URL: "https://apiv2.isoogh.ir" }))
+jest.mock("../helpers/apiRoutes.jsx", () => ({ API_BASE_URL: "https://apiv2.isoogh.ir" }))
 jest.mock("./authStorage.jsx", () => ({ getAccessToken: () => "fixture", clearAuthData: jest.fn() }))
 jest.mock("react-toastify", () => ({ toast: { error: jest.fn() } }))
 
@@ -19,7 +19,7 @@ test.each([
   expect(result.data).toBe(expected)
 })
 
-test.each([[503, "/auth/me"], [401, "/external-api/v1/students"]])(
+test.each([[403, "/auth/me"], [503, "/auth/me"], [401, "/external-api/v1/students"]])(
   "preserves session on %s for %s", async (status, url) => {
     const failure = { response: { status, data: "internal details" } }
     await expect(http.get(url, {
@@ -30,3 +30,34 @@ test.each([[503, "/auth/me"], [401, "/external-api/v1/students"]])(
     if (status === 503) expect(failure.response.data.message).toBe("سرویس موقتاً در دسترس نیست")
   }
 )
+
+test.each(["old", "fixture"])("401 follows the requesting session %s", async token => {
+  window.history.replaceState({}, "", "/login")
+  await expect(http.get("/auth/me", {
+    silent: true, skipErrorLog: true,
+    adapter: config => {
+      config.headers.Authorization = `Bearer ${token}`
+      return Promise.reject({ config, response: { status: 401 } })
+    },
+  })).rejects.toBeDefined()
+  expect(clearAuthData).toHaveBeenCalledTimes(token === "old" ? 0 : 1)
+})
+
+test.each([
+  ["https://apiv2.isoogh.ir/export", "Bearer fixture"],
+  ["https://cdn.example/voice", undefined],
+  ["https://apiv2.isoogh.ir/external-api/v1", undefined],
+])("download credentials for %s", async (url, expected) => {
+  const { panelFetch } = require("./panelRequest")
+  const original = window.fetch
+  try {
+    window.fetch = jest.fn()
+    await panelFetch(url, { headers: { Authorization: "Bearer fixture", Accept: "audio/*" } })
+    const options = window.fetch.mock.calls[0][1]
+    expect(options.headers.Authorization).toBe(expected)
+    expect(options.headers.Accept).toBe("audio/*")
+    expect(options.credentials).toBe("omit")
+  } finally {
+    window.fetch = original
+  }
+})

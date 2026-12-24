@@ -1,3 +1,4 @@
+import { panelFetch } from "../../helpers/panelRequest"
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Alert, Button, Card, CardBody, CardHeader, Col, Container, Form, Input, Label, Row, Spinner, Table } from "reactstrap";
 import { useNavigate, useParams } from "react-router-dom";
@@ -153,7 +154,7 @@ const ParentTagUsers = () => {
     setExporting(true);
     try {
       const params = new URLSearchParams(); Object.entries(query()).forEach(([key, value]) => params.set(key, String(value ?? "")));
-      const response = await fetch(`${getApiUrl(API_ROUTES.parentTags.exportUsers(id))}?${params}`, { headers: { Authorization: `Bearer ${getAccessToken()}` } });
+      const response = await panelFetch(`${getApiUrl(API_ROUTES.parentTags.exportUsers(id))}?${params}`, { headers: { Authorization: `Bearer ${getAccessToken()}` } })
       if (!response.ok) throw new Error(await response.text());
       saveBlob(await response.blob(), filename(response.headers.get("Content-Disposition"), `parent-tag-${id}-users.csv`));
     } catch (error) { setNotice({ color: "danger", text: error.message || "دانلود خروجی ناموفق بود." }); }

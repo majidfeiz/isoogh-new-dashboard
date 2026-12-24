@@ -1,3 +1,4 @@
+import { panelFetch } from "../../helpers/panelRequest"
 import SchoolSelect from "../../components/Common/SchoolSelect.jsx";
 // src/pages/Students/StudentList.jsx
 import React, { useEffect, useState, useCallback, useMemo, useRef } from "react";
@@ -389,7 +390,7 @@ const StudentList = () => {
 
       const url = `${getApiUrl(API_ROUTES.students.export)}?${params.toString()}`;
       const token = getAccessToken();
-      const res = await fetch(url, {
+      const res = await panelFetch(url, {
         headers: {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },

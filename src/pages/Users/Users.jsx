@@ -1,3 +1,4 @@
+import { panelFetch } from "../../helpers/panelRequest"
 // src/pages/Users/UserList.jsx
 import React, {
   useEffect,
@@ -229,7 +230,7 @@ const UserList = () => {
 
       const url = `${getApiUrl(API_ROUTES.users.export)}?${params.toString()}`;
       const token = getAccessToken();
-      const res = await fetch(url, {
+      const res = await panelFetch(url, {
         headers: {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },

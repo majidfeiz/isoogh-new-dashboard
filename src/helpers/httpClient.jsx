@@ -1,7 +1,8 @@
+import { isPanelApi } from "./panelRequest"
 // src/helpers/httpClient.jsx
 
 import axios from "axios"
-import { API_BASE_URL } from "./apiRoutes.jsx"
+import { API_BASE_URL } from "../helpers/apiRoutes.jsx"
 import { getAccessToken, clearAuthData } from "./authStorage.jsx"
 import { toast } from "react-toastify"
 
@@ -18,22 +19,13 @@ const PERSIAN_STATUS = {
   503: "سرویس موقتاً در دسترس نیست",
 }
 
-function isPanelApi(config) {
-  try {
-    const base = new URL(API_BASE_URL, window.location.origin)
-    const target = new URL(config.url || "", new URL(config.baseURL || base, base))
-    return target.origin === base.origin && !target.pathname.includes("/external-api/v1/")
-  } catch {
-    return false
-  }
-}
-
 const http = axios.create({
   baseURL: API_BASE_URL,
 })
 
 http.interceptors.request.use(
   (config) => {
+    config.withCredentials = false
     const token = getAccessToken()
     if (token && isPanelApi(config)) {
       config.headers.Authorization = `Bearer ${token}`
@@ -52,7 +44,7 @@ http.interceptors.response.use(
 
     const status = error?.response?.status
 
-    if (status === 401 && error.config && isPanelApi(error.config) && !error.config.preserveAuthOn401) {
+    if (status === 401 && getAccessToken() && error.config?.headers?.Authorization === `Bearer ${getAccessToken()}` && isPanelApi(error.config) && !error.config.preserveAuthOn401) {
       clearAuthData()
       if (
         typeof window !== "undefined" &&

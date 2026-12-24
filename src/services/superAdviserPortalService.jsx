@@ -1,3 +1,4 @@
+import { panelFetch } from "../helpers/panelRequest"
 import { apiGet } from "../helpers/httpClient.jsx";
 import { API_ROUTES, getApiUrl, API_BASE_URL } from "../helpers/apiRoutes.jsx";
 import { getAccessToken } from "../helpers/authStorage.jsx";
@@ -345,7 +346,7 @@ export async function exportSuperAdviserAnswerSheet({ formId, adviserId = "", se
   if (search) params.set("search", search);
   const token = getAccessToken();
   const url = `${API_BASE_URL}${API_ROUTES.superAdviserPortal.answerSheetExport(formId)}${params.toString() ? `?${params}` : ""}`;
-  const response = await fetch(url, {
+  const response = await panelFetch(url, {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!response.ok) throw new Error("خطا در دریافت فایل");

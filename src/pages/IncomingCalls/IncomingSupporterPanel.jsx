@@ -1,3 +1,4 @@
+import { panelFetch } from "../../helpers/panelRequest"
 import { submissionScope } from "../../helpers/incomingSubmissionUtils.js"
 import { Link } from "react-router-dom"
 import React, { useCallback, useEffect, useRef, useState } from "react"
@@ -104,7 +105,7 @@ const IncomingSupporterPanel = () => {
       if (!id) return
       onlineSchool.current = null
       const token = getAccessToken()
-      fetch(getApiUrl(API_ROUTES.incomingCalls.availability), {
+      panelFetch(getApiUrl(API_ROUTES.incomingCalls.availability), {
         method: "PATCH", keepalive: true,
         headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
         body: JSON.stringify({ schoolId: Number(id), isAvailable: false }),

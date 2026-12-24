@@ -1,3 +1,4 @@
+import { panelFetch } from "../helpers/panelRequest"
 // src/services/voipAnalyticsService.jsx
 import { apiGet } from "../helpers/httpClient.jsx"
 import { API_ROUTES, getApiUrl } from "../helpers/apiRoutes.jsx"
@@ -78,7 +79,7 @@ export async function downloadVoipAnalyticsCsv(exportPath, exportParams, filenam
   const fullUrl = `${baseUrl}?${params.toString()}`
   const token = getAccessToken()
 
-  const res = await fetch(fullUrl, {
+  const res = await panelFetch(fullUrl, {
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   })
 
