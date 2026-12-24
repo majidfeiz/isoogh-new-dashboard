@@ -1,3 +1,4 @@
+import { useOtpTimer } from "./useOtpTimer"
 import React, { useState, useCallback, useEffect, useRef } from "react"
 import PropTypes from "prop-types"
 import { Link } from "react-router-dom"
@@ -55,13 +56,7 @@ const Login = (props) => {
   const captchaInFlight = useRef(false)
   const [securityDelay, setSecurityDelay] = useState({ code: "", seconds: 0, blockedUntil: null })
 
-  // تایمر انقضای OTP
-  const [expiresLeft, setExpiresLeft] = useState(0)
-  // تایمر ارسال مجدد
-  const [resendLeft, setResendLeft] = useState(0)
-
-  const expTimerRef = useRef(null)
-  const resendTimerRef = useRef(null)
+  const { expiresLeft, resendLeft, startTimers, expired } = useOtpTimer()
   const captchaTimerRef = useRef(null)
   const submitLockRef = useRef(false)
 
@@ -78,18 +73,14 @@ const Login = (props) => {
   }, [])
 
   useEffect(() => {
-    if (expiresLeft > 0) {
-      expTimerRef.current = setTimeout(() => setExpiresLeft((t) => t - 1), 1000)
+    if (step === 2 && expiresLeft === 0) {
+      setOtpState(null)
+      setOtpCode("")
+      setCaptchaAnswer("")
+      setStep(1)
+      setServerErrors(["کد تأیید منقضی شد. برای دریافت کد جدید دوباره وارد شوید."])
     }
-    return () => clearTimeout(expTimerRef.current)
-  }, [expiresLeft])
-
-  useEffect(() => {
-    if (resendLeft > 0) {
-      resendTimerRef.current = setTimeout(() => setResendLeft((t) => t - 1), 1000)
-    }
-    return () => clearTimeout(resendTimerRef.current)
-  }, [resendLeft])
+  }, [step, expiresLeft])
 
   useEffect(() => {
     if (captcha.enabled && captchaExpiresLeft > 0) {
@@ -105,11 +96,6 @@ const Login = (props) => {
     const m = Math.floor(seconds / 60)
     const s = seconds % 60
     return `${m}:${String(s).padStart(2, "0")}`
-  }
-
-  const startTimers = ({ expiresIn, resendAfter }) => {
-    setExpiresLeft(expiresIn ?? 120)
-    setResendLeft(resendAfter ?? 60)
   }
 
   const extractErrors = (err) => {
@@ -262,6 +248,7 @@ const Login = (props) => {
         }
 
         // OTP فعال است — رفتن به مرحله دوم
+        validation.setFieldValue("password", "", false)
         setOtpState(data)
         setOtpCode("")
         startTimers({ expiresIn: data.expiresIn, resendAfter: data.resendAfter })
@@ -295,6 +282,7 @@ const Login = (props) => {
   const handleOtpSubmit = async (e) => {
     e.preventDefault()
     if (submitLockRef.current || securityDelay.seconds > 0 || captchaLoading) return
+    if (!otpState || expired()) return
     if (!/^\d{6}$/.test(otpCode)) {
       setServerErrors(["کد تأیید باید دقیقاً ۶ رقم باشد"])
       return
@@ -319,7 +307,10 @@ const Login = (props) => {
       props.router.navigate("/dashboard")
     } catch (err) {
       const delayed = applySecurityDelay(err)
-      if (!delayed) setServerErrors(extractErrors(err))
+      setOtpCode("")
+      if (!delayed) setServerErrors(err?.response?.status === 401
+        ? ["کد تأیید اشتباه یا منقضی شده است. آخرین کد دریافتی را بررسی کنید."]
+        : extractErrors(err))
       if (!delayed) await fetchCaptcha()
     } finally {
       setLoading(false)
@@ -327,35 +318,9 @@ const Login = (props) => {
     }
   }
 
-  // ارسال مجدد کد
-  const handleResend = async () => {
-    if (loading || resendLeft > 0 || securityDelay.seconds > 0) return
-    if (captcha.enabled) {
-      setServerErrors([
-        "برای ارسال مجدد کد، به مرحله قبل برگردید و ورود را دوباره با کپچای جدید انجام دهید.",
-      ])
-      return
-    }
-
-    setServerErrors([])
-    setLoading(true)
-    try {
-      const data = await loginApi(
-        validation.values.identifier,
-        validation.values.password,
-        rememberMe
-      )
-      setOtpState(data)
-      setOtpCode("")
-      startTimers({ expiresIn: data.expiresIn, resendAfter: data.resendAfter })
-    } catch (err) {
-      setServerErrors(extractErrors(err))
-    } finally {
-      setLoading(false)
-    }
-  }
-
   const goBack = () => {
+    setCaptchaAnswer("")
+    startTimers({ expiresIn: 0, resendAfter: 0 })
     setStep(1)
     setOtpState(null)
     setOtpCode("")
@@ -672,7 +637,7 @@ const Login = (props) => {
                           <button
                             className="btn btn-primary btn-block"
                             type="submit"
-                            disabled={loading || securityDelay.seconds > 0 || captchaLoading || !/^\d{6}$/.test(otpCode) || !captcha.captchaToken || !/^\d{6}$/.test(captchaAnswer)}
+                            disabled={expiresLeft <= 0 || loading || securityDelay.seconds > 0 || captchaLoading || !/^\d{6}$/.test(otpCode) || !captcha.captchaToken || !/^\d{6}$/.test(captchaAnswer)}
                           >
                             {loading ? (
                               <>
@@ -702,7 +667,7 @@ const Login = (props) => {
                               ارسال مجدد تا{" "}
                               <span className="fw-bold">{formatTime(resendLeft)}</span>
                             </small>
-                          ) : captcha.enabled ? (
+                          ) : (
                             <button
                               type="button"
                               className="btn btn-link p-0"
@@ -710,15 +675,6 @@ const Login = (props) => {
                               disabled={loading}
                             >
                               بازگشت برای دریافت کد جدید
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              className="btn btn-link p-0"
-                              onClick={handleResend}
-                              disabled={loading}
-                            >
-                              ارسال مجدد کد
                             </button>
                           )}
                         </div>

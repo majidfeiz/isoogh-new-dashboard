@@ -125,3 +125,15 @@ test("429 disables repeated submissions, then only refreshes the captcha", async
   expect(requestPasswordReset).toHaveBeenCalledTimes(1)
   expect(screen.getByLabelText("پاسخ کپچا")).toHaveValue("")
 })
+
+test("clears the OTP and both password fields when the server lifetime ends", async () => {
+  requestPasswordReset.mockResolvedValueOnce({ resetToken: "memory-only", expiresIn: 1, resendAfter: 1, message: "پیام عمومی" })
+  await reachResetStep()
+  const fields = ["کد بازیابی شش‌رقمی", "رمز عبور جدید", "تکرار رمز عبور جدید"].map(label => screen.getByLabelText(label))
+  fields.forEach((field, index) => fireEvent.change(field, { target: { value: index ? "NewPassword123" : "762900" } }))
+  await waitFor(() => expect(fields[0]).toBeDisabled(), { timeout: 3000 })
+  fields.forEach(field => expect(field).toHaveValue(""))
+  expect(screen.getByRole("button", { name: "ثبت رمز جدید" })).toBeDisabled()
+  expect(requestPasswordReset).toHaveBeenCalledTimes(1)
+  expect(resetPassword).not.toHaveBeenCalled()
+})
