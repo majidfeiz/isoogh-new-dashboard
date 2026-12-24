@@ -466,14 +466,14 @@ const authProtectedRoutes = [
   { path: "/parent-tags/:id/users", component: <ParentTagUsers /> },
 
   // Support Forms
-  { path: "/support-forms", component: <SupportFormList /> },
-  { path: "/support-forms/create", component: <SupportFormForm /> },
-  { path: "/support-forms/:id/edit", component: <SupportFormForm /> },
-  { path: "/support-forms/:id", component: <SupportFormDetail /> },
-  { path: "/support-forms/:id/advisers", component: <SupportFormAdvisers /> },
+  { path: "/support-forms", component: <ProtectedRoute permission="support-forms.index"><SupportFormList /></ProtectedRoute> },
+  { path: "/support-forms/create", component: <ProtectedRoute permission="support-forms.create"><SupportFormForm /></ProtectedRoute> },
+  { path: "/support-forms/:id/edit", component: <ProtectedRoute permission="support-forms.update"><ProtectedRoute permission="support-forms.show"><SupportFormForm /></ProtectedRoute></ProtectedRoute> },
+  { path: "/support-forms/:id", component: <ProtectedRoute permission="support-forms.show"><SupportFormDetail /></ProtectedRoute> },
+  { path: "/support-forms/:id/advisers", component: <ProtectedRoute permission="support-forms.show"><SupportFormAdvisers /></ProtectedRoute> },
   {
     path: "/support-forms/:id/advisers/:adviserId/students",
-    component: <SupportFormAdviserStudents />,
+    component: <ProtectedRoute permission="support-forms.show"><SupportFormAdviserStudents /></ProtectedRoute>,
   },
 
   // notifications
