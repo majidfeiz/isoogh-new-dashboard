@@ -1,11 +1,11 @@
 // src/helpers/apiRoutes.jsx
 
 // آدرس بک‌اند Nest (از env که راحت عوض بشه)
-// اولویت با env در زمان build؛ اگر نبود، می‌توان در runtime مقدار window.__ENV__.VITE_API_BASE_URL را ست کرد.
+// تنظیم زمان اجرا به تنظیم زمان ساخت اولویت دارد.
 const runtimeBase =
   typeof window !== "undefined" && window.__ENV__ && window.__ENV__.VITE_API_BASE_URL
 const buildBase = import.meta.env?.VITE_API_BASE_URL
-const defaultBase = "https://napi.isoogh.ir"
+const defaultBase = "https://apiv2.isoogh.ir"
 const normalizeBaseUrl = (value) => String(value || "").trim().replace(/\/+$/, "")
 export const API_BASE_URL = normalizeBaseUrl(runtimeBase || buildBase || defaultBase)
 

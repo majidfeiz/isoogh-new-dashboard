@@ -43,10 +43,10 @@ main.jsx
 
 ## Configuration and authentication
 
-- API base precedence in `src/helpers/apiRoutes.jsx`: `window.__ENV__.VITE_API_BASE_URL` -> build-time `VITE_API_BASE_URL` -> `https://napi.isoogh.ir`.
+- API base precedence in `src/helpers/apiRoutes.jsx`: `window.__ENV__.VITE_API_BASE_URL` -> build-time `VITE_API_BASE_URL` -> `https://apiv2.isoogh.ir`.
 - The Docker/nginx image generates `/env.js` from runtime `VITE_API_BASE_URL` on container start; `index.html` loads it before the React bundle, so changing the container env does not require rebuilding the frontend image.
 - Local backend commonly uses `VITE_API_BASE_URL=http://127.0.0.1:8040`.
-- Swagger: local `http://localhost:8040/api-docs#/`; remote `https://napi.isoogh.ir/api-docs#/`.
+- Swagger: local `http://localhost:8040/api-docs#/`; remote `https://apiv2.isoogh.ir/api-docs#/`.
 - Authentication is hybrid JWT + server-side session management: the frontend sends the signed JWT as `Authorization: Bearer <accessToken>`, while the backend validates that the token `jti` still has an active `login_sessions` row across replicas. Frontend logout calls `POST /auth/logout`, then clears local token/user/permission storage and redirects to `/login`; if logout fails, local auth is still cleared.
 - Access token key: `localStorage.isoogh_access_token` or `sessionStorage.isoogh_access_token` depending on "remember me". The protected-route guard only checks token presence.
 - `AuthContext` loads `/auth/me`, normalizes permission names, and refreshes on mount, focus, and visibility changes.

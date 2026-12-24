@@ -18,7 +18,7 @@ RUN npm install --no-save --legacy-peer-deps @rollup/rollup-linux-x64-gnu@4.52.5
 
 # Build
 COPY . .
-ARG VITE_API_BASE_URL=https://napi.isoogh.ir
+ARG VITE_API_BASE_URL=https://apiv2.isoogh.ir
 ENV VITE_API_BASE_URL=${VITE_API_BASE_URL}
 RUN npm run build
 
@@ -27,7 +27,7 @@ FROM nginx:stable-alpine
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY docker-entrypoint.sh /docker-entrypoint.d/40-runtime-env.sh
 COPY --from=builder /app/dist /usr/share/nginx/html
-ENV VITE_API_BASE_URL=https://napi.isoogh.ir
+ENV VITE_API_BASE_URL=https://apiv2.isoogh.ir
 RUN chmod +x /docker-entrypoint.d/40-runtime-env.sh
 EXPOSE 80
 CMD ["nginx", "-g", "daemon off;"]

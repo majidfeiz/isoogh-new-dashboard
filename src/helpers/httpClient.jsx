@@ -18,6 +18,16 @@ const PERSIAN_STATUS = {
   503: "سرویس موقتاً در دسترس نیست",
 }
 
+function isPanelApi(config) {
+  try {
+    const base = new URL(API_BASE_URL, window.location.origin)
+    const target = new URL(config.url || "", new URL(config.baseURL || base, base))
+    return target.origin === base.origin && !target.pathname.includes("/external-api/v1/")
+  } catch {
+    return false
+  }
+}
+
 const http = axios.create({
   baseURL: API_BASE_URL,
 })
@@ -25,9 +35,7 @@ const http = axios.create({
 http.interceptors.request.use(
   (config) => {
     const token = getAccessToken()
-    const requestUrl = String(config.url || "")
-    const isExternalApiRequest = requestUrl.includes("/external-api/v1/")
-    if (token && !isExternalApiRequest) {
+    if (token && isPanelApi(config)) {
       config.headers.Authorization = `Bearer ${token}`
     }
     return config
@@ -44,7 +52,7 @@ http.interceptors.response.use(
 
     const status = error?.response?.status
 
-    if (status === 401 && !error.config?.preserveAuthOn401) {
+    if (status === 401 && error.config && isPanelApi(error.config) && !error.config.preserveAuthOn401) {
       clearAuthData()
       if (
         typeof window !== "undefined" &&
@@ -52,6 +60,10 @@ http.interceptors.response.use(
       ) {
         window.location.replace("/login")
       }
+    }
+
+    if (status >= 500) {
+      error.response.data = { message: PERSIAN_STATUS[status] || PERSIAN_STATUS[503] }
     }
 
     // اگر پاسخ blob بود و json دارد، تبدیلش کنیم تا message خوانده شود
@@ -103,7 +115,7 @@ http.interceptors.response.use(
       status,
       code: error?.code,
       method: error?.config?.method,
-      url: error?.config?.url,
+
     })
 
     return Promise.reject(error)
