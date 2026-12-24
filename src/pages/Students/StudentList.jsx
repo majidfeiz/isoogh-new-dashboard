@@ -1,7 +1,7 @@
 import { panelFetch } from "../../helpers/panelRequest"
 import SchoolSelect from "../../components/Common/SchoolSelect.jsx";
 // src/pages/Students/StudentList.jsx
-import React, { useEffect, useState, useCallback, useMemo, useRef } from "react";
+import React, { useLayoutEffect, useEffect, useState, useCallback, useMemo, useRef } from "react"
 import {
   Card,
   CardBody,
@@ -59,7 +59,7 @@ const StudentList = () => {
   const auth = useAuth?.();
   document.title = "دانش‌آموزان | داشبورد آیسوق";
 
-  const { saved, saveState } = useListState("students");
+  const { saved, saveState } = useListState(`students:${auth?.user?.id ?? "anonymous"}`)
 
   const [data, setData] = useState([]);
   const [meta, setMeta] = useState({
@@ -116,6 +116,25 @@ const StudentList = () => {
     ? archiveStatusParam
     : "active";
   const [importMode, setImportMode] = useState("create");
+  const canShow = auth?.hasPermission?.("students.show") === true
+  const canEdit = canShow && auth?.hasPermission?.("students.update")
+  const exportRequest = useRef(null)
+  useLayoutEffect(() => {
+    setData([])
+    setMeta(prev => ({ ...prev, total: 0 }))
+    setProfileStudent(null)
+    setTagEditorStudent(null)
+    setTagModalOpen(false)
+    setTagModalItems([])
+    setConfirmAction(null)
+    setExportLoading(false)
+    setExportProgress(null)
+    return () => {
+      requestControllerRef.current?.abort()
+      exportRequest.current?.abort()
+      exportRequest.current = null
+    }
+  }, [filters.schoolId, auth?.user?.id, archiveStatus])
   const canCreate = auth?.hasPermission?.("students.create");
   const canArchive = auth?.hasPermission?.("students.archive");
   const canUnarchive = auth?.hasPermission?.("students.unarchive");
@@ -231,6 +250,7 @@ const StudentList = () => {
           signal: controller.signal,
         });
 
+        if (controller.signal.aborted) return
         setData(res.items || []);
         setMeta(
           res.pagination || {
@@ -241,7 +261,7 @@ const StudentList = () => {
           }
         );
       } catch (e) {
-        if (e?.code === "ERR_CANCELED") return;
+        if (controller.signal.aborted || e?.code === "ERR_CANCELED") return
         console.error("خطا در دریافت دانش‌آموزان", e);
         setData([]);
         setMeta((prev) => ({ ...prev, total: 0 }));
@@ -369,6 +389,9 @@ const StudentList = () => {
   };
 
   const handleExport = async () => {
+    if (exportRequest.current || !auth?.hasPermission?.("students.index")) return
+    const controller = new AbortController()
+    exportRequest.current = controller
     const searchQuery = buildSearchQuery(filters);
     const limit = meta?.total && meta.total > 0 ? meta.total : meta.limit || 200;
 
@@ -391,11 +414,13 @@ const StudentList = () => {
       const url = `${getApiUrl(API_ROUTES.students.export)}?${params.toString()}`;
       const token = getAccessToken();
       const res = await panelFetch(url, {
+        signal: controller.signal,
         headers: {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
       });
 
+      if (controller.signal.aborted) return
       if (!res.ok || !res.body) {
         const txt = await res.text();
         throw new Error(txt || "خطا در خروجی گرفتن دانش‌آموزان");
@@ -420,7 +445,8 @@ const StudentList = () => {
       let carry = "";
 
       while (true) {
-        const { done, value } = await reader.read();
+        const { done, value } = await reader.read()
+        if (controller.signal.aborted) return
         if (done) break;
         const chunkSize = value?.byteLength ?? value?.length ?? 0;
         if (chunkSize > 0) {
@@ -474,16 +500,17 @@ const StudentList = () => {
       link.parentNode.removeChild(link);
       window.URL.revokeObjectURL(urlObject);
       setExportProgress(100);
-    } catch (e) {
-      console.error("خطا در خروجی گرفتن دانش‌آموزان", e);
+    } catch {
+      if (!controller.signal.aborted) toast.error("خطا در خروجی گرفتن دانش‌آموزان")
     } finally {
-      setTimeout(() => {
-        setExportProgress(null);
-        approxTotalRef.current = null;
-      }, 1000);
-      setExportLoading(false);
+      if (exportRequest.current === controller) {
+        exportRequest.current = null
+        setExportProgress(null)
+        approxTotalRef.current = null
+        setExportLoading(false)
+      }
     }
-  };
+  }
 
   const handleCreateClick = () => {
     navigate("/students/create");
@@ -917,7 +944,7 @@ const StudentList = () => {
 
           return (
             <div className="d-flex gap-2">
-              <Button
+              {canShow && <Button
                 color="primary"
                 outline
                 size="sm"
@@ -926,8 +953,8 @@ const StudentList = () => {
               >
                 <i className="bx bx-id-card ms-1" aria-hidden="true" />
                 پرونده دانش‌آموز
-              </Button>
-              {!isArchived && (
+              </Button>}
+              {!isArchived && canEdit && (
                 <Button
                   color="warning"
                   size="sm"
@@ -969,6 +996,8 @@ const StudentList = () => {
     [
       archiveStatus,
       canArchive,
+      canShow,
+      canEdit,
       canUnarchive,
       canViewStudentTags,
       handleEdit,

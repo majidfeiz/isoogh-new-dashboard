@@ -428,9 +428,9 @@ const authProtectedRoutes = [
   { path: "/users/:id/permissions", component: <UserPermissions /> },
 
   // Students
-  { path: "/students", component: <StudentList /> },
-  { path: "/students/create", component: <StudentForm /> },
-  { path: "/students/:id/edit", component: <StudentForm /> },
+  { path: "/students", component: <ProtectedRoute permission="students.index"><StudentList /></ProtectedRoute> },
+  { path: "/students/create", component: <ProtectedRoute permission="students.create"><StudentForm /></ProtectedRoute> },
+  { path: "/students/:id/edit", component: <ProtectedRoute permission="students.update"><ProtectedRoute permission="students.show"><StudentForm /></ProtectedRoute></ProtectedRoute> },
   { path: "/settings/integrations/school-sms", component: <ProtectedRoute permissionAny={["school-sms.settings.show", "school-sms.templates.index"]}><SchoolSmsSettings /></ProtectedRoute> },
   { path: "/settings/integrations/school-sms/system-templates", component: <ProtectedRoute permission="school-sms.settings.activate"><SystemSmsTemplates /></ProtectedRoute> },
   { path: "/school-sms/jobs", component: <ProtectedRoute permission="school-sms.settings.activate"><SchoolSmsOperations /></ProtectedRoute> },
@@ -446,7 +446,7 @@ const authProtectedRoutes = [
   { path: "/data-managers/:id/edit", component: <ProtectedRoute permission="data-managers.update"><DataManagerForm /></ProtectedRoute> },
 
   // Advisers
-  { path: "/advisers", component: <AdviserList /> },
+  { path: "/advisers", component: <ProtectedRoute permission="advisers.index"><AdviserList /></ProtectedRoute> },
   { path: "/advisers/:adviserId/students", component: <AdviserStudents /> },
 
   // Schools

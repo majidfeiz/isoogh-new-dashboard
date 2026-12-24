@@ -246,7 +246,7 @@ const downloadFilename = (header, fallback) => {
 export const exportIncomingCalls = async (format, params = {}) => {
   const route = format === "xlsx" ? API_ROUTES.incomingCalls.exportXlsx : API_ROUTES.incomingCalls.exportCsv
   const response = await apiGet(getApiUrl(route), {
-    params: buildIncomingCallParams(params, false), paramsSerializer: { serialize: serializeReportParams }, responseType: "blob", timeout: 60000, ...options,
+    signal: params.signal, params: buildIncomingCallParams(params, false), paramsSerializer: { serialize: serializeReportParams }, responseType: "blob", timeout: 60000, ...options,
   })
   return {
     blob: response.data,

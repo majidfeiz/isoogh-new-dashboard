@@ -3,7 +3,7 @@ import SchoolSelect from "../../components/Common/SchoolSelect.jsx"
 // src/pages/Advisers/AdviserList.jsx
 import React, {
   useCallback,
-  useEffect,
+  useLayoutEffect, useEffect,
   useMemo,
   useRef,
   useState,
@@ -92,7 +92,7 @@ const AdviserList = () => {
   const navigate = useNavigate()
   const auth = useAuth?.()
 
-  const { saved, saveState } = useListState("advisers")
+  const { saved, saveState } = useListState(`advisers:${auth?.user?.id ?? "anonymous"}`)
 
   const [data, setData] = useState([])
   const [meta, setMeta] = useState({
@@ -129,6 +129,16 @@ const AdviserList = () => {
   const [subordinatesAdviser, setSubordinatesAdviser] = useState(null)
   const [createImportModal, setCreateImportModal] = useState(false)
   const [createImportMode, setCreateImportMode] = useState("register")
+  useLayoutEffect(() => {
+    setData([])
+    setSubordinatesAdviser(null)
+    setExportLoading(false)
+    setExportProgress(null)
+    return () => {
+      exportRequest.current?.abort()
+      exportRequest.current = null
+    }
+  }, [filters.schoolId, auth?.user?.id])
   const canCreate = auth?.hasPermission?.("advisers.create") === true
   const canShow = auth?.hasPermission?.("advisers.show") === true
   const canUpdate = auth?.hasPermission?.("advisers.update") === true
@@ -367,14 +377,16 @@ const AdviserList = () => {
     setExportLoading(format)
     setExportProgress(null)
     try {
-      const file = await exportAdvisers(format, listRequest.current.params, setExportProgress, controller.signal)
+      const file = await exportAdvisers(format, listRequest.current.params, progress => { if (!controller.signal.aborted) setExportProgress(progress) }, controller.signal)
       if (!controller.signal.aborted) saveAdvisersExport(file)
     } catch {
       if (!controller.signal.aborted) toast.error("دانلود خروجی مشاوران انجام نشد. دوباره تلاش کنید.")
     } finally {
-      exportRequest.current = null
-      setExportLoading(false)
-      setExportProgress(null)
+      if (exportRequest.current === controller) {
+        exportRequest.current = null
+        setExportLoading(false)
+        setExportProgress(null)
+      }
     }
   }
 

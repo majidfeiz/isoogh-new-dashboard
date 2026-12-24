@@ -3,7 +3,7 @@ import React from "react"
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 import IncomingCallList from "./IncomingCallList.jsx"
-import { getIncomingCalls } from "../../services/incomingCallService.jsx"
+import { getIncomingCalls, exportIncomingCalls, saveIncomingCallsExport } from "../../services/incomingCallService.jsx"
 import { useAuth } from "../../context/AuthContext.jsx"
 import { getSupportForms } from "../../services/supportFormService.jsx"
 
@@ -19,12 +19,16 @@ jest.mock("../../services/supportFormService.jsx", () => ({ getSupportForms: jes
 jest.mock("../../components/Common/Breadcrumb.jsx", () => () => null)
 jest.mock("../../components/Common/Paginations.jsx", () => () => null)
 jest.mock("../../services/schoolService.jsx", () => ({ getSchools: jest.fn() }))
-jest.mock("./IncomingCallsCommon.jsx", () => ({
-  SchoolPicker: () => <div>مجموعه</div>,
-  RequestState: () => null,
-  formatDuration: jest.requireActual("./IncomingCallsCommon.jsx").formatDuration,
-  formatDateTime: jest.requireActual("./IncomingCallsCommon.jsx").formatDateTime,
-}))
+jest.mock("./IncomingCallsCommon.jsx", () => {
+  const SchoolPicker = ({ onChange }) => <button onClick={() => onChange("146")}>مجموعه</button>
+  SchoolPicker.propTypes = { onChange: require("prop-types").func.isRequired }
+  return {
+    SchoolPicker,
+    RequestState: () => null,
+    formatDuration: jest.requireActual("./IncomingCallsCommon.jsx").formatDuration,
+    formatDateTime: jest.requireActual("./IncomingCallsCommon.jsx").formatDateTime,
+  }
+})
 jest.mock("react-multi-date-picker", () => ({
   __esModule: true,
   default: () => null,
@@ -189,4 +193,43 @@ test("phone-only calls are labeled without a missing submission warning", async 
   render(<MemoryRouter initialEntries={["/incoming-calls?schoolId=94"]}><IncomingCallList /></MemoryRouter>)
   await screen.findByText("تلفنی، بدون فرم")
   expect(screen.queryByText("ثبت نشده")).toBeNull()
+})
+
+test.each(["CSV", "Excel"])("does not save a late %s after changing schools", async format => {
+  useAuth.mockReturnValue({ user: { id: 8, roles: ["manager"] }, hasPermission: () => true })
+  getIncomingCalls.mockResolvedValue({ items: [], pagination: { page: 1, total: 0, lastPage: 1 } })
+  let finish
+  exportIncomingCalls.mockReturnValueOnce(new Promise(resolve => { finish = resolve }))
+  render(<MemoryRouter initialEntries={["/incoming-calls?schoolId=94"]}><IncomingCallList /></MemoryRouter>)
+  fireEvent.click(screen.getByRole("button", { name: "خروجی " + format }))
+  const { signal, schoolId } = exportIncomingCalls.mock.calls[0][1]
+  expect(schoolId).toBe("94")
+  fireEvent.click(screen.getByRole("button", { name: "مجموعه" }))
+  await waitFor(() => expect(getIncomingCalls).toHaveBeenLastCalledWith(expect.objectContaining({ schoolId: "146" })))
+  expect(signal.aborted).toBe(true)
+  await act(async () => finish({ filename: "old" }))
+  expect(saveIncomingCallsExport).not.toHaveBeenCalled()
+})
+
+test.each(["incoming-calls.index", "incoming-calls.export"])("one grant alone cannot export (%s)", async grant => {
+  useAuth.mockReturnValue({ user: { id: 8 }, hasPermission: key => key === grant })
+  getIncomingCalls.mockResolvedValue({ items: [], pagination: { page: 1, total: 0, lastPage: 1 } })
+  render(<MemoryRouter initialEntries={["/incoming-calls?schoolId=94"]}><IncomingCallList /></MemoryRouter>)
+  await waitFor(() => expect(getIncomingCalls).toHaveBeenCalled())
+  expect(screen.queryByRole("button", { name: /خروجی/ })).toBeNull()
+})
+
+test("late results from the previous school cannot replace the selected report", async () => {
+  const page = src => ({ items: [{ id: 1, src }], pagination: { page: 1, total: 1, lastPage: 1 } })
+  let finish
+  getIncomingCalls.mockReturnValueOnce(new Promise(resolve => { finish = resolve }))
+    .mockResolvedValue(page("09120000146"))
+  render(<MemoryRouter initialEntries={["/incoming-calls?schoolId=94"]}><IncomingCallList /></MemoryRouter>)
+  const { signal } = getIncomingCalls.mock.calls[0][0]
+  fireEvent.click(screen.getByRole("button", { name: "مجموعه" }))
+  expect(await screen.findByText("09120000146")).toBeInTheDocument()
+  await act(async () => finish(page("09120000094")))
+  expect(signal.aborted).toBe(true)
+  expect(screen.queryByText("09120000094")).toBeNull()
+  expect(screen.getByText("09120000146")).toBeInTheDocument()
 })
