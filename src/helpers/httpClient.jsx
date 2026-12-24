@@ -36,7 +36,14 @@ http.interceptors.request.use(
 )
 
 http.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const config = response.config
+    const authorization = config?.headers?.Authorization
+    if (authorization && isPanelApi(config) && authorization !== `Bearer ${getAccessToken()}`) {
+      throw new axios.CanceledError("نشست درخواست تغییر کرده است")
+    }
+    return response
+  },
   async (error) => {
     if (error?.code === "ERR_CANCELED") {
       return Promise.reject(error)

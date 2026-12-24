@@ -51,12 +51,34 @@ test.each([
   const { panelFetch } = require("./panelRequest")
   const original = window.fetch
   try {
-    window.fetch = jest.fn()
+    window.fetch = jest.fn().mockResolvedValue({ ok: true })
     await panelFetch(url, { headers: { Authorization: "Bearer fixture", Accept: "audio/*" } })
     const options = window.fetch.mock.calls[0][1]
     expect(options.headers.Authorization).toBe(expected)
     expect(options.headers.Accept).toBe("audio/*")
     expect(options.credentials).toBe("omit")
+  } finally {
+    window.fetch = original
+  }
+})
+
+test("ignores successful responses from a previous account", async () => {
+  await expect(http.get("/users", {
+    adapter: config => {
+      config.headers.Authorization = "Bearer previous"
+      return Promise.resolve({ config, data: ["previous"], status: 200 })
+    },
+  })).rejects.toMatchObject({ code: "ERR_CANCELED" })
+})
+
+test("discards downloads belonging to a previous account", async () => {
+  const { panelFetch } = require("./panelRequest")
+  const original = window.fetch
+  try {
+    window.fetch = jest.fn().mockResolvedValue({ ok: true })
+    await expect(panelFetch("https://apiv2.isoogh.ir/export", {
+      headers: { Authorization: "Bearer previous" },
+    })).rejects.toMatchObject({ name: "AbortError" })
   } finally {
     window.fetch = original
   }

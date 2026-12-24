@@ -1,30 +1,27 @@
 // src/components/Common/ImpersonationBanner.jsx
-import React, { useState } from "react";
-import { Button, Spinner } from "reactstrap";
-import { useNavigate } from "react-router-dom";
-import { useAuth } from "../../context/AuthContext.jsx";
+import React, { useState } from "react"
+import { Button, Spinner } from "reactstrap"
+import { useNavigate } from "react-router-dom"
+import { useAuth } from "../../context/AuthContext.jsx"
 
 const ImpersonationBanner = () => {
-  const { isSwitched, user, originalUser, switchBack } = useAuth();
-  const navigate = useNavigate();
-  const [loading, setLoading] = useState(false);
+  const { isSwitched, user, originalUser, switchBack } = useAuth()
+  const navigate = useNavigate()
+  const [loading, setLoading] = useState(false)
 
-  if (!isSwitched) return null;
+  if (!isSwitched) return null
 
   const handleSwitchBack = async () => {
-    setLoading(true);
+    setLoading(true)
     try {
-      await switchBack();
-      navigate("/users");
-    } catch (e) {
-      const status = e?.response?.status;
-      if (status === 401) {
-        navigate("/login");
-      }
+      await switchBack()
+      navigate("/users")
+    } catch {
+      // Only the HTTP interceptor can redirect the matching session on 401.
     } finally {
-      setLoading(false);
+      setLoading(false)
     }
-  };
+  }
 
   return (
     <div
@@ -49,7 +46,7 @@ const ImpersonationBanner = () => {
       <span>
         ⚠️ شما اکنون به عنوان{" "}
         <strong>{user?.name || user?.username || "کاربر"}</strong> وارد شده‌اید
-        {originalUser?.name ? ` (ادمین اصلی: ${originalUser.name})` : ""}
+        {originalUser?.name ? ` (حساب اصلی: ${originalUser.name})` : ""}
       </span>
       <Button
         size="sm"
@@ -68,7 +65,7 @@ const ImpersonationBanner = () => {
         )}
       </Button>
     </div>
-  );
-};
+  )
+}
 
-export default ImpersonationBanner;
+export default ImpersonationBanner

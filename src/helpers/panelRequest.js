@@ -1,3 +1,4 @@
+import { getAccessToken } from "./authStorage.jsx"
 import { API_BASE_URL } from "../helpers/apiRoutes.jsx"
 
 export function isPanelApi({ url, baseURL }, api = API_BASE_URL) {
@@ -21,5 +22,11 @@ export function panelFetch(url, options = {}) {
       if (key.toLowerCase() === "authorization") delete headers[key]
     }
   }
-  return fetch(url, { ...options, headers, credentials: "omit" })
+  const authorization = headers.Authorization
+  return fetch(url, { ...options, headers, credentials: "omit" }).then(response => {
+    if (authorization && authorization !== `Bearer ${getAccessToken()}`) {
+      throw new DOMException("نشست درخواست تغییر کرده است", "AbortError")
+    }
+    return response
+  })
 }
