@@ -110,3 +110,18 @@ test("clears prior auth and redirects after a successful reset", async () => {
   await waitFor(() => expect(clearAuthData).toHaveBeenCalled())
   expect(await screen.findByText("رمز عبور با موفقیت تغییر کرد؛ با رمز جدید وارد شوید")).toBeInTheDocument()
 })
+
+test("429 disables repeated submissions, then only refreshes the captcha", async () => {
+  requestPasswordReset.mockRejectedValueOnce({ response: { status: 429, headers: { "retry-after": "1" } } })
+  renderPage()
+  fireEvent.change(await screen.findByLabelText("نام کاربری یا شماره موبایل"), { target: { value: "demo" } })
+  fireEvent.change(screen.getByLabelText("پاسخ کپچا"), { target: { value: "۲۲۲۲۲۲" } })
+  const button = screen.getByRole("button", { name: "ارسال کد بازیابی" })
+  fireEvent.click(button)
+  expect(await screen.findByText("0:01")).toBeInTheDocument()
+  expect(button).toBeDisabled()
+  fireEvent.submit(button.closest("form"))
+  await waitFor(() => expect(getLoginCaptcha).toHaveBeenCalledTimes(2), { timeout: 3000 })
+  expect(requestPasswordReset).toHaveBeenCalledTimes(1)
+  expect(screen.getByLabelText("پاسخ کپچا")).toHaveValue("")
+})

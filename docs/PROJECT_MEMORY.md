@@ -126,3 +126,8 @@ Use `apiPatch` for partial updates and `getApiUrl(API_ROUTES...)` for every endp
 - Update this memory only when architecture, commands, conventions, domain ownership, or a durable baseline changes.
 
 - Incoming supporter answer sheets use `/incoming-calls/my-submissions` with `incoming-calls.result.update`. Data stays local to the current account and school, and the backend scopes list/detail/patch to the owning supporter. Persian date boundaries are passed unchanged to these endpoints; only changed answers are patched.
+
+## Test dashboard deployment
+- newdash.isoogh.ir tracks develop. Security work stays on security until explicitly integrated.
+- Set VITE_API_BASE_URL explicitly in the test runtime or dedicated test build. Runtime wins. Missing or invalid HTTPS configuration prevents mounting the test panel. Do not infer the test API from the hostname.
+- Docker leaves the API address unset by default. The fallback in src/helpers/apiBase.js applies outside newdash.

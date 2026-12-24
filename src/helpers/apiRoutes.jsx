@@ -1,3 +1,4 @@
+import { resolveApiBase } from "./apiBase"
 // src/helpers/apiRoutes.jsx
 
 // آدرس بک‌اند Nest (از env که راحت عوض بشه)
@@ -5,15 +6,12 @@
 const runtimeBase =
   typeof window !== "undefined" && window.__ENV__ && window.__ENV__.VITE_API_BASE_URL
 const buildBase = import.meta.env?.VITE_API_BASE_URL
-const defaultBase = "https://apiv2.isoogh.ir"
-const normalizeBaseUrl = (value) => String(value || "").trim().replace(/\/+$/, "")
-export const API_BASE_URL = normalizeBaseUrl(runtimeBase || buildBase || defaultBase)
+export const API_BASE_URL = resolveApiBase(
+  typeof window === "undefined" ? "" : window.location.hostname,
+  runtimeBase,
+  buildBase
+)
 
-if (!API_BASE_URL) {
-  // هشدار برای توسعه: بدون base URL اپ کار نمی‌کند
-  // eslint-disable-next-line no-console
-  console.warn("[API] VITE_API_BASE_URL is not set. Set it in .env or window.__ENV__")
-}
 // ورژن‌ها
 export const API_VERSION = {
   v1: "",
