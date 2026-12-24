@@ -1,3 +1,4 @@
+import React from "react"
 import { isPanelApi } from "./panelRequest"
 // src/helpers/httpClient.jsx
 
@@ -50,6 +51,22 @@ http.interceptors.response.use(
     }
 
     const status = error?.response?.status
+
+    if (status === 403 && error.response?.data?.code === "RECENT_LOGIN_REQUIRED") {
+      const current = getAccessToken()
+      if (current && error.config?.headers?.Authorization === `Bearer ${current}` && isPanelApi(error.config)) {
+        toast.warning(
+          <div dir="rtl">
+            <p>عملیات انجام نشد. با حساب اصلی وارد شوید و ظرف پنج دقیقه دوباره تأیید کنید. با خروج، تغییرات ذخیره‌نشده از دست می‌روند.</p>
+            <button type="button" className="btn btn-warning btn-sm" onClick={() => {
+              if (getAccessToken() === current) window.location.assign("/logout")
+            }}>خروج و ورود مجدد</button>
+          </div>,
+          { toastId: "admin-recent-login", autoClose: 15000, closeOnClick: true }
+        )
+      }
+      return Promise.reject(error)
+    }
 
     if (status === 401 && getAccessToken() && error.config?.headers?.Authorization === `Bearer ${getAccessToken()}` && isPanelApi(error.config) && !error.config.preserveAuthOn401) {
       clearAuthData()

@@ -1,3 +1,4 @@
+import { toast } from "react-toastify"
 import http from "./httpClient.jsx"
 import { clearAuthData } from "./authStorage.jsx"
 
@@ -5,7 +6,7 @@ import { clearAuthData } from "./authStorage.jsx"
 jest.mock("axios", () => jest.requireActual("../../node_modules/axios/dist/browser/axios.cjs"))
 jest.mock("../helpers/apiRoutes.jsx", () => ({ API_BASE_URL: "https://apiv2.isoogh.ir" }))
 jest.mock("./authStorage.jsx", () => ({ getAccessToken: () => "fixture", clearAuthData: jest.fn() }))
-jest.mock("react-toastify", () => ({ toast: { error: jest.fn() } }))
+jest.mock("react-toastify", () => ({ toast: { error: jest.fn(), warning: jest.fn() } }))
 
 test.each([
   ["/auth/me", "Bearer fixture"],
@@ -82,4 +83,16 @@ test("discards downloads belonging to a previous account", async () => {
   } finally {
     window.fetch = original
   }
+})
+
+test.each(["fixture", "previous"])("only the current admin receives a manual login prompt for %s", async token => {
+  jest.clearAllMocks()
+  const adapter = jest.fn(config => {
+    config.headers.Authorization = `Bearer ${token}`
+    return Promise.reject({ config, response: { status: 403, data: { code: "RECENT_LOGIN_REQUIRED" } } })
+  })
+  await expect(http.post("/auth/admin/sessions/execute-revoke-all", {}, { adapter, silent: true })).rejects.toBeDefined()
+  expect(adapter).toHaveBeenCalledTimes(1)
+  expect(toast.warning).toHaveBeenCalledTimes(token === "fixture" ? 1 : 0)
+  expect(clearAuthData).not.toHaveBeenCalled()
 })
