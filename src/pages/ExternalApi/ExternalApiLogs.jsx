@@ -1,3 +1,4 @@
+import { useAuth } from "../../context/AuthContext.jsx"
 import React, { useCallback, useEffect, useState } from "react";
 import {
   Badge,
@@ -28,6 +29,8 @@ const formatDateTime = (value) => {
 
 const ExternalApiLogs = () => {
   const navigate = useNavigate();
+  const { hasPermission } = useAuth()
+  const canList = hasPermission("external-api.index")
   document.title = "لاگ API خارجی | داشبورد آیسوق";
 
   const [clients, setClients] = useState([]);
@@ -37,10 +40,11 @@ const ExternalApiLogs = () => {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
+    if (!canList) return
     getExternalApiClients()
       .then(setClients)
       .catch(() => {});
-  }, []);
+  }, [canList])
 
   const fetchLogs = useCallback(
     async (page = 1) => {
@@ -81,16 +85,16 @@ const ExternalApiLogs = () => {
                 </div>
                 <div className="d-flex align-items-center gap-2">
                   {loading && <Spinner size="sm" color="primary" />}
-                  <Button color="light" size="sm" onClick={() => navigate("/external-api-clients")}>
+                  {canList && <Button color="light" size="sm" onClick={() => navigate("/external-api-clients")}>
                     <i className="bx bx-arrow-back me-1" />
                     بازگشت به لیست
-                  </Button>
+                  </Button>}
                 </div>
               </CardHeader>
 
               <CardBody>
                 <Row className="g-3 align-items-end mb-4">
-                  <Col md={4}>
+                  {canList && <Col md={4}>
                     <Label>فیلتر بر اساس کلاینت</Label>
                     <Input
                       type="select"
@@ -102,7 +106,7 @@ const ExternalApiLogs = () => {
                         <option key={c.id} value={c.id}>{c.name}</option>
                       ))}
                     </Input>
-                  </Col>
+                  </Col>}
                   <Col md={2}>
                     <Button color="light" onClick={() => fetchLogs(1)} disabled={loading}>
                       بروزرسانی

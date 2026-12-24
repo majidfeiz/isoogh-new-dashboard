@@ -1,3 +1,4 @@
+import ExternalAccess from "../pages/ExternalApi/ExternalAccess"
 import React from "react";
 import { Navigate } from "react-router-dom";
 
@@ -518,10 +519,10 @@ const authProtectedRoutes = [
   { path: "/backups", component: <ProtectedRoute permission="backups.execute"><BackupPage /></ProtectedRoute> },
 
   // external api clients
-  { path: "/external-api-clients", component: <ExternalApiClientList /> },
-  { path: "/external-api-clients/logs", component: <ExternalApiLogs /> },
-  { path: "/external-api-clients/docs", component: <ExternalApiDocs /> },
-  { path: "/external-api-clients/:id", component: <ExternalApiClientDetail /> },
+  { path: "/external-api-clients", component: <ExternalAccess permission="external-api.index"><ExternalApiClientList /></ExternalAccess> },
+  { path: "/external-api-clients/logs", component: <ExternalAccess permission="external-api.logs"><ExternalApiLogs /></ExternalAccess> },
+  { path: "/external-api-clients/docs", component: <ExternalAccess permission="external-api.index"><ExternalApiDocs /></ExternalAccess> },
+  { path: "/external-api-clients/:id", component: <ExternalAccess permission="external-api.show"><ExternalApiClientDetail /></ExternalAccess> },
 
   // voip webhooks
   { path: "/voip-webhooks", component: <VoipWebhookList /> },

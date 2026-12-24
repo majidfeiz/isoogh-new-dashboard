@@ -479,7 +479,7 @@ const SidebarContent = (props) => {
         type: "group",
         label: "API خارجی",
         icon: "bx bx-key",
-        permissionAny: ["external-api.index", "external-api.create", "external-api.logs"],
+        permissionAny: ["external-api.index", "external-api.logs"],
         children: [
           {
             label: "کلاینت‌های API",
