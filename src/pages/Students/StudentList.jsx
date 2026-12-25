@@ -169,7 +169,7 @@ const StudentList = () => {
         uploadLabel: "آپلود و آرشیو",
         successLabel: "آرشیو گروهی با موفقیت ثبت شد",
         supportedColumns: "username (الزامی)",
-        helpText: "Sheet اول فایل باید ستون username داشته باشد. اعتبارسنجی username در بک‌اند انجام می‌شود.",
+        helpText: "Sheet اول فایل باید ستون username داشته باشد. با آرشیو، نشست‌های فعال و کدهای یک‌بارمصرف استفاده‌نشده دانش‌آموزان باطل می‌شوند.",
       };
     }
 
@@ -1701,7 +1701,7 @@ const StudentList = () => {
         onDeleteClick={handleConfirmAction}
         message={
           confirmAction?.type === "archive"
-            ? "آیا از آرشیو این دانش‌آموز مطمئن هستید؟"
+            ? "این دانش‌آموز آرشیو شود؟ نشست‌های فعال و کدهای یک‌بارمصرف استفاده‌نشده باطل می‌شوند."
             : "آیا از بازگردانی این دانش‌آموز مطمئن هستید؟"
         }
         confirmText={confirmAction?.type === "archive" ? "آرشیو" : "بازگردانی"}
