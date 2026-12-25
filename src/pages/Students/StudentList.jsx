@@ -34,6 +34,7 @@ import StudentTagsModal from "./StudentTagsModal.jsx";
 import StudentTagEditButton from "./StudentTagEditButton.jsx";
 import UsernameAsPhoneSwitch from "./UsernameAsPhoneSwitch.jsx";
 import {
+  studentImportSummary,
   allowedStudentImports,
   appendStudentCreateImportFields,
   DEFAULT_USE_USERNAME_AS_PHONE,
@@ -1027,6 +1028,8 @@ const StudentList = () => {
     [fetchData, filters, saveState]
   );
 
+  const summary = studentImportSummary(importResult)
+
   return (
     <div className="page-content">
       <div className="container-fluid">
@@ -1102,27 +1105,10 @@ const StudentList = () => {
                 )}
 
                 {importResult && (
-                  <Alert
-                    color={
-                      importResult.status === "failed"
-                        ? "danger"
-                        : importResult.failedRows > 0
-                        ? "warning"
-                        : "success"
-                    }
-                    className="mb-3"
-                  >
+                  <Alert color={summary.color} className="mb-3">
                     <div className="d-flex align-items-center gap-2 flex-wrap mb-2">
-                      <i
-                        className={`bx ${importResult.status === "failed" ? "bx-x-circle" : importResult.failedRows > 0 ? "bx-error" : "bx-check-circle"} fs-5`}
-                      />
-                      <strong>
-                        {importResult.status === "failed"
-                          ? "ایمپورت ناموفق بود"
-                          : importResult.failedRows > 0
-                          ? "ایمپورت با خطاهای جزئی انجام شد"
-                          : "ایمپورت با موفقیت انجام شد"}
-                      </strong>
+                      <i className={`bx ${summary.icon} fs-5`} />
+                      <strong>{summary.title}</strong>
                       {importResult.logId != null && (
                         <span className="text-muted small">شناسه لاگ: {importResult.logId}</span>
                       )}
@@ -1147,6 +1133,12 @@ const StudentList = () => {
                         </span>
                       )}
                     </div>
+                    {summary.conflicts && (
+                      <div className="mt-2">
+                        ثبت هم‌زمان برای ردیف‌های زیر در گزارش ورود فایل شناسایی شد. پس از بررسی فهرست دانش‌آموزان، فقط ردیف‌های لازم را دوباره ارسال کنید.
+                        <div className="mt-1 text-break" style={{ maxHeight: 120, overflowY: "auto" }}>{summary.conflicts}</div>
+                      </div>
+                    )}
                     {importResult.errorMessage && (
                       <div className="mt-2 small text-muted">{importResult.errorMessage}</div>
                     )}

@@ -1,4 +1,5 @@
 import {
+  studentImportSummary,
   allowedStudentImports,
   appendStudentCreateImportFields,
   DEFAULT_USE_USERNAME_AS_PHONE,
@@ -77,4 +78,11 @@ test("Excel actions follow student permissions and the active archive filter", (
   expect(allowedStudentImports("all", { canArchive: true })).toEqual(["archive"])
   expect(allowedStudentImports("active", { canUnarchive: true })).toEqual([])
   expect(allowedStudentImports("all", {})).toEqual([])
+})
+
+test("reports partial student imports with registration conflicts separately from complete failure", () => {
+  const result = { status: "failed", processedRows: 499, failedRows: 1, conflictRowNumbers: [8] }
+  expect(studentImportSummary(result)).toMatchObject({ color: "warning", conflicts: "۸" })
+  expect(studentImportSummary({ ...result, processedRows: 0 }).color).toBe("danger")
+  expect(studentImportSummary({ status: "success" })).toMatchObject({ color: "success", conflicts: "" })
 })

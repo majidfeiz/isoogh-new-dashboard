@@ -64,3 +64,15 @@ export function allowedStudentImports(status, { canCreate, canArchive, canUnarch
   if (canUnarchive && (status === "archived" || status === "all")) modes.push("unarchive")
   return modes
 }
+
+export function studentImportSummary(result) {
+  if (!result) return null
+  const failures = Number(result.failedRows) > 0 || result.status === "failed"
+  const partial = Number(result.processedRows) > 0 && Number(result.failedRows) > 0
+  const conflicts = Array.isArray(result.conflictRowNumbers)
+    ? result.conflictRowNumbers.filter(n => Number.isSafeInteger(n) && n > 1).map(n => n.toLocaleString("fa-IR", { useGrouping: false })).join("، ")
+    : ""
+  if (partial) return { color: "warning", icon: "bx-error", title: "بخشی از ردیف‌ها ثبت شد", conflicts }
+  if (failures) return { color: "danger", icon: "bx-x-circle", title: "ورود فایل ناموفق بود", conflicts }
+  return { color: "success", icon: "bx-check-circle", title: "ورود فایل با موفقیت انجام شد", conflicts }
+}
