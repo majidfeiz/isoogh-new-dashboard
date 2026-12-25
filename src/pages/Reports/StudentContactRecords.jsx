@@ -1,5 +1,5 @@
-import SchoolSelect from "../../components/Common/SchoolSelect.jsx";
-import React, { useCallback, useEffect, useMemo, useState } from "react"
+import SchoolSelect from "../../components/Common/SchoolSelect.jsx"
+import React, { useCallback, useEffect, useMemo, useLayoutEffect, useRef, useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
 import { Badge, Button, Card, CardBody, CardHeader, Col, Input, Label, Row, Table } from "reactstrap"
 
@@ -9,7 +9,6 @@ import TableContainer from "../../components/Common/TableContainer.jsx"
 import AccessDenied from "../DynamicReports/AccessDenied.jsx"
 import { useAuth } from "../../context/AuthContext.jsx"
 import { getParentTags } from "../../services/parentTagService.jsx"
-import { getSchools } from "../../services/schoolService.jsx"
 import { getSupportForms } from "../../services/supportFormService.jsx"
 import {
   exportStudentContactRecords,
@@ -18,7 +17,6 @@ import {
 import {
   globalRowNumber,
   getStudentRecordId,
-  isAdminReportUser,
   isAllowedReportUser,
   parseRecordQuery,
   resetRecordQuery,
@@ -39,11 +37,11 @@ const StudentContactRecords = () => {
   const [data, setData] = useState({ items: [], meta: {} })
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState("")
+  const download = useRef(null)
+  const [retry, setRetry] = useState(0)
   const [exporting, setExporting] = useState(false)
   const [tags, setTags] = useState([])
   const [forms, setForms] = useState([])
-  const [schools, setSchools] = useState([])
-  const isAdmin = isAdminReportUser(user)
   const canView = isAllowedReportUser(user) && hasPermission("reports.student-contact-records.index")
   const canShow = hasPermission("reports.student-contact-records.show")
   const canExport = hasPermission("reports.student-contact-records.export")
@@ -53,44 +51,57 @@ const StudentContactRecords = () => {
   const load = useCallback((signal) => {
     setLoading(true)
     setError("")
-    const params = { ...query, schoolId: isAdmin ? query.schoolId : "" }
+    const params = query
     return getStudentContactRecords(params, signal)
-      .then(setData)
+      .then(result => { if (!signal.aborted) setData(result) })
       .catch((requestError) => {
         if (signal?.aborted || requestError?.code === "ERR_CANCELED") return
         setError(requestError?.response?.status === 403 ? "403" : "دریافت لیست دانش‌آموزان با خطا مواجه شد.")
       })
       .finally(() => { if (!signal?.aborted) setLoading(false) })
-  }, [isAdmin, query])
+  }, [query])
 
-  useEffect(() => {
-    if (!canView) return
+  useLayoutEffect(() => {
+    setExporting(false)
+    return () => {
+      download.current?.abort()
+      download.current = null
+    }
+  }, [query, user?.id, canExport, canView])
+
+  useLayoutEffect(() => {
+    setData({ items: [], meta: {} })
+    if (!canView) return undefined
     const controller = new AbortController()
     load(controller.signal)
     return () => controller.abort()
-  }, [canView, load])
+  }, [canView, load, retry, user?.id])
 
   useEffect(() => {
     if (!canView) return
     getParentTags({ page: 1, limit: 100 }).then((result) => setTags(result.items || [])).catch(() => setTags([]))
     getSupportForms({ page: 1, limit: 100 }).then((result) => setForms(result.items || [])).catch(() => setForms([]))
-    if (isAdmin) getSchools({ page: 1, limit: 100 }).then((result) => setSchools(result.items || [])).catch(() => setSchools([]))
-  }, [canView, isAdmin])
+  }, [canView, user?.id])
 
   const applyFilters = () => setSearchParams(serializeRecordQuery({ ...query, ...draft, page: 1 }))
   const showAll = () => setSearchParams(serializeRecordQuery(resetRecordQuery()))
   const updateQuery = (updates) => setSearchParams(serializeRecordQuery({ ...query, ...updates }))
 
   const handleExport = async () => {
-    if (exporting) return
+    if (!canView || !canExport || download.current) return
+    const controller = new AbortController()
+    download.current = controller
     setExporting(true)
     try {
-      const blob = await exportStudentContactRecords({ ...query, schoolId: isAdmin ? query.schoolId : "" })
-      saveRecordBlob(blob)
+      const blob = await exportStudentContactRecords(query, controller.signal)
+      if (!controller.signal.aborted) saveRecordBlob(blob)
     } catch {
       // The shared HTTP client displays the API error.
     } finally {
-      setExporting(false)
+      if (download.current === controller) {
+        download.current = null
+        setExporting(false)
+      }
     }
   }
 
@@ -144,10 +155,10 @@ const StudentContactRecords = () => {
             value={draft.formId} onChange={(event) => setDraft((current) => ({ ...current, formId: event.target.value }))}>
             <option value="">همه فرم‌ها</option>{forms.map((item) => <option key={item.id} value={item.id}>{optionLabel(item)}</option>)}
           </Input></Col>
-          {isAdmin && <Col xl="2" md="6"><Label for="student-record-school">مدرسه</Label><SchoolSelect id="student-record-school" 
-            value={draft.schoolId} onChange={(event) => setDraft((current) => ({ ...current, schoolId: event.target.value }))}>
-            <option value="">همه مدارس</option>{schools.map((item) => <option key={item.id} value={item.id}>{optionLabel(item)}</option>)}
-          </SchoolSelect></Col>}
+          <Col xl="2" md="6"><Label for="student-record-school">مدرسه</Label>
+            <SchoolSelect id="student-record-school" value={draft.schoolId}
+              onChange={({ target }) => setDraft(current => ({ ...current, schoolId: target.value, tagId: "", formId: "" }))} />
+          </Col>
           <Col xl="auto" className="d-flex gap-2 flex-wrap">
             <Button color="primary" type="submit"><i className="bx bx-search me-1" />جستجو</Button>
             <Button color="secondary" outline type="button" onClick={showAll}>نمایش همه</Button>
@@ -161,7 +172,7 @@ const StudentContactRecords = () => {
     </Card>
 
     {error && <Card><CardBody className="text-center py-5 text-danger">{error}<div className="mt-3">
-      <Button color="danger" outline onClick={() => load(new AbortController().signal)}>تلاش مجدد</Button></div></CardBody></Card>}
+      <Button color="danger" outline onClick={() => setRetry(value => value + 1)}>تلاش مجدد</Button></div></CardBody></Card>}
     {!error && loading && <Card><CardBody><Table bordered responsive><tbody>{Array.from({ length: 6 }).map((_, row) =>
       <tr key={row}>{Array.from({ length: 6 }).map((__, cell) => <td key={cell}><span className="placeholder col-8" /></td>)}</tr>)}
     </tbody></Table></CardBody></Card>}

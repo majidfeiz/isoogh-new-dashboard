@@ -5,6 +5,8 @@ import StudentCallSummary from "./StudentCallSummary.jsx"
 import * as reportService from "../../services/studentCallSummaryService.jsx"
 import { getSchools } from "../../services/schoolService.jsx"
 
+jest.mock("../../components/Common/SchoolSelect.jsx", () => "select")
+
 let mockCanExport = true
 jest.mock("../../context/AuthContext.jsx", () => ({ useAuth: () => ({ hasPermission: () => mockCanExport }) }))
 jest.mock("../../services/studentCallSummaryService.jsx", () => ({ getStudentCallSummary: jest.fn(), streamStudentCallSummaryExport: jest.fn() }))

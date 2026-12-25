@@ -39,8 +39,9 @@ export async function getStudentContactRecords(params = {}, signal) {
   }
 }
 
-export async function exportStudentContactRecords(params = {}) {
+export async function exportStudentContactRecords(params = {}, signal) {
   const response = await apiGet(getApiUrl(API_ROUTES.reports.studentContactRecordsExport), {
+    signal,
     params: buildStudentContactRecordParams(params, false),
     responseType: "blob",
     timeout: 60000,
