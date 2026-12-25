@@ -852,7 +852,9 @@ const AdviserList = () => {
       onClose={() => setSubordinatesAdviser(null)}
       onChanged={() => fetchData(meta.page, filters, sort)}
     />
-    <AdviserCreateImportModal
+    {canCreate && <AdviserCreateImportModal
+      key={JSON.stringify([auth?.user?.id, filters.schoolId])}
+      canShowLog={auth?.hasPermission?.("import-logs.show") === true}
       isOpen={createImportModal}
       toggle={() => setCreateImportModal(false)}
       mode={createImportMode}
@@ -860,7 +862,7 @@ const AdviserList = () => {
       schoolName={selectedSchool?.name || selectedSchool?.title || selectedSchool?.code}
       grades={allGrades}
       onSuccess={() => fetchData(meta.page, filters, sort)}
-    />
+    />}
 
     <Modal isOpen={gradeModal} toggle={() => !modalSaving && setGradeModal(false)} size="lg">
       <ModalHeader toggle={() => !modalSaving && setGradeModal(false)}>
