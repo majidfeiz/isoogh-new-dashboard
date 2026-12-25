@@ -1,6 +1,6 @@
 /* eslint-env jest */
 import { apiDelete, apiGet, apiPatch, apiPost } from "../helpers/httpClient.jsx"
-import { archiveIncomingForm, deleteIncomingForm, getIncomingFormDetails, getIncomingSupportForms, updateIncomingForm, getIncomingStudentProfile, getIncomingStudentTimeline, getIncomingStudentSupporterForms, getMyIncomingSubmissions, getMyIncomingSubmission, updateMyIncomingSubmission, buildIncomingCallParams, createIncomingStudent, exportIncomingCalls, getIncomingAvailability, getIncomingCalls, getIncomingSupportForm, normalizeIncomingCall, normalizeIncomingCallPriorities, saveIncomingSupportForm, setIncomingAvailability, setIncomingPhoneAvailability, submitIncomingSupportForm, updateIncomingCallSettings } from "./incomingCallService.jsx"
+import { incomingCallErrorMessage, archiveIncomingForm, deleteIncomingForm, getIncomingFormDetails, getIncomingSupportForms, updateIncomingForm, getIncomingStudentProfile, getIncomingStudentTimeline, getIncomingStudentSupporterForms, getMyIncomingSubmissions, getMyIncomingSubmission, updateMyIncomingSubmission, buildIncomingCallParams, createIncomingStudent, exportIncomingCalls, getIncomingAvailability, getIncomingCalls, getIncomingSupportForm, normalizeIncomingCall, normalizeIncomingCallPriorities, saveIncomingSupportForm, setIncomingAvailability, setIncomingPhoneAvailability, submitIncomingSupportForm, updateIncomingCallSettings } from "./incomingCallService.jsx"
 
 jest.mock("../helpers/httpClient.jsx", () => ({
   apiGet: jest.fn(),
@@ -368,4 +368,10 @@ test("online PATCH retains custom config and maps snake case availability", asyn
   expect(await setIncomingAvailability(144, false, config)).toMatchObject({ isAvailable: false, isPhoneAvailable: true })
   expect(apiPatch).toHaveBeenCalledWith(expect.any(String), { schoolId: 144, isAvailable: false }, config)
   expect(normalizeIncomingCall({ phoneOnly: true }).phoneOnly).toBe(true)
+})
+
+test("registration in progress takes precedence over generic conflict hints", () => {
+  const error = { response: { status: 409, data: { code: "REGISTRATION_IN_PROGRESS" } } }
+  expect(incomingCallErrorMessage(error, "duplicate")).toContain("جستجو")
+  expect(incomingCallErrorMessage({ response: { status: 409 } }, "duplicate")).toBe("duplicate")
 })
