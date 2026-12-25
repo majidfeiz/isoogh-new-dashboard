@@ -415,9 +415,10 @@ export async function getReportsUncontactedStudents({
   return unwrap(res)
 }
 
-export async function exportReportsUncontactedStudents({ from, to, schoolId, search = "" } = {}) {
+export async function exportReportsUncontactedStudents({ from, to, schoolId, signal, search = "" } = {}) {
   const res = await apiGet(getApiUrl(API_ROUTES.reports.uncontactedStudentsExport), {
     params: { ...buildParams({ from, to, schoolId }), search: search || undefined },
+    signal,
     responseType: "blob",
   })
   const disposition = res.headers?.["content-disposition"] || ""
