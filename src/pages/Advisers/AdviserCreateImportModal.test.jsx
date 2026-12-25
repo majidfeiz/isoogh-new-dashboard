@@ -60,3 +60,17 @@ test("keeps the import summary without a link when log access is missing", async
   expect(await screen.findByText("failed row")).toBeInTheDocument()
   expect(screen.queryByRole("link")).toBeNull()
 })
+
+test("a concurrent registration retains input and never retries automatically", async () => {
+  const onSuccess = jest.fn()
+  registerAdviser.mockRejectedValueOnce({ response: { status: 409 } })
+  renderModal({ onSuccess })
+  fireEvent.change(screen.getByLabelText(/نام و نام خانوادگی/), { target: { value: "تست" } })
+  const phone = screen.getByLabelText(/شماره موبایل/)
+  fireEvent.change(phone, { target: { value: "09121234567" } })
+  fireEvent.click(screen.getByRole("button", { name: "ثبت مشاور" }))
+  expect(await screen.findByText(/ثبت این شماره در حال انجام است/)).toBeInTheDocument()
+  expect(phone).toHaveValue("09121234567")
+  expect(registerAdviser).toHaveBeenCalledTimes(1)
+  expect(onSuccess).not.toHaveBeenCalled()
+})

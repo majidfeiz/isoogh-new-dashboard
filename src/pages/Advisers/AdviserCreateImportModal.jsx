@@ -67,7 +67,13 @@ const AdviserCreateImportModal = ({ isOpen, toggle, mode = "register", schoolId,
       await onSuccess?.()
       if (pending.current === token) toggle()
     } catch (error) {
-      if (pending.current === token) setErrors(adviserFieldErrors(error))
+      if (pending.current !== token) return
+      const status = error?.response?.status
+      if (status === 409) {
+        setErrors({ general: "ثبت این شماره در حال انجام است. پیش از ارسال دوباره، فهرست مشاوران را بررسی کنید." })
+      } else {
+        setErrors(adviserFieldErrors(error))
+      }
     } finally { finish(token) }
   }
 
@@ -105,6 +111,7 @@ const AdviserCreateImportModal = ({ isOpen, toggle, mode = "register", schoolId,
       if (pending.current !== token) return
       setUploadProgress(100)
       setImportResult(result || {})
+      if (Number(result?.failedRows) > 0) setImportError("فقط ردیف‌های ناموفق را پس از بررسی نتیجه و فهرست مشاوران دوباره ارسال کنید.")
       await onSuccess?.()
     } catch (error) {
       if (pending.current !== token) return
