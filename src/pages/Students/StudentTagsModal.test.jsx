@@ -3,6 +3,9 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import StudentTagsModal from "./StudentTagsModal.jsx";
 import { getStudentParentTags, syncStudentParentTags } from "../../services/parentTagService.jsx";
 
+jest.mock("../../context/AuthContext.jsx", () => ({ useAuth: () => ({ user: { id: 9 } }) }))
+jest.mock("../../services/schoolService.jsx", () => ({ getSchools: jest.fn(), getSchool: jest.fn() }))
+
 jest.mock("../../services/parentTagService.jsx", () => ({
   getStudentParentTags: jest.fn(),
   syncStudentParentTags: jest.fn(),

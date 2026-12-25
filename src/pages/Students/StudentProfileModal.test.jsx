@@ -3,6 +3,9 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import StudentProfileModal from "./StudentProfileModal.jsx";
 import { getStudentProfile } from "../../services/studentService.jsx";
 
+jest.mock("../../context/AuthContext.jsx", () => ({ useAuth: () => ({ user: { id: 9 } }) }))
+jest.mock("../../services/schoolService.jsx", () => ({ getSchools: jest.fn(), getSchool: jest.fn() }))
+
 jest.mock("../../services/studentService.jsx", () => ({ getStudentProfile: jest.fn() }));
 
 const student = { id: 12, schools: [{ id: 7, name: "مدرسه امید" }] };
@@ -39,7 +42,8 @@ test("asks for school context before requesting a multi-school student", async (
   render(<StudentProfileModal isOpen student={multiSchoolStudent} onClose={jest.fn()} />);
 
   expect(getStudentProfile).not.toHaveBeenCalled();
-  fireEvent.change(screen.getByLabelText("مدرسه"), { target: { value: "8" } });
+  fireEvent.keyDown(screen.getByRole("combobox"), { key: "ArrowDown" })
+  fireEvent.click(await screen.findByRole("option", { name: "دانش" }))
   fireEvent.click(screen.getByRole("button", { name: "مشاهده پرونده" }));
 
   await waitFor(() => expect(getStudentProfile).toHaveBeenCalledWith({ studentId: 12, schoolId: "8", signal: expect.any(AbortSignal) }));

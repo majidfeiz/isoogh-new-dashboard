@@ -1,4 +1,5 @@
 import {
+  allowedStudentImports,
   appendStudentCreateImportFields,
   DEFAULT_USE_USERNAME_AS_PHONE,
   STUDENT_IMPORT_HEADERS,
@@ -68,3 +69,12 @@ test("sends true without changing the existing import fields", () => {
   expect(formData.get("defaultPassword")).toBe("password9");
   expect(formData.get("file").name).toBe("students.xlsx");
 });
+
+test("Excel actions follow student permissions and the active archive filter", () => {
+  const all = { canCreate: true, canArchive: true, canUnarchive: true }
+  expect(allowedStudentImports("active", all)).toEqual(["create", "archive"])
+  expect(allowedStudentImports("archived", all)).toEqual(["unarchive"])
+  expect(allowedStudentImports("all", { canArchive: true })).toEqual(["archive"])
+  expect(allowedStudentImports("active", { canUnarchive: true })).toEqual([])
+  expect(allowedStudentImports("all", {})).toEqual([])
+})

@@ -34,6 +34,7 @@ import StudentTagsModal from "./StudentTagsModal.jsx";
 import StudentTagEditButton from "./StudentTagEditButton.jsx";
 import UsernameAsPhoneSwitch from "./UsernameAsPhoneSwitch.jsx";
 import {
+  allowedStudentImports,
   appendStudentCreateImportFields,
   DEFAULT_USE_USERNAME_AS_PHONE,
   STUDENT_IMPORT_HEADERS,
@@ -326,29 +327,10 @@ const StudentList = () => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAdminLike, auth?.user?.id]);
 
-  useEffect(() => {
-    if (archiveStatus === "archived" && importMode !== "unarchive") {
-      if (canUnarchive) {
-        setImportMode("unarchive");
-      }
-      return;
-    }
-
-    if (archiveStatus === "active" && importMode === "unarchive") {
-      if (canArchive) {
-        setImportMode("archive");
-      } else if (canCreate) {
-        setImportMode("create");
-      }
-      return;
-    }
-
-    if (importMode === "create" && !canCreate && canArchive) {
-      setImportMode("archive");
-    } else if (importMode === "create" && !canCreate && canUnarchive) {
-      setImportMode("unarchive");
-    }
-  }, [archiveStatus, canArchive, canCreate, canUnarchive, importMode]);
+  const importModes = useMemo(() => allowedStudentImports(archiveStatus, {
+    canCreate, canArchive, canUnarchive,
+  }), [archiveStatus, canCreate, canArchive, canUnarchive])
+  const canImport = importModes.includes(importMode)
 
   useEffect(() => {
     if (importMode !== "create") setUseUsernameAsPhone(DEFAULT_USE_USERNAME_AS_PHONE);
@@ -529,8 +511,14 @@ const StudentList = () => {
     setImportUploadProgress(null);
   }, []);
 
+  useLayoutEffect(() => {
+    if (canImport || importLoading) return
+    resetImportState()
+    if (importModes.length) setImportMode(importModes[0])
+  }, [canImport, importLoading, importModes, resetImportState])
+
   const handleImportModeChange = (mode) => {
-    if (importLoading) return;
+    if (importLoading || !importModes.includes(mode)) return
     setImportMode(mode);
     resetImportState();
   };
@@ -617,6 +605,7 @@ const StudentList = () => {
   };
 
   const handleUploadImport = async () => {
+    if (!canImport || importLoading) return
     if (!importRows.length) {
       setImportError("هیچ داده‌ای برای ارسال وجود ندارد.");
       return;
@@ -1043,14 +1032,14 @@ const StudentList = () => {
       <div className="container-fluid">
         <Breadcrumbs title="مدیریت دانش‌آموزان" breadcrumbItem="دانش‌آموزان" />
 
-        <Row className="mb-4">
+        {canImport && <Row className="mb-4">
           <Col lg={12}>
             <Card>
               <CardHeader className="d-flex flex-wrap align-items-center justify-content-between gap-2">
                 <div>
                   <h4 className="card-title mb-1">{importModeMeta.title}</h4>
                   <div className="d-flex flex-wrap gap-2">
-                    {archiveStatus === "active" && canCreate && (
+                    {importModes.includes("create") && (
                       <Button
                         color={importMode === "create" ? "primary" : "light"}
                         size="sm"
@@ -1060,7 +1049,7 @@ const StudentList = () => {
                         ایمپورت دانش‌آموز
                       </Button>
                     )}
-                    {archiveStatus === "active" && canArchive && (
+                    {importModes.includes("archive") && (
                       <Button
                         color={importMode === "archive" ? "danger" : "light"}
                         size="sm"
@@ -1070,7 +1059,7 @@ const StudentList = () => {
                         آرشیو با Excel
                       </Button>
                     )}
-                    {archiveStatus === "archived" && canUnarchive && (
+                    {importModes.includes("unarchive") && (
                       <Button
                         color={importMode === "unarchive" ? "success" : "light"}
                         size="sm"
@@ -1097,6 +1086,12 @@ const StudentList = () => {
                   </div>
                   <div className="text-muted">
                     {importModeMeta.helpText}
+                    {!isAdminLike && <div className="mt-2">
+                      {importMode === "create"
+                        ? "ویرایش حساب قبلی فقط برای دانش‌آموزی مجاز است که تنها عضو مجموعه مقصد باشد. نام کاربری و تلفن نباید به دو حساب متفاوت تعلق داشته باشند."
+                        : "برای تغییر وضعیت دانش‌آموز باید به همه مجموعه‌های او دسترسی داشته باشید."}
+                      {" "}حساب دارای نقش دیگری یا مجوز مستقیم را به ادمین ارجاع دهید. نتیجه هر ردیف را در گزارش ورود فایل بررسی کنید.
+                    </div>}
                   </div>
                 </Alert>
 
@@ -1459,7 +1454,7 @@ const StudentList = () => {
               </CardBody>
             </Card>
           </Col>
-        </Row>
+        </Row>}
 
         <Row>
           <Col lg={12}>

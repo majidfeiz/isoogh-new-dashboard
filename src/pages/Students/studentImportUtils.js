@@ -54,3 +54,13 @@ export const appendStudentCreateImportFields = (
   formData.append("useUsernameAsPhone", String(Boolean(useUsernameAsPhone)));
   return formData;
 };
+
+export function allowedStudentImports(status, { canCreate, canArchive, canUnarchive }) {
+  const modes = []
+  if (status === "active" || status === "all") {
+    if (canCreate) modes.push("create")
+    if (canArchive) modes.push("archive")
+  }
+  if (canUnarchive && (status === "archived" || status === "all")) modes.push("unarchive")
+  return modes
+}
