@@ -73,6 +73,12 @@ export function validateUserForm(form = {}, { isEdit = false, isAdmin = false } 
 
 export function getUserApiErrors(error) {
   const body = error?.response?.data?.data || error?.response?.data || {}
+  if (error?.response?.status === 409 && body.code === "ACCOUNT_UPDATE_CONFLICT") {
+    return {
+      fieldErrors: {},
+      message: "این حساب هم‌زمان در حال تغییر است یا اطلاعات آن تغییر کرده است. قبل از ذخیره مجدد، صفحه را تازه کنید و اطلاعات را بررسی کنید.",
+    }
+  }
   if (error?.response?.status === 409 && body.code === "REGISTRATION_IN_PROGRESS") {
     return {
       registrationInProgress: true,

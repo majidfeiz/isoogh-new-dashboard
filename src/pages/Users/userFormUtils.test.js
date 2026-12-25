@@ -87,3 +87,9 @@ test("registration contention is not a permanent duplicate phone error", () => {
   expect(error.message).toMatch(/فهرست/)
   expect(getUserApiErrors({ response: { status: 409, data: { message: "Phone number already belongs to another user" } } }).fieldErrors.phone).toBeDefined()
 })
+
+test.each([{ code: "ACCOUNT_UPDATE_CONFLICT" }, { data: { code: "ACCOUNT_UPDATE_CONFLICT" } }])("asks to reload after a concurrent edit without marking fields duplicate", data => {
+  const result = getUserApiErrors({ response: { status: 409, data } })
+  expect(result.message).toContain("صفحه را تازه کنید")
+  expect(result.fieldErrors).toEqual({})
+})
