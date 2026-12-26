@@ -19,6 +19,7 @@ export const callAccessStatus = (item) => {
 
 export const overrideStatus = (item, now = Date.now()) => {
   if (item?.isRevoked || item?.revokedAt) return { color: "secondary", label: "لغوشده" };
+  if (new Date(item?.startsAt).getTime() > now) return { color: "info", label: "زمان‌بندی‌شده" };
   const expires = new Date(item?.expiresAt).getTime();
   if (Number.isFinite(expires) && expires <= now) return { color: "dark", label: "منقضی‌شده" };
   return { color: "success", label: "فعال" };
@@ -49,7 +50,7 @@ export const billingCallAccessFieldErrors = (error) => {
   const messages = Array.isArray(source) ? source : source ? [source] : [];
   return messages.reduce((result, message) => {
     const text = typeof message === "string" ? message : message?.message || "";
-    const inferred = /invoiceId|فاکتور|مدرسه دیگر|مجموعه دیگر/i.test(text) ? "invoiceId" : /startsAt|زمان شروع/i.test(text) ? "startsAt" : /expiresAt|زمان پایان|آینده/i.test(text) ? "expiresAt" : /reason|دلیل|کاراکتر/i.test(text) ? "reason" : "";
+    const inferred = /invoiceId|فاکتور|مدرسه دیگر|مجموعه دیگر/i.test(text) ? "invoiceId" : /expiresAt|زمان پایان|تاریخ پایان|آینده/i.test(text) ? "expiresAt" : /startsAt|زمان شروع|تاریخ شروع/i.test(text) ? "startsAt" : /reason|دلیل|کاراکتر/i.test(text) ? "reason" : "";
     const field = message?.field || message?.property || inferred;
     return field ? { ...result, [field]: text } : result;
   }, {});
