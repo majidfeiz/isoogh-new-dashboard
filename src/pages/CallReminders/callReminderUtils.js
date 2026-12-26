@@ -13,12 +13,12 @@ export const validateReminderStages = (stages = []) => {
   }
   return null;
 };
-export const toTehranOffsetIso = (value) => {
+export const toTehranOffsetIso = (value, includeSeconds = false) => {
   if (!value) return "";
   const date = typeof value?.toDate === "function" ? value.toDate() : new Date(value);
   if (Number.isNaN(date.getTime())) return "";
   const pad = (number) => String(number).padStart(2, "0");
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}:00+03:30`;
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}:${includeSeconds ? pad(date.getSeconds()) : "00"}+03:30`;
 };
 export const formatReminderDate = (value, timezone = "Asia/Tehran") => {
   if (!value) return "—"; const date = new Date(value); if (Number.isNaN(date.getTime())) return "—";

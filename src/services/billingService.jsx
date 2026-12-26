@@ -98,6 +98,7 @@ export function normalizeInvoiceKpis(data = {}, items = [], meta = {}) {
 
 export async function getBillingInvoices(params = {}) {
   const response = await apiGet(getApiUrl(API_ROUTES.billing.invoices), {
+    ...(params.signal && { signal: params.signal, silent: true }),
     params: {
       schoolId: params.schoolId || undefined,
       ...(params.visibility ? { visibility: params.visibility } : {}),
@@ -259,6 +260,6 @@ export const revokeBillingCallAccessOverride = async (overrideId, schoolId) => u
 
 
 export const deleteBillingInvoice = async (id, schoolId, reason) => unwrap(await apiPost(getApiUrl(API_ROUTES.billing.deleteInvoice(id)), { schoolId: Number(schoolId), reason: reason.trim() }))
-export const listFormGrace = async (schoolId) => unwrap(await apiGet(getApiUrl(API_ROUTES.billing.formGrace), { params: { schoolId } }))
+export const listFormGrace = async (schoolId, signal) => unwrap(await apiGet(getApiUrl(API_ROUTES.billing.formGrace), { ...(signal && {signal, silent:true}), params: { schoolId } }))
 export const grantFormGrace = async (payload) => unwrap(await apiPost(getApiUrl(API_ROUTES.billing.formGrace), payload))
 export const revokeFormGrace = async (id, schoolId) => unwrap(await apiPost(getApiUrl(API_ROUTES.billing.revokeFormGrace(id)), { schoolId: Number(schoolId) }))
