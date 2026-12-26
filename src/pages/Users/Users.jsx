@@ -45,6 +45,12 @@ import UserRoleImportModal from "./UserRoleImportModal.jsx";
 import UserRoleImportAccess from "./UserRoleImportAccess.jsx";
 
 const UserList = () => {
+  const { user, hasPermission } = useAuth()
+  if (!user?.id || !hasPermission("users.index")) return <Navigate to="/403" replace />
+  return <ScopedUsers key={JSON.stringify([user.id, user.roles?.map(role => role?.name ?? role), hasPermission("authorization.manage")])} />
+}
+
+const ScopedUsers = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { hasPermission, user } = useAuth();
@@ -58,7 +64,14 @@ const UserList = () => {
   }, [user]);
   document.title = "کاربران | داشبورد آیسوق";
 
-  const { saved, saveState } = useListState("users");
+  const canLoadRoles = hasPermission("authorization.manage")
+  const canManageAccess = globalAdmin && canLoadRoles && hasPermission("users.show")
+  const { saved, saveState } = useListState("users:" + user.id)
+  const download = useRef(null)
+  useEffect(() => () => {
+    request.current++
+    download.current?.abort()
+  }, [])
 
   const globalAdmin = (user?.roles || []).some(role => (role?.name || "").toLowerCase() === "admin")
   const manager = (user?.roles || []).some(role => (role?.name || "").toLowerCase() === "manager")
@@ -80,7 +93,7 @@ const UserList = () => {
   const [filters, setFilters] = useState(
     saved?.filters ?? { name: "", username: "", ssn: "", phone: "" }
   );
-  const initialRoleId = searchParams.get("roleId") || saved?.roleId || "";
+  const initialRoleId = canLoadRoles ? searchParams.get("roleId") || saved?.roleId || "" : ""
   const [roleId, setRoleId] = useState(initialRoleId);
   const [roles, setRoles] = useState([]);
   const [rolesLoading, setRolesLoading] = useState(false);
@@ -185,12 +198,12 @@ const UserList = () => {
       }
     };
 
-    loadRoles();
+    if (canLoadRoles) loadRoles()
 
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [canLoadRoles])
 
   const handleFilterChange = (e) => {
     const { name, value } = e.target;
@@ -233,7 +246,10 @@ const UserList = () => {
     const searchQuery = buildSearchQuery(filters);
     const limit = meta?.total && meta.total > 0 ? meta.total : meta.limit || 1000;
 
-    setExportLoading(true);
+    if (download.current || !hasPermission("users.index")) return
+    const controller = new AbortController()
+    download.current = controller
+    setExportLoading(true)
     setExportProgress(0);
     approxTotalRef.current = null;
     try {
@@ -249,6 +265,7 @@ const UserList = () => {
       const url = `${getApiUrl(API_ROUTES.users.export)}?${params.toString()}`;
       const token = getAccessToken();
       const res = await panelFetch(url, {
+        signal: controller.signal,
         headers: {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
@@ -319,6 +336,7 @@ const UserList = () => {
         }
       }
 
+      if (controller.signal.aborted || token !== getAccessToken()) return
       const bom = new Uint8Array([0xef, 0xbb, 0xbf]);
       const csvBlob = new Blob([bom, ...chunks], {
         type: "text/csv;charset=utf-8;",
@@ -338,9 +356,9 @@ const UserList = () => {
       window.URL.revokeObjectURL(urlObject);
       setExportProgress(100);
     } catch (e) {
-      // eslint-disable-next-line no-console
-      console.error("خطا در خروجی گرفتن کاربران", e);
+      if (!controller.signal.aborted && e?.name !== "AbortError") window.alert("دریافت خروجی کامل نشد. دسترسی و اتصال را بررسی کنید.")
     } finally {
+      download.current = null
       setTimeout(() => {
         setExportProgress(null);
         approxTotalRef.current = null;
@@ -526,7 +544,7 @@ const UserList = () => {
                 </Button>
               )}
 
-              {isAdmin && row.original.accountType !== "student" && (
+              {canManageAccess && row.original.accountType !== "student" && (
                 <Button
                   color="info"
                   size="sm"
@@ -550,7 +568,7 @@ const UserList = () => {
         },
       },
     ],
-    [handleManagePermissions, handleEdit, handleManageSessions, archived, manager, globalAdmin, isAdmin, hasPermission]
+    [handleManagePermissions, handleEdit, handleManageSessions, archived, manager, globalAdmin, isAdmin, hasPermission, canManageAccess]
   );
 
   const handleSortingChange = useCallback(
@@ -701,7 +719,7 @@ const UserList = () => {
                       </InputGroup>
                     </Col>
 
-                    <Col xl="3" lg="4" md="6">
+                    {canLoadRoles && <Col xl="3" lg="4" md="6">
                       <Label className="form-label">نقش</Label>
                       <InputGroup>
                         <InputGroupText>
@@ -727,7 +745,7 @@ const UserList = () => {
                           ))}
                         </Input>
                       </InputGroup>
-                    </Col>
+                    </Col>}
 
                     <Col xl="3" lg="4" md="6" className="d-flex gap-2">
                       <Button

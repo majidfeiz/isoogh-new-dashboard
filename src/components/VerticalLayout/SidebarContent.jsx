@@ -292,8 +292,8 @@ const SidebarContent = (props) => {
         icon: "bx bx-user",
         permissionAny: ["users.index", "users.create"],
         children: [
-          { label: "لیست کاربران", to: "/users", permission: "users.index" },
-          { label: "ایجاد کاربر جدید", to: "/users/create", permission: "users.create" },
+          { label: "لیست کاربران", to: "/users", permission: "users.index", roles: ["admin", "manager"] },
+          { label: "ایجاد کاربر جدید", to: "/users/create", permission: "users.create", roles: ["admin", "manager"] },
         ],
       },
       {

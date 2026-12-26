@@ -11,7 +11,8 @@ import {
   Input,
   Alert,
 } from "reactstrap";
-import { useParams, useNavigate } from "react-router-dom";
+import { useAuth } from "../../context/AuthContext.jsx"
+import { Navigate, useParams, useNavigate } from "react-router-dom"
 
 import Breadcrumbs from "../../components/Common/Breadcrumb";
 import TableContainer from "../../components/Common/TableContainer";
@@ -22,6 +23,14 @@ import { getRoles } from "../../services/roleService.jsx";
 import { getPermissions } from "../../services/permissionService.jsx";
 
 const UserPermissions = () => {
+  const { user, hasPermission } = useAuth()
+  const { id } = useParams()
+  const admin = user?.roles?.some(role => (role?.name ?? role) === "admin")
+  if (!admin || !user?.id || !hasPermission("authorization.manage") || !hasPermission("users.show")) return <Navigate to="/403" replace />
+  return <ScopedPermissions key={JSON.stringify([user.id, id])} />
+}
+
+const ScopedPermissions = () => {
   const { id } = useParams();
   const navigate = useNavigate();
 
@@ -49,6 +58,8 @@ const UserPermissions = () => {
 
   const [loadingRoles, setLoadingRoles] = useState(false);
   const [loadingPerms, setLoadingPerms] = useState(false);
+  const [rolesReady, setRolesReady] = useState(false)
+  const [permissionsReady, setPermissionsReady] = useState(false)
   const [saving, setSaving] = useState(false);
 
   const [serverError, setServerError] = useState(null);
@@ -83,9 +94,11 @@ const UserPermissions = () => {
     setLoadingRoles(true);
     try {
       const res = await getRoles({ page: 1, limit: 100, search: "" });
-      setRoles(res.items || []);
+      setRoles(res.items || [])
+      setRolesReady(true)
     } catch (e) {
-      console.error("خطا در دریافت نقش‌ها", e);
+      setRolesReady(false)
+      setServerError("نقش‌ها دریافت نشدند. صفحه را تازه کنید.")
       setRoles([]);
     } finally {
       setLoadingRoles(false);
@@ -103,7 +116,8 @@ const UserPermissions = () => {
           search: currentSearch,
         });
 
-        setPermData(res.items || []);
+        setPermData(res.items || [])
+        setPermissionsReady(true)
         setPermMeta(
           res.pagination || {
             page,
@@ -113,7 +127,8 @@ const UserPermissions = () => {
           }
         );
       } catch (e) {
-        console.error("خطا در دریافت سطوح دسترسی", e);
+        setPermissionsReady(false)
+        setServerError("دسترسی‌ها دریافت نشدند. صفحه را تازه کنید.")
         setPermData([]);
         setPermMeta((prev) => ({ ...prev, total: 0 }));
       } finally {
@@ -165,6 +180,7 @@ const UserPermissions = () => {
 
   // ---------- ذخیره ----------
   const handleSave = useCallback(async () => {
+    if (!user || !rolesReady || !permissionsReady || saving || loadingRoles || loadingPerms) return
     setServerError(null);
     setSuccessMsg(null);
     setSaving(true);
@@ -183,7 +199,7 @@ const UserPermissions = () => {
     } finally {
       setSaving(false);
     }
-  }, [id, selectedRoleIds, selectedPermIds]);
+  }, [id, selectedRoleIds, selectedPermIds, user, rolesReady, permissionsReady, saving, loadingRoles, loadingPerms])
 
   // ---------- ستون‌های نقش‌ها (با fix چک‌باکس) ----------
   const roleColumns = useMemo(
@@ -354,7 +370,7 @@ const UserPermissions = () => {
                     >
                       بازگشت به لیست کاربران
                     </Button>
-                    <Button color="primary" onClick={handleSave} disabled={saving}>
+                    <Button color="primary" onClick={handleSave} disabled={!user || !rolesReady || !permissionsReady || saving || loadingRoles || loadingPerms}>
                       {saving ? "در حال ذخیره..." : "ذخیره تغییرات"}
                     </Button>
                   </Col>

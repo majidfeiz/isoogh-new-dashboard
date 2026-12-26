@@ -421,11 +421,11 @@ const authProtectedRoutes = [
   { path: "/roles/:id/permissions", component: <RolePermissions /> },
 
   // Users
-  { path: "/users", component: <Users /> },
-  { path: "/users/create", component: <UserForm /> },
-  { path: "/users/:id/edit", component: <UserForm /> },
+  { path: "/users", component: <ProtectedRoute roles={["admin", "manager"]} permission="users.index"><Users /></ProtectedRoute> },
+  { path: "/users/create", component: <ProtectedRoute roles={["admin", "manager"]} permission="users.create"><UserForm /></ProtectedRoute> },
+  { path: "/users/:id/edit", component: <ProtectedRoute roles={["admin", "manager"]} permission="users.show"><UserForm /></ProtectedRoute> },
   
-  { path: "/users/:id/permissions", component: <UserPermissions /> },
+  { path: "/users/:id/permissions", component: <ProtectedRoute roles={["admin"]} permission="users.show"><UserPermissions /></ProtectedRoute> },
 
   // Students
   { path: "/students", component: <ProtectedRoute permission="students.index"><StudentList /></ProtectedRoute> },
