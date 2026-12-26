@@ -1,3 +1,4 @@
+import { archiveWarning } from "../../helpers/archiveStatus"
 import { panelFetch } from "../../helpers/panelRequest"
 // src/pages/Users/UserList.jsx
 import React, {
@@ -389,7 +390,12 @@ const UserList = () => {
       setPending(null)
       await fetchData(meta.page, filters, sort, roleId)
     } catch (error) {
-      window.alert(getUserApiErrors(error).message)
+      const warning = archiveWarning(error)
+      if (warning) {
+        setPending(null)
+        window.alert(warning)
+        await fetchData(meta.page, filters, sort, roleId)
+      } else window.alert(getUserApiErrors(error).message)
     } finally {
       busy.current = false
       setSaving(false)

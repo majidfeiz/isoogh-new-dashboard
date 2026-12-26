@@ -1,3 +1,4 @@
+import { archiveWarning } from "../../helpers/archiveStatus"
 import { panelFetch } from "../../helpers/panelRequest"
 import SchoolSelect from "../../components/Common/SchoolSelect.jsx";
 // src/pages/Students/StudentList.jsx
@@ -702,7 +703,12 @@ const StudentList = () => {
         toast.success(importModeMeta.successLabel);
       }
     } catch (err) {
-      console.error("خطا در ارسال ایمپورت", err);
+      const warning = archiveWarning(err, true)
+      if (warning) {
+        setImportError(warning)
+        await fetchData(1, filters, sort)
+        return
+      }
       const serverMsg = err?.response?.data?.message || err?.response?.data?.errorMessage;
       setImportError(serverMsg || "ارسال ایمپورت ناموفق بود. دوباره تلاش کنید.");
     } finally {
@@ -759,7 +765,11 @@ const StudentList = () => {
         }
         await fetchData(meta.page, filters, sort);
       } catch (e) {
-        console.error("خطا در انجام عملیات دانش‌آموز", e);
+        const warning = archiveWarning(e)
+        if (warning) {
+          toast.warning(warning)
+          await fetchData(meta.page, filters, sort)
+        } else toast.error(e?.response?.data?.message || "تغییر وضعیت دانش‌آموز انجام نشد.")
       } finally {
         setConfirmLoading(false);
         setLoading(false);
