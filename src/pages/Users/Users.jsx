@@ -586,7 +586,7 @@ const UserList = () => {
             {pending.action === "detach" ? <>
               <p>عضویت کاربر فقط در مجموعه انتخاب‌شده قطع می‌شود.</p>
               <SchoolSelect required value={schoolId} disabled={saving} onChange={event => setSchoolId(event.target.value)} />
-            </> : pending.action === "restore" ? "حساب کاربر از آرشیو بازگردانده شود؟" : "حساب کاربر در تمام مجموعه‌ها آرشیو شود؟ نشست‌های فعال و کدهای یک‌بارمصرف استفاده‌نشده باطل می‌شوند."}
+            </> : pending.action === "restore" ? "حساب کاربر بازگردانده شود؟ ورود مجدد لازم است و کدهای یک‌بارمصرف قبلی اعتبار ندارند." : "حساب کاربر در تمام مجموعه‌ها آرشیو شود؟ نشست‌های فعال و کدهای یک‌بارمصرف استفاده‌نشده باطل می‌شوند."}
           </ModalBody>
           <ModalFooter>
             <Button disabled={saving} onClick={() => setPending(null)}>انصراف</Button>
