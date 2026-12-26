@@ -1,4 +1,4 @@
-import { archiveWarning } from "../../helpers/archiveStatus"
+import { archiveWarning, archiveMismatch } from "../../helpers/archiveStatus"
 import { panelFetch } from "../../helpers/panelRequest"
 // src/pages/Users/UserList.jsx
 import React, {
@@ -418,7 +418,10 @@ const UserList = () => {
         accessorKey: "name",
         enableColumnFilter: false,
         enableSorting: true,
-        cell: (info) => info.getValue(),
+        cell: (info) => {
+          const message = archiveMismatch(info.row.original.archiveConsistency)
+          return <>{info.getValue()}{message && <div className="small text-danger text-wrap mt-1" role="status">نیاز به بررسی — {message}</div>}</>
+        },
       },
       {
         id: "username",

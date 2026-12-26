@@ -1,4 +1,4 @@
-import { archiveWarning } from "../../helpers/archiveStatus"
+import { archiveWarning, archiveMismatch } from "../../helpers/archiveStatus"
 import { panelFetch } from "../../helpers/panelRequest"
 import SchoolSelect from "../../components/Common/SchoolSelect.jsx";
 // src/pages/Students/StudentList.jsx
@@ -824,7 +824,10 @@ const StudentList = () => {
         accessorKey: "name",
         enableColumnFilter: false,
         enableSorting: true,
-        cell: (info) => info.getValue() || info.row.original?.user?.name || "-",
+        cell: (info) => {
+          const message = archiveMismatch(info.row.original.archiveConsistency)
+          return <>{info.getValue() || info.row.original?.user?.name || "-"}{message && <div className="small text-danger text-wrap mt-1" role="status">نیاز به بررسی — {message}</div>}</>
+        },
       },
       {
         id: "username",
