@@ -303,7 +303,7 @@ function CopyModal({ id, schoolId, title, close, sourceStart, sourceEnd }) {
         setMessage(
           d.code === "COPY_SELECTION_CHANGED"
             ? "فرم یا عضویت تغییر کرده است. انتخاب‌ها را دوباره بررسی و تأیید کنید."
-            : `ماه ${d.period}، مصرف ${d.requested}، ظرفیت ${d.capacity}، کسری کل ${d.additionalAdvisers}، تعداد لازم برای برداشتن تیک در درخواست قبلی ${d.selection?.removeCount ?? "نامشخص"}. انتخاب جدید را بررسی کنید.`,
+            : `ماه ${d.period}، مجموع مشاوران یکتای نیازمند ظرفیت پس از درخواست ${d.requested}، ظرفیت ${d.capacity}، کسری کل ${d.additionalAdvisers}، تعداد لازم برای برداشتن تیک در درخواست قبلی ${d.selection?.removeCount ?? "نامشخص"}. انتخاب جدید را بررسی کنید.`,
         )
         prior.current = rows.filter((a) => selected.includes(a.id))
         setPreview(null)
