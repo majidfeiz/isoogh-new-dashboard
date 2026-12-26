@@ -39,3 +39,24 @@ test("a private tab does not inherit or clear another tab's session on logout", 
 test("rejects foreign socket origins", () => {
   expect(() => io("https://other.example/chat", { auth: { token: "fixture" } })).toThrow()
 })
+
+test.each([true, false])("session-ended clears the active session and switch data once (remember=%s)", rememberMe => {
+  const location = Object.getOwnPropertyDescriptor(window, "location")
+  const replace = jest.fn()
+  try {
+    Object.defineProperty(window, "location", { configurable: true, value: { href: window.location.href, replace } })
+    setAuthData({ accessToken: "current", rememberMe })
+    setSwitchData({ callbackToken: "return" })
+    const sockets = ["chat", "incoming"].map(path => io("https://api.example/" + path, { auth: { token: "current" } }))
+    for (const socket of sockets) {
+      const [, end] = socket.on.mock.calls.find(([event]) => event === "auth.session-ended")
+      end()
+    }
+    expect(getAccessToken()).toBeNull()
+    expect(getSwitchCallbackToken()).toBeNull()
+    expect(replace).toHaveBeenCalledTimes(1)
+    expect(replace).toHaveBeenCalledWith("/login")
+  } finally {
+    Object.defineProperty(window, "location", location)
+  }
+})
