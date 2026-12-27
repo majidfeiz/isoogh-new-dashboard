@@ -39,7 +39,7 @@ test("posts numeric is_active and preserves the normalized server response", asy
   })
   expect(apiPost).toHaveBeenCalledWith(
     "http://127.0.0.1:8040/support-forms/14/9/active",
-    { is_active: 0 }
+    { is_active: 0 }, { handleConflictInline: true }
   )
 })
 
@@ -61,14 +61,14 @@ test("accepts real booleans but serializes them as numeric TINYINT values", asyn
   await toggleSupportFormAdviserActive(14, 9, true)
   expect(apiPost).toHaveBeenCalledWith(
     "http://127.0.0.1:8040/support-forms/14/9/active",
-    { is_active: 1 }
+    { is_active: 1 }, { handleConflictInline: true }
   )
 
   apiPost.mockResolvedValue({ data: { data: { is_active: 0 } } })
   await toggleSupportFormAdviserActive(14, 9, false)
   expect(apiPost).toHaveBeenLastCalledWith(
     "http://127.0.0.1:8040/support-forms/14/9/active",
-    { is_active: 0 }
+    { is_active: 0 }, { handleConflictInline: true }
   )
 })
 

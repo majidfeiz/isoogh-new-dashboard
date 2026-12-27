@@ -1,3 +1,4 @@
+import { conflictMessage } from "./CapacityConflict.jsx"
 // src/pages/SupportForms/SupportFormAdviserStudents.jsx
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useParams } from "react-router-dom";
@@ -38,7 +39,7 @@ import { getParentTags, getParentTagValues } from "../../services/parentTagServi
 import DeleteModal from "../../components/Common/DeleteModal.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { adviserStudentStatus, canManageAdviserStudentArchive, isArchivedAssignment } from "./adviserStudentArchiveUtils.js";
-import { adviserCapacityConflict, notifyCapacityChanged } from "./adviserCapacityErrorUtils.js";
+import { notifyCapacityChanged } from "./adviserCapacityErrorUtils.js";
 
 const SupportFormAdviserStudents = () => {
   const { id, adviserId } = useParams();
@@ -237,9 +238,9 @@ const SupportFormAdviserStudents = () => {
       setAlert({ type: "success", message: "دانش‌آموزان اضافه شدند." });
     } catch (e) {
       console.error("خطا در افزودن دانش‌آموز", e);
-      const conflict = adviserCapacityConflict(e);
+      const conflict = conflictMessage(e, schoolId);
       if (conflict) { await fetchData(1, filters, sort, { preserveAlert: true }); notifyCapacityChanged(id); }
-      setAlert({ type: "danger", message: conflict?.message || "خطا در افزودن دانش‌آموز." });
+      setAlert({ type: "danger", message: conflict || "خطا در افزودن دانش‌آموز." });
     } finally {
       setAttachLoading(false);
     }
@@ -280,9 +281,9 @@ const SupportFormAdviserStudents = () => {
       setAlert({ type: "success", message: restoring ? "تخصیص بازگردانده شد." : "تخصیص آرشیو شد." });
     } catch (error) {
       const status = error?.response?.status;
-      const conflict = adviserCapacityConflict(error);
+      const conflict = conflictMessage(error, schoolId);
       if (conflict) { await fetchData(1, filters, sort, { preserveAlert: true }); notifyCapacityChanged(id); }
-      setAlert({ type: "danger", message: conflict?.message || (status === 403
+      setAlert({ type: "danger", message: conflict || (status === 403
         ? "شما اجازهٔ آرشیو یا بازگردانی این تخصیص را ندارید."
         : status === 404 ? "این تخصیص یا فرم تماس پیدا نشد."
           : "تغییر وضعیت آرشیو انجام نشد.") });
@@ -305,9 +306,9 @@ const SupportFormAdviserStudents = () => {
       });
     } catch (e) {
       console.error("خطا در وارد کردن دانش‌آموزان", e);
-      const conflict = adviserCapacityConflict(e);
+      const conflict = conflictMessage(e, schoolId);
       if (conflict) { await fetchData(1, filters, sort, { preserveAlert: true }); notifyCapacityChanged(id); }
-      setAlert({ type: "danger", message: conflict?.message || "خطا در وارد کردن دانش‌آموزان." });
+      setAlert({ type: "danger", message: conflict || "خطا در وارد کردن دانش‌آموزان." });
     } finally {
       setAttachLoading(false);
     }
@@ -421,10 +422,9 @@ const SupportFormAdviserStudents = () => {
       setTagAlert(outcome);
     } catch (e) {
       console.error("خطا در افزودن بر اساس تگ", e);
-      const conflict = adviserCapacityConflict(e);
+      const conflict = conflictMessage(e, schoolId);
       if (conflict) { await fetchData(1, filters, sort, { preserveAlert: true }); notifyCapacityChanged(id); }
-      const err = { type: "danger", message: conflict?.message || e?.response?.data?.message || "خطا در افزودن بر اساس تگ." };
-      setAlert(err);
+      const err = { type: "danger", message: conflict || e?.response?.data?.message || "خطا در افزودن بر اساس تگ." };
       setTagAlert(err);
     } finally {
       setAttachLoading(false);

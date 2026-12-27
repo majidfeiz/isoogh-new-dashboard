@@ -94,7 +94,8 @@ http.interceptors.response.use(
     const errorPayload = error?.response?.data?.data ?? error?.response?.data
     const isSupportFormEnded = status === 403 && errorPayload?.code === "SUPPORT_FORM_ENDED"
     const isActiveAdviserCall = status === 409 && errorPayload?.code === "ADVISER_CALL_ALREADY_QUEUED"
-    if (!error.config?.silent && !isSupportFormEnded && !isActiveAdviserCall) {
+    const formConflict = status === 409 && error.config?.handleConflictInline
+    if (!formConflict && !error.config?.silent && !isSupportFormEnded && !isActiveAdviserCall) {
       toast.error(msg, { autoClose: 4000 })
     }
 

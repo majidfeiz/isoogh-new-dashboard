@@ -14,5 +14,5 @@ test("sends the complete server pagination contract and unwraps meta", async () 
 test("submits selected adviser ids from multiple pages in one request", async () => {
   apiPost.mockResolvedValue({ data: { success: true } });
   await bulkAttachSupportFormAdvisers(3315, [12, 18, 31]);
-  expect(apiPost).toHaveBeenCalledWith(expect.stringMatching(/support-forms\/3315\/set-advisers$/), { adviser_ids: [12, 18, 31] });
+  expect(apiPost).toHaveBeenCalledWith(expect.stringMatching(/support-forms\/3315\/set-advisers$/), { adviser_ids: [12, 18, 31] }, { handleConflictInline: true });
 });
