@@ -202,3 +202,21 @@ test("same over-limit selection can be retried after a tracked case", async () =
   await waitFor(() => expect(post).toHaveBeenCalledTimes(2))
   expect(post.mock.calls[0]).toEqual(post.mock.calls[1])
 })
+
+test("each manual retry sends only the original selection and displays the returned case", async () => {
+  await start()
+  click(/A51 /)
+  click(/A52 /)
+  for (const [index, caseId] of [81, 81, 92].entries()) {
+    post.mockRejectedValueOnce({ response: { status: 409, data: {
+      code: "MONTHLY_STUDENT_LIMIT", message: "محدودیت ثبت", requested: 0, adviserId: 1, caseId,
+    } } })
+    fireEvent.click(submit())
+    await screen.findByText(new RegExp("محدودیت ثبت.*کد پیگیری " + caseId))
+    expect(post).toHaveBeenCalledTimes(index + 1)
+    expect(post.mock.calls[index]).toEqual([10, {
+      schoolId: 144, adviserIds: Array.from({ length: 50 }, (_, i) => i + 1),
+    }])
+  }
+  expect(screen.queryByText(/کد پیگیری 81/)).toBeNull()
+})
