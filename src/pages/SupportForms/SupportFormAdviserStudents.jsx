@@ -1,3 +1,4 @@
+import CandidateCheckbox from "./CandidateCheckbox.jsx"
 import { conflictMessage } from "./CapacityConflict.jsx"
 // src/pages/SupportForms/SupportFormAdviserStudents.jsx
 import React, { useCallback, useEffect, useMemo, useState } from "react";
@@ -532,25 +533,12 @@ const SupportFormAdviserStudents = () => {
           const studentId = row.original?.id;
           const checked = selectedCandidates.has(String(studentId));
           return (
-            <div
-              className="form-check support-form-question-check"
-              role="button"
-              tabIndex={0}
-              onClick={() => toggleCandidate(studentId)}
-              onKeyDown={(e) => {
-                if (e.key === "Enter" || e.key === " ") {
-                  e.preventDefault();
-                  toggleCandidate(studentId);
-                }
-              }}
-            >
-              <input
-                type="checkbox"
-                className="form-check-input"
-                checked={checked}
-                readOnly
-              />
-            </div>
+            <CandidateCheckbox
+              label={`انتخاب دانش‌آموز ${studentId}`}
+              checked={checked}
+              disabled={attachLoading || !studentId}
+              onChange={() => toggleCandidate(studentId)}
+            />
           );
         },
       },
@@ -590,7 +578,7 @@ const SupportFormAdviserStudents = () => {
         cell: ({ row }) => row.original?.user?.phone || "-",
       },
     ],
-    [selectedCandidates]
+    [selectedCandidates, attachLoading]
   );
 
   return (

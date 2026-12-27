@@ -1,3 +1,4 @@
+import CandidateCheckbox from "./CandidateCheckbox.jsx"
 import { conflictMessage } from "./CapacityConflict.jsx"
 import CopyFormButton from "./CopyFormButton";
 // src/pages/SupportForms/SupportFormDetail.jsx
@@ -826,28 +827,12 @@ export const AdvisersTab = ({ formId }) => {
           const adviserId = row.original?.adviser_id || row.original?.adviser?.id || row.original?.id;
           const selected = selectedCandidateIds.has(Number(adviserId));
           return (
-            <div
-              className="form-check d-inline-flex align-items-center justify-content-center p-2 support-form-question-check"
-              role="button"
-              tabIndex={attaching ? -1 : 0}
-              aria-disabled={attaching}
-              onClick={() => toggleCandidateSelection(adviserId)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  toggleCandidateSelection(adviserId);
-                }
-              }}
-            >
-              <input
-                type="checkbox"
-                className="form-check-input mt-0"
-                aria-label={`انتخاب مشاور ${adviserId}`}
-                checked={selected}
-                disabled={attaching}
-                readOnly
-              />
-            </div>
+            <CandidateCheckbox
+              label={`انتخاب مشاور ${adviserId}`}
+              checked={selected}
+              disabled={attaching || !adviserId}
+              onChange={() => toggleCandidateSelection(adviserId)}
+            />
           );
         },
       },
@@ -1422,9 +1407,12 @@ export const StudentsTab = ({ formId, schoolId }) => {
         cell: ({ row }) => {
           const id = row.original?.id;
           return (
-            <div className="form-check" role="button" tabIndex={0} onClick={() => toggleCandidate(id)}>
-              <input type="checkbox" className="form-check-input" checked={selectedCandidates.has(String(id))} readOnly />
-            </div>
+            <CandidateCheckbox
+              label={`انتخاب دانش‌آموز ${id}`}
+              checked={selectedCandidates.has(String(id))}
+              disabled={attachLoading || !id}
+              onChange={() => toggleCandidate(id)}
+            />
           );
         },
       },
@@ -1433,7 +1421,7 @@ export const StudentsTab = ({ formId, schoolId }) => {
       { id: "ssn", header: "کد ملی", enableSorting: false, cell: ({ row }) => row.original?.user?.ssn || "-" },
       { id: "phone", header: "تلفن", enableSorting: false, cell: ({ row }) => row.original?.user?.phone || "-" },
     ],
-    [selectedCandidates]
+    [selectedCandidates, attachLoading]
   );
 
   return (
