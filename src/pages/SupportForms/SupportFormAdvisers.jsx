@@ -1,5 +1,5 @@
+import { conflictMessage } from "./CapacityConflict.jsx"
 // src/pages/SupportForms/SupportFormAdvisers.jsx
-import { adviserLimitMessage } from "./adviserLimitMessage.js"
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import {
@@ -165,7 +165,7 @@ const SupportFormAdvisers = () => {
         (item?.adviser_id || item?.adviser?.id) === adviserId ? { ...item, is_active: previousValue } : item
       ));
       console.error("خطا در بروزرسانی وضعیت مشاور", e);
-      setAlert({ type: "danger", message: "خطا در بروزرسانی وضعیت." });
+      setAlert({ type: "danger", message: conflictMessage(e) || "خطا در بروزرسانی وضعیت." });
     } finally {
       pendingToggleIds.current.delete(String(adviserId));
       setToggleLoadingIds((current) => ({ ...current, [adviserId]: false }));
@@ -245,7 +245,7 @@ const SupportFormAdvisers = () => {
       );
       setAlert({ type: "success", message: "مشاور به فرم تماس اضافه شد." });
     } catch (e) {
-      setAlert({ type: "danger", message: adviserLimitMessage(e) || "خطا در افزودن مشاور." })
+      setAlert({ type: "danger", message: conflictMessage(e) || "خطا در افزودن مشاور." })
     } finally {
       setActionLoading(null);
     }

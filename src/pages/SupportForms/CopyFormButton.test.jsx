@@ -188,3 +188,17 @@ test("RTL adviser name, mark, Space and Enter toggle once without posting", asyn
   expect(locked.closest("button").getAttribute("aria-checked")).toBe("false")
   expect(post).not.toHaveBeenCalled()
 })
+
+test("same over-limit selection can be retried after a tracked case", async () => {
+  await start()
+  post.mockRejectedValueOnce({ response: { status: 409, data: {
+    code: "MONTHLY_ADVISER_LIMIT", caseId: 91, period: "1405/02", message: "درخواست ثبت نشد",
+    selection: { removeCount: 2 },
+  } } })
+  click(/بررسی و ثبت درخواست/)
+  await screen.findByText(/درخواست ثبت نشد.*تیک.*2.*کد پیگیری 91/)
+  post.mockResolvedValueOnce({ data: { id: 21 } })
+  fireEvent.click(await screen.findByText(/بررسی و ثبت درخواست/))
+  await waitFor(() => expect(post).toHaveBeenCalledTimes(2))
+  expect(post.mock.calls[0]).toEqual(post.mock.calls[1])
+})

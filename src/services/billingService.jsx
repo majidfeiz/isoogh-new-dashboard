@@ -263,3 +263,14 @@ export const deleteBillingInvoice = async (id, schoolId, reason) => unwrap(await
 export const listFormGrace = async (schoolId, signal) => unwrap(await apiGet(getApiUrl(API_ROUTES.billing.formGrace), { ...(signal && {signal, silent:true}), params: { schoolId } }))
 export const grantFormGrace = async (payload) => unwrap(await apiPost(getApiUrl(API_ROUTES.billing.formGrace), payload))
 export const revokeFormGrace = async (id, schoolId) => unwrap(await apiPost(getApiUrl(API_ROUTES.billing.revokeFormGrace(id)), { schoolId: Number(schoolId) }))
+
+export const getCapacityCases = async ({ schoolId, page, signal }) =>
+  unwrap(await apiGet(getApiUrl(API_ROUTES.billing.capacityCases), {
+    params: { page, limit: 20, ...(schoolId ? { schoolId } : {}) }, signal, silent: true,
+  }))
+
+export const approveCapacityCase = (id, payload) =>
+  apiPost(getApiUrl(API_ROUTES.billing.approveCapacityCase(id)), payload, { silent: true })
+
+export const revokeCapacityCase = (id, schoolId) =>
+  apiPost(getApiUrl(API_ROUTES.billing.revokeCapacityCase(id)), { schoolId }, { silent: true })

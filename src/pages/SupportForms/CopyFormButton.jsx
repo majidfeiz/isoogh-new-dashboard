@@ -1,3 +1,5 @@
+import { conflictMessage } from "./CapacityConflict"
+import { isStudentConflict } from "./adviserCapacityErrorUtils"
 import DatePicker from "react-multi-date-picker"
 import persian from "react-date-object/calendars/persian"
 import persianFa from "react-date-object/locales/persian_fa"
@@ -199,9 +201,8 @@ function CopyModal({ id, schoolId, title, close, sourceStart, sourceEnd }) {
         if (removed.length)
           setMessage(
             (msg) =>
-              msg +
-              " انتخاب‌های نامعتبر — " +
-              removed.map((a) => a.label + " (" + a.id + ")").join("، "),
+              <> {msg}{" انتخاب‌های نامعتبر — " +
+              removed.map((a) => a.label + " (" + a.id + ")").join("، ")}</>,
           )
         setIds((old) =>
           old === null ? valid : old.filter((i) => valid.includes(i)),
@@ -244,29 +245,17 @@ function CopyModal({ id, schoolId, title, close, sourceStart, sourceEnd }) {
     return result
   })
   const blocked = months.find((m) => !m.allowed)
-  const studentError =
-    student && (full || selected.includes(Number(student.adviserId)))
-      ? `${name(student.adviserId)} در ${student.period} دارای ${student.activeCount} دانش‌آموز یکتا با ظرفیت ${student.capacity} است. تیک این مشاور را بردارید.`
-      : ""
+  const studentError = student?.adviserId != null && (full || selected.includes(Number(student.adviserId)))
   const reason = !dates
     ? "هر دو تاریخ را انتخاب کنید. پایان باید بعد از شروع باشد."
     : !legacy && !preview
       ? "پیش‌نمایش منطبق با بازه لازم است."
-      : full && !legacy && blocked
-        ? "ظرفیت برای کپی کامل کافی نیست."
-        : full && studentError
-          ? studentError
-          : full || empty
-            ? !confirmed
-              ? "نوع کپی را تأیید کنید."
-              : ""
-            : !selected.length
-              ? "حداقل یک مشاور انتخاب کنید."
-              : studentError ||
-                (blocked
-                  ? "انتخاب ماه " + blocked.period + " از ظرفیت بیشتر است."
-                  : "")
+      : full || empty
+        ? !confirmed ? "نوع کپی را تأیید کنید." : ""
+        : !selected.length ? "حداقل یک مشاور انتخاب کنید." : ""
+  const exceedsPreview = !legacy && !empty && blocked
   function change(next) {
+    setStudent(null)
     setIds(next)
     setMessage("")
   }
@@ -292,19 +281,15 @@ function CopyModal({ id, schoolId, title, close, sourceStart, sourceEnd }) {
         )
     } catch (e) {
       const payload = e.response?.data
-      const d = payload?.code ? payload : payload?.data || {}
-      if (d.code === "MONTHLY_STUDENT_LIMIT") {
+      const d = payload?.code || payload?.message ? payload : payload?.data || {}
+      const conflict = conflictMessage(e, schoolId)
+      if (isStudentConflict(d.code)) {
         setStudent(d)
-        search("")
-        setOnly(false)
-      } else if (
-        ["MONTHLY_ADVISER_LIMIT", "COPY_SELECTION_CHANGED"].includes(d.code)
-      ) {
-        setMessage(
-          d.code === "COPY_SELECTION_CHANGED"
-            ? "فرم یا عضویت تغییر کرده است. انتخاب‌ها را دوباره بررسی و تأیید کنید."
-            : `ماه ${d.period}، مجموع مشاوران یکتای نیازمند ظرفیت پس از درخواست ${d.requested}، ظرفیت ${d.capacity}، کسری کل ${d.additionalAdvisers}، تعداد لازم برای برداشتن تیک در درخواست قبلی ${d.selection?.removeCount ?? "نامشخص"}. انتخاب جدید را بررسی کنید.`,
-        )
+        setMessage(conflict || describe(e))
+      } else if (["MONTHLY_ADVISER_LIMIT", "COPY_SELECTION_CHANGED"].includes(d.code)) {
+        setMessage(d.code === "COPY_SELECTION_CHANGED" && !d.message
+          ? "فرم یا عضویت تغییر کرده است. انتخاب‌ها را دوباره بررسی و تأیید کنید."
+          : conflict || describe(e))
         prior.current = rows.filter((a) => selected.includes(a.id))
         setPreview(null)
         confirm(false)
@@ -312,7 +297,7 @@ function CopyModal({ id, schoolId, title, close, sourceStart, sourceEnd }) {
       } else
         setMessage(
           e.response
-            ? describe(e)
+            ? conflict || describe(e)
             : "نتیجه ثبت مشخص نیست. پیش از تلاش مجدد فهرست را بررسی کنید.",
         )
     } finally {
@@ -595,7 +580,7 @@ function CopyModal({ id, schoolId, title, close, sourceStart, sourceEnd }) {
           )}
           {preview && !full && <strong>انتخاب‌شده {selected.length}</strong>}
           {message && <div role="alert">{message}</div>}
-          {reason && <div className="text-danger">{reason}</div>}
+          {!message && reason && <div className="text-danger">{reason}</div>}
           {studentError && !legacy && (
             <Button
               disabled={busy}
@@ -610,12 +595,15 @@ function CopyModal({ id, schoolId, title, close, sourceStart, sourceEnd }) {
             </Button>
           )}
         </div>
+        {exceedsPreview && !reason && <Button color="warning" disabled={busy} onClick={submit}>
+          بررسی و ثبت درخواست با وجود مازاد
+        </Button>}
         <Button disabled={busy} onClick={toggle}>
           انصراف
         </Button>
         <Button
           color="primary"
-          disabled={busy || !!reason || (!legacy && !preview)}
+          disabled={busy || !!reason || Boolean(exceedsPreview) || (!legacy && !preview)}
           onClick={submit}
         >
           {busy

@@ -136,7 +136,7 @@ export async function createSupportForm(payload) {
 
 export async function updateSupportForm(id, payload) {
   const url = getApiUrl(API_ROUTES.supportForms.update(id));
-  const res = await apiPut(url, payload);
+  const res = await apiPut(url, payload, { handleConflictInline: true });
   return res.data;
 }
 
@@ -194,7 +194,7 @@ export async function getSupportFormAdviserCandidates(id, params = {}, signal) {
 
 export async function upsertSupportFormAdviser(id, payload) {
   const url = getApiUrl(API_ROUTES.supportForms.advisers(id));
-  const res = await apiPost(url, payload);
+  const res = await apiPost(url, payload, { handleConflictInline: true });
   return res.data;
 }
 
@@ -230,7 +230,7 @@ export async function getSupportFormAdviserStudents(id, adviserId, params = {}) 
 export async function setSupportFormAdviserStudentArchive(id, adviserId, assignmentId, schoolId, restore = false) {
   const assignmentRoute = API_ROUTES.supportForms.adviserStudentAssignment(id, adviserId, assignmentId);
   const route = `${assignmentRoute}/${restore ? "restore" : "archive"}`;
-  const response = await apiPatch(getApiUrl(route), null, { params: { schoolId } });
+  const response = await apiPatch(getApiUrl(route), null, { handleConflictInline: true, params: { schoolId } });
   return response?.data?.data ?? response?.data;
 }
 
@@ -259,13 +259,13 @@ export async function getSupportFormAdviserStudentCandidates(id, adviserId, para
 
 export async function attachSupportFormAdviserStudents(id, adviserId, payload) {
   const url = getApiUrl(API_ROUTES.supportForms.adviserStudents(id, adviserId));
-  const res = await apiPost(url, payload);
+  const res = await apiPost(url, payload, { handleConflictInline: true });
   return res.data;
 }
 
 export async function attachSupportFormAdviserStudentsByTag(id, adviserId, payload) {
   const url = getApiUrl(API_ROUTES.supportForms.adviserStudentsByTag(id, adviserId));
-  const res = await apiPost(url, payload);
+  const res = await apiPost(url, payload, { handleConflictInline: true });
   return res.data;
 }
 
@@ -320,14 +320,14 @@ export async function toggleSupportFormAdviserActive(id, adviserId, isActive) {
     throw new TypeError("isActive must be boolean or numeric 0 or 1");
   }
   const url = getApiUrl(API_ROUTES.supportForms.toggleAdviserActive(id, adviserId));
-  const res = await apiPost(url, { is_active: isActive === true || isActive === 1 ? 1 : 0 });
+  const res = await apiPost(url, { is_active: isActive === true || isActive === 1 ? 1 : 0 }, { handleConflictInline: true });
   const connection = res?.data?.data ?? res?.data ?? {};
   return { ...connection, is_active: normalizeSupportFormActiveValue(connection?.is_active) };
 }
 
 export async function bulkAttachSupportFormAdvisers(id, adviserIds) {
   const url = getApiUrl(API_ROUTES.supportForms.setAdvisers(id));
-  const res = await apiPost(url, { adviser_ids: adviserIds });
+  const res = await apiPost(url, { adviser_ids: adviserIds }, { handleConflictInline: true });
   return res.data;
 }
 
@@ -416,7 +416,7 @@ export async function getAdviserInterruptedCallsList(payload = {}) {
 
 export async function autoImportAdviserStudents(id, adviserId) {
   const url = getApiUrl(API_ROUTES.supportForms.setAdviserStudents(id, adviserId));
-  const res = await apiGet(url);
+  const res = await apiGet(url, { handleConflictInline: true });
   return res.data;
 }
 

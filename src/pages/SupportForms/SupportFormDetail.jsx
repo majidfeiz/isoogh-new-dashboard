@@ -1,6 +1,7 @@
+import CandidateCheckbox from "./CandidateCheckbox.jsx"
+import { conflictMessage } from "./CapacityConflict.jsx"
 import CopyFormButton from "./CopyFormButton";
 // src/pages/SupportForms/SupportFormDetail.jsx
-import { adviserLimitMessage } from "./adviserLimitMessage.js"
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
 import classnames from "classnames";
@@ -38,7 +39,7 @@ import Paginations from "../../components/Common/Paginations.jsx";
 import DeleteModal from "../../components/Common/DeleteModal.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
 import { adviserStudentStatus, canManageAdviserStudentArchive, isArchivedAssignment } from "./adviserStudentArchiveUtils.js";
-import { adviserCapacityConflict, notifyCapacityChanged } from "./adviserCapacityErrorUtils.js";
+import { notifyCapacityChanged } from "./adviserCapacityErrorUtils.js";
 import { TAG_SELECT_STYLES } from "./tagSelectStyles.js";
 import {
   getSupportForm,
@@ -657,11 +658,11 @@ export const AdvisersTab = ({ formId }) => {
       window.dispatchEvent(new CustomEvent("adviser-support-form-active-changed", {
         detail: { supportFormId: Number(formId), adviserId: Number(adviserId), isActive: updated.is_active },
       }));
-    } catch {
+    } catch (error) {
       setData((current) => current.map((item) =>
         (item?.adviser_id || item?.adviser?.id) === adviserId ? { ...item, is_active: previousValue } : item
       ));
-      setAlert({ type: "danger", message: "خطا در تغییر وضعیت مشاور." });
+      setAlert({ type: "danger", message: conflictMessage(error) || "خطا در تغییر وضعیت مشاور." });
     } finally {
       pendingToggleIds.current.delete(String(adviserId));
       setToggleLoadingIds((current) => ({ ...current, [adviserId]: false }));
@@ -732,7 +733,7 @@ export const AdvisersTab = ({ formId }) => {
       await Promise.all([fetchData(meta.page), fetchCandidates(1)]);
       setAlert({ type: "success", message: `${adviserIds.length.toLocaleString("fa-IR")} مشاور اضافه شد.` });
     } catch (error) {
-      setAlert({ type: "danger", message: adviserLimitMessage(error) || "خطا در افزودن مشاوران." })
+      setAlert({ type: "danger", message: conflictMessage(error) || "خطا در افزودن مشاوران." })
     } finally {
       setAttaching(false);
     }
@@ -826,28 +827,12 @@ export const AdvisersTab = ({ formId }) => {
           const adviserId = row.original?.adviser_id || row.original?.adviser?.id || row.original?.id;
           const selected = selectedCandidateIds.has(Number(adviserId));
           return (
-            <div
-              className="form-check d-inline-flex align-items-center justify-content-center p-2 support-form-question-check"
-              role="button"
-              tabIndex={attaching ? -1 : 0}
-              aria-disabled={attaching}
-              onClick={() => toggleCandidateSelection(adviserId)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" || event.key === " ") {
-                  event.preventDefault();
-                  toggleCandidateSelection(adviserId);
-                }
-              }}
-            >
-              <input
-                type="checkbox"
-                className="form-check-input mt-0"
-                aria-label={`انتخاب مشاور ${adviserId}`}
-                checked={selected}
-                disabled={attaching}
-                readOnly
-              />
-            </div>
+            <CandidateCheckbox
+              label={`انتخاب مشاور ${adviserId}`}
+              checked={selected}
+              disabled={attaching || !adviserId}
+              onChange={() => toggleCandidateSelection(adviserId)}
+            />
           );
         },
       },
@@ -1132,9 +1117,9 @@ export const StudentsTab = ({ formId, schoolId }) => {
       setAlert({ type: "success", message: `وارد شد: ${added} | رد شد: ${skipped}` });
       await fetchStudents(1);
     } catch (error) {
-      const conflict = adviserCapacityConflict(error);
+      const conflict = conflictMessage(error, schoolId);
       if (conflict) { await fetchStudents(1); notifyCapacityChanged(formId); }
-      setAlert({ type: "danger", message: conflict?.message || "خطا در وارد کردن دانش‌آموزان." });
+      setAlert({ type: "danger", message: conflict || "خطا در وارد کردن دانش‌آموزان." });
     } finally {
       setActionLoading(false);
     }
@@ -1170,9 +1155,9 @@ export const StudentsTab = ({ formId, schoolId }) => {
       setAlert({ type: "success", message: restoring ? "تخصیص بازگردانده شد." : "تخصیص آرشیو شد." });
     } catch (error) {
       const status = error?.response?.status;
-      const conflict = adviserCapacityConflict(error);
+      const conflict = conflictMessage(error, schoolId);
       if (conflict) { await fetchStudents(1); notifyCapacityChanged(formId); }
-      setAlert({ type: "danger", message: conflict?.message || (error?.message === "missing-school-id"
+      setAlert({ type: "danger", message: conflict || (error?.message === "missing-school-id"
         ? "شناسه مجموعهٔ فرم تماس در دسترس نیست. صفحه را دوباره بارگذاری کنید."
         : status === 403
         ? "شما اجازهٔ آرشیو یا بازگردانی این تخصیص را ندارید."
@@ -1254,9 +1239,9 @@ export const StudentsTab = ({ formId, schoolId }) => {
       await fetchStudents(meta.page);
       setAlert({ type: "success", message: "دانش‌آموزان اضافه شدند." });
     } catch (error) {
-      const conflict = adviserCapacityConflict(error);
+      const conflict = conflictMessage(error, schoolId);
       if (conflict) { await fetchStudents(1); notifyCapacityChanged(formId); }
-      setAlert({ type: "danger", message: conflict?.message || "خطا در افزودن دانش‌آموزان." });
+      setAlert({ type: "danger", message: conflict || "خطا در افزودن دانش‌آموزان." });
     } finally {
       setAttachLoading(false);
     }
@@ -1283,9 +1268,9 @@ export const StudentsTab = ({ formId, schoolId }) => {
           : "دانش‌آموزی با تگ انتخاب‌شده در مجموعه این فرم پیدا نشد." });
       }
     } catch (error) {
-      const conflict = adviserCapacityConflict(error);
+      const conflict = conflictMessage(error, schoolId);
       if (conflict) { await fetchStudents(1); notifyCapacityChanged(formId); }
-      setTagAlert({ type: "danger", message: conflict?.message || error?.response?.data?.message || "خطا در افزودن بر اساس تگ." });
+      setTagAlert({ type: "danger", message: conflict || error?.response?.data?.message || "خطا در افزودن بر اساس تگ." });
     } finally {
       setAttachLoading(false);
     }
@@ -1422,9 +1407,12 @@ export const StudentsTab = ({ formId, schoolId }) => {
         cell: ({ row }) => {
           const id = row.original?.id;
           return (
-            <div className="form-check" role="button" tabIndex={0} onClick={() => toggleCandidate(id)}>
-              <input type="checkbox" className="form-check-input" checked={selectedCandidates.has(String(id))} readOnly />
-            </div>
+            <CandidateCheckbox
+              label={`انتخاب دانش‌آموز ${id}`}
+              checked={selectedCandidates.has(String(id))}
+              disabled={attachLoading || !id}
+              onChange={() => toggleCandidate(id)}
+            />
           );
         },
       },
@@ -1433,7 +1421,7 @@ export const StudentsTab = ({ formId, schoolId }) => {
       { id: "ssn", header: "کد ملی", enableSorting: false, cell: ({ row }) => row.original?.user?.ssn || "-" },
       { id: "phone", header: "تلفن", enableSorting: false, cell: ({ row }) => row.original?.user?.phone || "-" },
     ],
-    [selectedCandidates]
+    [selectedCandidates, attachLoading]
   );
 
   return (
@@ -1771,9 +1759,9 @@ export const AllStudentsTab = ({ formId, schoolId, incompleteOnly = false }) => 
       setAlert({ type: "success", message: restoring ? "تخصیص بازگردانده شد." : "تخصیص آرشیو شد." });
     } catch (error) {
       const status = error?.response?.status;
-      const conflict = adviserCapacityConflict(error);
+      const conflict = conflictMessage(error, schoolId);
       if (conflict) { await fetchData(1); notifyCapacityChanged(formId); }
-      setAlert({ type: "danger", message: conflict?.message || (error?.message === "missing-school-id"
+      setAlert({ type: "danger", message: conflict || (error?.message === "missing-school-id"
         ? "شناسه مجموعهٔ فرم تماس در دسترس نیست. صفحه را دوباره بارگذاری کنید."
         : status === 403 ? "شما اجازهٔ آرشیو یا بازگردانی این تخصیص را ندارید."
           : status === 404 ? "این تخصیص یا فرم تماس پیدا نشد."
