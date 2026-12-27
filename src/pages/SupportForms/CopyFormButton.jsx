@@ -408,6 +408,10 @@ function CopyModal({ id, schoolId, title, close, sourceStart, sourceEnd }) {
                 {preview.sourceActiveCount} · غیرقابل انتخاب{" "}
                 {preview.inactiveCount}
               </p>
+              <p className="text-muted">
+                برای برنامه‌ریزی در ماه‌های آینده‌ای که هنوز فاکتور ندارند، سامانه ظرفیت قرارداد فعال را
+                لحاظ می‌کند. این قاعده فاکتور حذف‌شده را دوباره فعال نمی‌کند.
+              </p>
               {months.map((m) => (
                 <div
                   key={m.period}
@@ -416,9 +420,10 @@ function CopyModal({ id, schoolId, title, close, sourceStart, sourceEnd }) {
                     (m.allowed ? "bg-light" : "alert-warning")
                   }
                 >
-                  <strong>{m.period}</strong> · ظرفیت پرداختی{" "}
-                  {limit(m.paidCapacity)} · ظرفیت مؤثر {limit(m.capacity)} ·
-                  مهلت دستی {m.hasGrace ? "دارد" : "ندارد"}
+                  <strong>{m.period}</strong>
+                  {m.paidCapacity != null && <> · ظرفیت پرداختی {m.paidCapacity}</>}
+                  {" "}· ظرفیت مؤثر {limit(m.capacity)}
+                  {m.hasGrace != null && <> · مهلت دستی {m.hasGrace ? "دارد" : "ندارد"}</>}
                   <div>
                     مصرف همین ماه پیش از کپی {m.usedBefore} · جدید{" "}
                     {m.added.length} · پس از کپی {m.projected} · حداقل تیک لازم

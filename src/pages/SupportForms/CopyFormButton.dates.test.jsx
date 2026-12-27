@@ -167,3 +167,25 @@ test("mismatch cannot post, full copy retains dates and school", async () => {
   })
   expect(post).toHaveBeenCalledWith(10, { schoolId: 144, ...dates })
 })
+
+test("multiple future periods use the server capacity even with zero paid seats", async () => {
+  await open()
+  get.mockImplementationOnce(async (id, school, signal, range) => response(range, [
+    month,
+    { ...month, period: "1405/11", paidCapacity: 0, capacity: 150 },
+    { ...month, period: "1405/12", paidCapacity: 0, capacity: 125 },
+  ]))
+  end("1405/12/12")
+  await screen.findByText("1405/12")
+  expect(screen.getByText("1405/11").parentElement).toHaveTextContent(/ظرفیت مؤثر 150/)
+  expect(screen.getByText("1405/12").parentElement).toHaveTextContent(/ظرفیت مؤثر 125/)
+  expect(submit().disabled).toBe(false)
+  get.mockImplementationOnce(async (id, school, signal, range) => response(range, [
+    month, { ...month, period: "1405/11", capacity: 0, paidCapacity: 0, canCopySelection: false },
+  ]))
+  end("1405/11/20")
+  await waitFor(() => expect(screen.queryByText("1405/12")).toBeNull())
+  await screen.findByText("1405/11")
+  expect(submit().disabled).toBe(true)
+  expect(post).not.toHaveBeenCalled()
+})

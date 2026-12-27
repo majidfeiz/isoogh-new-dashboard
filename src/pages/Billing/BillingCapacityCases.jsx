@@ -58,6 +58,7 @@ function CaseTable({ schoolId, page, onPage }) {
   const [busy, setBusy] = useState(false)
   const locked = useRef(false)
   const mounted = useRef(false)
+  const assignment = selected?.details?.assignment
   const expiresAt = toTehranOffsetIso(end, true)
   const reload = () => {
     setData(null)
@@ -70,12 +71,19 @@ function CaseTable({ schoolId, page, onPage }) {
       .then((result) => {
         if (controller.signal.aborted) return
         setData(result)
-        select(current => current ? result.items.find(item => item.id === current.id && item.status === "pending") ?? null : null)
+        select((current) =>
+          current
+            ? (result.items.find((item) => item.id === current.id && item.status === "pending") ?? null)
+            : null,
+        )
       })
       .catch((e) => {
         if (controller.signal.aborted) return
         if (e.response?.status === 403) navigate("/403", { replace: true })
-        else { select(null); setError(billingErrorMessage(e)) }
+        else {
+          select(null)
+          setError(billingErrorMessage(e))
+        }
       })
     return () => {
       mounted.current = false
@@ -167,10 +175,23 @@ function CaseTable({ schoolId, page, onPage }) {
         !error && <Spinner />
       ) : (
         <>
+          <Button
+            size="sm"
+            color="secondary"
+            outline
+            className="mb-2"
+            disabled={busy}
+            onClick={() => {
+              setError("")
+              reload()
+            }}
+          >
+            به‌روزرسانی پرونده‌ها
+          </Button>
           <Table responsive hover className="align-middle">
             <thead>
               <tr>
-                <th>کد پیگیری</th>
+                <th>کد پیگیری و تلاش‌ها</th>
                 <th>درخواست</th>
                 <th>جزئیات خطا</th>
                 <th>وضعیت و سابقه</th>
@@ -183,7 +204,13 @@ function CaseTable({ schoolId, page, onPage }) {
                 const [label, color] = statuses[row.status] || [row.status, "secondary"]
                 return (
                   <tr key={row.id}>
-                    <td>{row.id}</td>
+                    <td>
+                      <strong>{row.id}</strong>
+                      <div>تعداد تلاش‌ها {d.attemptCount ?? 1}</div>
+                      <div className="text-muted">
+                        آخرین تلاش {formatCallAccessDate(d.lastAttemptAt ?? row.created_at)}
+                      </div>
+                    </td>
                     <td>
                       <Summary row={row} />
                       <div>
@@ -260,6 +287,29 @@ function CaseTable({ schoolId, page, onPage }) {
         <ModalBody>
           {selected && <Summary row={selected} />}
           <p>{selected?.details?.message}</p>
+          {Array.isArray(assignment?.periods) && assignment.periods.length > 0 && (
+            <Alert color="info">
+              <strong>
+                این اجازه برای یک بار ثبت همین دانش‌آموزان نزد همین مشاور در همه ماه‌های نمایش‌داده‌شده است.
+              </strong>
+              <div className="my-2">
+                مشاور {assignment.adviserId ?? "—"} · تعداد دانش‌آموزان {assignment.studentCount ?? "—"}
+              </div>
+              <div className="d-flex flex-wrap gap-1 mb-2">
+                {assignment.periods.map((period) => (
+                  <Badge key={period} color="primary">
+                    {period}
+                  </Badge>
+                ))}
+              </div>
+              تغییر مصرف ماه یا ترتیب افراد مجوز را باطل نمی‌کند. تغییر اعضای درخواست، فرم، بازه، کاربر یا تگ
+              ممکن است به تأیید جدید نیاز داشته باشد.
+            </Alert>
+          )}
+          <p>
+            با تأیید، فرم تغییر نمی‌کند. کاربر {selected?.actor_id} باید همین درخواست را پیش از انقضا دوباره
+            ثبت کند.
+          </p>
           <Label for="case-reason">دلیل تأیید</Label>
           <Input
             type="textarea"
@@ -317,9 +367,9 @@ export default function BillingCapacityCases() {
         <Breadcrumbs title="مدیریت مالی" breadcrumbItem="خطاهای ظرفیت فرم" />
         <BillingAccessTabs schoolId={schoolId} />
         <Alert color="info">
-          تأیید مجوز فرم را تغییر نمی‌دهد. همان کاربر باید پیش از انقضا همان درخواست را تکرار کند. تغییر
-          افراد، ظرفیت، ماه یا عملیات ممکن است پرونده جدید بسازد. هر محدودیت جداگانه بررسی می‌شود. مجوز با ثبت
-          موفق مصرف می‌شود و وضعیت فاکتور و سقف دائمی تغییر نمی‌کند.
+          تأیید مجوز فرم را تغییر نمی‌دهد. همان کاربر باید پیش از انقضا همان درخواست را تکرار کند. تکرار
+          درخواست در انتظار بررسی، همان کد پیگیری را برمی‌گرداند. مجوز با ثبت موفق مصرف می‌شود و وضعیت فاکتور
+          و سقف دائمی تغییر نمی‌کند.
         </Alert>
         <Card>
           <CardBody>
@@ -345,4 +395,8 @@ export default function BillingCapacityCases() {
 }
 
 Summary.propTypes = { row: PropTypes.object.isRequired }
-CaseTable.propTypes = { schoolId: PropTypes.number, page: PropTypes.number.isRequired, onPage: PropTypes.func.isRequired }
+CaseTable.propTypes = {
+  schoolId: PropTypes.number,
+  page: PropTypes.number.isRequired,
+  onPage: PropTypes.func.isRequired,
+}
