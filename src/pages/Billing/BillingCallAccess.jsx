@@ -1,3 +1,4 @@
+import BillingAccessTabs from "./BillingAccessTabs.jsx"
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Select from "react-select";
 import DatePicker from "react-multi-date-picker";
@@ -255,6 +256,7 @@ function AccessPage({ schoolId, chosen, setChosen }) {
     <div className="page-content" dir="rtl">
       <div className="container-fluid">
         <Breadcrumbs title="مالی و اشتراک" breadcrumbItem="مدیریت محدودیت تماس مالی" />
+        <BillingAccessTabs schoolId={schoolId} />
         <Alert color="info">
           اعطای مهلت، فاکتور را پرداخت‌شده نمی‌کند و تاریخ سررسید اصلی را تغییر نمی‌دهد؛ فقط اجازه تماس
           زمان‌دار صادر می‌کند. وضعیت نهایی تماس را سامانه تعیین می‌کند.

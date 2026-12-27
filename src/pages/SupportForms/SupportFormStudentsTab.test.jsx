@@ -1,3 +1,4 @@
+/* eslint-env jest */
 import React from "react";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { AllStudentsTab, StudentsTab } from "./SupportFormDetail.jsx";
@@ -175,3 +176,50 @@ test("requires a child tag when the selected root has children and sends the exa
   await waitFor(() => expect(attachSupportFormAdviserStudentsByTag).toHaveBeenCalledWith("2844", "18", { tagId: 71, subTagId: 72 }));
   expect(await screen.findByText(/۲ دانش‌آموز اضافه شد/)).toBeInTheDocument();
 });
+
+test.each([
+  [
+    {
+      code: "MONTHLY_STUDENT_LIMIT",
+      capacity: 200,
+      activeCount: 190,
+      requested: 32,
+      existingStudents: 2,
+      newStudents: 30,
+      remainingCapacity: 10,
+      projected: 220,
+      overCapacityBy: 20,
+    },
+    /مصرف یکتا 190.*آزاد 10.*32.*ماه 2.*جدید 30.*220.*مازاد 20/,
+  ],
+  [{ code: "MONTHLY_ADVISER_LIMIT", requested: 52, additionalAdvisers: 2 }, /مشاوران یکتای.*52.*کسری کل 2/],
+])("tag conflict keeps selection and renders once for %j", async (details, expected) => {
+  getSupportFormAdvisers.mockResolvedValue({
+    items: [{ adviser_id: 18, adviser: { user: { name: "مشاور" } } }],
+  })
+  getSupportFormAdviserStudents.mockResolvedValue({ items: [], pagination: { page: 1, limit: 10, total: 0 } })
+  apiGet
+    .mockResolvedValueOnce({
+      data: { data: { items: [{ id: 71, name: "تگ بزرگ" }], meta: { page: 1, lastPage: 1 } } },
+    })
+    .mockResolvedValueOnce({ data: { data: { items: [], meta: { page: 1, lastPage: 1 } } } })
+  attachSupportFormAdviserStudentsByTag.mockRejectedValueOnce({
+    response: {
+      status: 409,
+      data: { ...details, caseId: 35, period: "دی ۱۴۰۵", message: "هیچ‌کس اضافه نشد." },
+    },
+  })
+  render(<StudentsTab formId="2844" schoolId={8} />)
+  fireEvent.change(await screen.findByLabelText("support-form-adviser-select"), { target: { value: "18" } })
+  fireEvent.click(await screen.findByRole("button", { name: "افزودن با تگ" }))
+  await screen.findByText("تگ بزرگ")
+  const field = screen.getByLabelText("support-form-parent-tag")
+  fireEvent.change(field, { target: { value: "71" } })
+  await waitFor(() => expect(screen.getByRole("button", { name: "افزودن" })).toBeEnabled())
+  fireEvent.click(screen.getByRole("button", { name: "افزودن" }))
+  const result = await screen.findByText(/هیچ‌کس اضافه نشد.*دی ۱۴۰۵.*کد پیگیری 35/)
+  expect(result.textContent).toMatch(expected)
+  expect(result.textContent).not.toMatch(/undefined|NaN/)
+  expect(field).toHaveValue("71")
+  expect(attachSupportFormAdviserStudentsByTag).toHaveBeenCalledTimes(1)
+})

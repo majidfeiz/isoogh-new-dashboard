@@ -1,3 +1,4 @@
+import { conflictMessage } from "./CapacityConflict.jsx"
 import SchoolSelect from "../../components/Common/SchoolSelect.jsx";
 // src/pages/SupportForms/SupportFormForm.jsx
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -692,7 +693,7 @@ const SupportFormForm = () => {
         setErrors(normalizeApiErrors(e.response.data.errors));
       } else {
         if (isEdit && e?.response?.status === 400) await loadExistingForm();
-        setAlert({ type: "danger", message: errorMessage || "خطایی رخ داد. لطفاً دوباره تلاش کنید." });
+        setAlert({ type: "danger", message: conflictMessage(e, form.school_id) || errorMessage || "خطایی رخ داد. لطفاً دوباره تلاش کنید." });
       }
     } finally {
       setLoading(false);
