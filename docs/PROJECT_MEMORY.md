@@ -131,3 +131,8 @@ Use `apiPatch` for partial updates and `getApiUrl(API_ROUTES...)` for every endp
 - newdash.isoogh.ir tracks develop. Security work stays on security until explicitly integrated.
 - Set VITE_API_BASE_URL explicitly in the test runtime or dedicated test build. Runtime wins. Missing or invalid HTTPS configuration prevents mounting the test panel. Do not infer the test API from the hostname.
 - Docker leaves the API address unset by default. The fallback in src/helpers/apiBase.js applies outside newdash.
+
+## S10–S11 deployment
+- Docker uses npm ci with the committed package-lock and optional platform dependencies. Local env files and private key material stay outside the build context. Pass VITE_APP_DEFAULTAUTH at build time only if used.
+- Both panel.isoogh.ir and newdash.isoogh.ir require HTTPS API URLs. The production fallback remains available only when unset outside newdash. The Hamravesh edge owns public TLS. Keep internal nginx on port 80.
+- HTML and runtime env are not stored. Versioned assets remain immutable. A failed lazy import offers manual refresh to avoid discarding work or replaying a payment automatically.

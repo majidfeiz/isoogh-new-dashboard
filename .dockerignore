@@ -16,3 +16,16 @@ pnpm-debug.log*
 .DS_Store
 .idea/
 .vscode/
+
+**/.env*
+**/.npmrc
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/.aws
+**/.ssh
+**/*.log
+.git
+.venv
+coverage
