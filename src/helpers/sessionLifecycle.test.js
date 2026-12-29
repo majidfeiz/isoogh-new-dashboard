@@ -60,3 +60,21 @@ test.each([true, false])("session-ended clears the active session and switch dat
     Object.defineProperty(window, "location", location)
   }
 })
+
+test("only session changes abort requests and clear list history", () => {
+  const { sessionSignal } = require("./sessionRequests")
+  setAuthData({ accessToken: "one", user: { id: 1 } })
+  const pending = sessionSignal()
+  sessionStorage.setItem("list:filters", "test")
+  sessionStorage.setItem("theme", "dark")
+  setAuthData({ accessToken: "one", user: { id: 1 } })
+  expect(pending.aborted).toBe(false)
+  setAuthData({ accessToken: "two", user: { id: 2 } })
+  expect(pending.aborted).toBe(true)
+  expect(sessionStorage.getItem("list:filters")).toBeNull()
+  expect(sessionStorage.getItem("theme")).toBe("dark")
+  const next = sessionSignal()
+  expect(next.aborted).toBe(false)
+  clearAuthData()
+  expect(next.aborted).toBe(true)
+})

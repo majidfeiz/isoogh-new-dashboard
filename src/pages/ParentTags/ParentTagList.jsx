@@ -350,22 +350,22 @@ const ParentTagList = () => {
                   ایمپورت زیرتگ‌ها
                 </Button>
               )}
-              <Button color="info" size="sm" onClick={() => handleManageUsers(id)}>
+              {auth?.hasPermission?.("parent-tag-users.index") && <Button color="info" size="sm" onClick={() => handleManageUsers(id)}>
                 کاربران/مقادیر
-              </Button>
+              </Button>}
 
-              <Button color="warning" size="sm" onClick={() => handleEdit(id)}>
+              {auth?.hasPermission?.("parent-tags.show") && auth?.hasPermission?.("parent-tags.update") && <Button color="warning" size="sm" onClick={() => handleEdit(id)}>
                 ویرایش
-              </Button>
+              </Button>}
 
-              <Button
+              {auth?.hasPermission?.("parent-tags.delete") && <Button
                 color="danger"
                 size="sm"
                 onClick={() => handleDelete(id)}
                 disabled={loading}
               >
                 حذف
-              </Button>
+              </Button>}
             </div>
           );
         },
@@ -1198,10 +1198,10 @@ const ParentTagList = () => {
                     {exportLoading ? "در حال دریافت..." : "خروجی CSV"}
                   </Button>
                   {loading && <Spinner size="sm" color="primary" />}
-                  <Button color="primary" onClick={handleCreate}>
+                  {auth?.hasPermission?.("parent-tags.create") && <Button color="primary" onClick={handleCreate}>
                     <i className="mdi mdi-plus me-1" />
                     افزودن تگ جدید
-                  </Button>
+                  </Button>}
                 </div>
               </CardHeader>
 

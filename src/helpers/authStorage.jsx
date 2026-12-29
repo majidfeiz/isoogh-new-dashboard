@@ -1,3 +1,4 @@
+import { resetSessionRequests } from "./sessionRequests"
 // src/helpers/authStorage.jsx
 
 const TAB_ONLY = "isoogh_tab_only"
@@ -30,6 +31,7 @@ export function setAuthData({ accessToken, user, rememberMe = activeStore() === 
   const other = rememberMe ? sessionStorage : localStorage
   const replaceOther = rememberMe || !isTabSession()
 
+  if (accessToken && accessToken !== getAccessToken()) resetSessionRequests()
   if (accessToken) {
     if (rememberMe) sessionStorage.removeItem(TAB_ONLY)
     else sessionStorage.setItem(TAB_ONLY, "1")
@@ -79,6 +81,7 @@ export function getAuthPermissions() {
 }
 
 export function clearAuthData() {
+  resetSessionRequests()
   clearSwitchData()
   const s = activeStore()
   s.removeItem(TOKEN_KEY)

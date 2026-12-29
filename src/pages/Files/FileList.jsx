@@ -316,23 +316,23 @@ const FileList = () => {
                   جزئیات
                 </Button>
               )}
-              <Button color="warning" size="sm" onClick={() => handleEdit(id)}>
+              {hasPermission("files.show") && hasPermission("files.update") && <Button color="warning" size="sm" onClick={() => handleEdit(id)}>
                 ویرایش
-              </Button>
-              <Button
+              </Button>}
+              {hasPermission("files.delete") && <Button
                 color="danger"
                 size="sm"
                 onClick={() => handleDelete(id)}
                 disabled={loading}
               >
                 حذف
-              </Button>
+              </Button>}
             </div>
           );
         },
       },
     ],
-    [canShow, handleDelete, handleEdit, loading]
+    [canShow, handleDelete, handleEdit, loading, hasPermission]
   );
 
   const handleSortingChange = useCallback(

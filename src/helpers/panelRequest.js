@@ -1,3 +1,4 @@
+import { sessionSignal } from "./sessionRequests"
 import { getAccessToken } from "./authStorage.jsx"
 import { API_BASE_URL } from "../helpers/apiRoutes.jsx"
 
@@ -23,7 +24,8 @@ export function panelFetch(url, options = {}) {
     }
   }
   const authorization = headers.Authorization
-  return fetch(url, { ...options, headers, credentials: "omit" }).then(response => {
+  const signal = authorization ? sessionSignal(options.signal) : options.signal
+  return fetch(url, { ...options, signal, headers, credentials: "omit" }).then(response => {
     if (authorization && authorization !== `Bearer ${getAccessToken()}`) {
       throw new DOMException("نشست درخواست تغییر کرده است", "AbortError")
     }

@@ -410,15 +410,15 @@ const authProtectedRoutes = [
 
 
   // Permission List
-  { path: "/permissions", component: <PermissionList /> },
-  { path: "/permissions/create", component: <PermissionCreate /> },
-  { path: "/permissions/:id/edit", component: <PermissionEdit /> },
+  { path: "/permissions", component: <ProtectedRoute permission="authorization.manage"><PermissionList /></ProtectedRoute> },
+  { path: "/permissions/create", component: <ProtectedRoute permission="authorization.manage"><PermissionCreate /></ProtectedRoute> },
+  { path: "/permissions/:id/edit", component: <ProtectedRoute permission="authorization.manage"><PermissionEdit /></ProtectedRoute> },
 
   // Role List
-  { path: "/roles", component: <RoleList /> },
-  { path: "/roles/create", component: <RoleForm /> },
-  { path: "/roles/:id/edit", component: <RoleForm /> },
-  { path: "/roles/:id/permissions", component: <RolePermissions /> },
+  { path: "/roles", component: <ProtectedRoute permission="authorization.manage"><RoleList /></ProtectedRoute> },
+  { path: "/roles/create", component: <ProtectedRoute permission="authorization.manage"><RoleForm /></ProtectedRoute> },
+  { path: "/roles/:id/edit", component: <ProtectedRoute permission="authorization.manage"><RoleForm /></ProtectedRoute> },
+  { path: "/roles/:id/permissions", component: <ProtectedRoute permission="authorization.manage"><RolePermissions /></ProtectedRoute> },
 
   // Users
   { path: "/users", component: <ProtectedRoute roles={["admin", "manager"]} permission="users.index"><Users /></ProtectedRoute> },
@@ -437,9 +437,9 @@ const authProtectedRoutes = [
   { path: "/call-reminders/jobs", component: <ProtectedRoute permission="support-forms.show"><CallReminderJobs /></ProtectedRoute> },
 
   // Managers
-  { path: "/managers", component: <ManagerList /> },
-  { path: "/managers/create", component: <ManagerForm /> },
-  { path: "/managers/:id/edit", component: <ManagerForm /> },
+  { path: "/managers", component: <ProtectedRoute permission="managers.index"><ManagerList /></ProtectedRoute> },
+  { path: "/managers/create", component: <ProtectedRoute permission="managers.create"><ManagerForm /></ProtectedRoute> },
+  { path: "/managers/:id/edit", component: <ProtectedRoute permission="managers.update"><ProtectedRoute permission="managers.show"><ManagerForm /></ProtectedRoute></ProtectedRoute> },
   { path: "/data-managers", component: <ProtectedRoute permissionAny={["data-managers.index", "data-managers.show", "data-managers.create", "data-managers.update", "data-managers.delete"]}><DataManagerList /></ProtectedRoute> },
   { path: "/data-managers/create", component: <ProtectedRoute permission="data-managers.create"><DataManagerForm /></ProtectedRoute> },
   { path: "/data-managers/:id", component: <ProtectedRoute permission="data-managers.show"><DataManagerForm readOnly /></ProtectedRoute> },
@@ -450,9 +450,9 @@ const authProtectedRoutes = [
   { path: "/advisers/:adviserId/students", component: <ProtectedRoute roles={["admin", "manager"]} permission="advisers.show"><AdviserStudents /></ProtectedRoute> },
 
   // Schools
-  { path: "/schools", component: <SchoolList /> },
-  { path: "/schools/create", component: <SchoolForm /> },
-  { path: "/schools/:id/edit", component: <SchoolForm /> },
+  { path: "/schools", component: <ProtectedRoute permission="schools.index"><SchoolList /></ProtectedRoute> },
+  { path: "/schools/create", component: <ProtectedRoute permission="schools.create"><SchoolForm /></ProtectedRoute> },
+  { path: "/schools/:id/edit", component: <ProtectedRoute permission="schools.update"><ProtectedRoute permission="schools.show"><SchoolForm /></ProtectedRoute></ProtectedRoute> },
 
   // Grades
   { path: "/grades", component: <ProtectedRoute permission="grades.index"><GradeList /></ProtectedRoute> },
@@ -460,10 +460,10 @@ const authProtectedRoutes = [
   { path: "/grades/:id/edit", component: <ProtectedRoute permission="grades.update"><GradeForm /></ProtectedRoute> },
 
   // Parent Tags
-  { path: "/parent-tags", component: <ParentTagList /> },
-  { path: "/parent-tags/create", component: <ParentTagForm /> },
-  { path: "/parent-tags/:id/edit", component: <ParentTagForm /> },
-  { path: "/parent-tags/:id/users", component: <ParentTagUsers /> },
+  { path: "/parent-tags", component: <ProtectedRoute permission="parent-tags.index"><ParentTagList /></ProtectedRoute> },
+  { path: "/parent-tags/create", component: <ProtectedRoute permission="parent-tags.create"><ParentTagForm /></ProtectedRoute> },
+  { path: "/parent-tags/:id/edit", component: <ProtectedRoute permission="parent-tags.update"><ProtectedRoute permission="parent-tags.show"><ParentTagForm /></ProtectedRoute></ProtectedRoute> },
+  { path: "/parent-tags/:id/users", component: <ProtectedRoute permission="parent-tag-users.index"><ParentTagUsers /></ProtectedRoute> },
 
   // Support Forms
   { path: "/support-forms", component: <ProtectedRoute permission="support-forms.index"><SupportFormList /></ProtectedRoute> },
@@ -478,12 +478,12 @@ const authProtectedRoutes = [
 
   // notifications
   { path: "/notifications", component: <ProtectedRoute permission="notifications.index"><NotificationsPage /></ProtectedRoute> },
-  { path: "/notifications/compose", component: <NotificationComposePage /> },
+  { path: "/notifications/compose", component: <ProtectedRoute permissionAny={["notifications.send", "notifications.broadcast"]}><NotificationComposePage /></ProtectedRoute> },
 
   // files
-  { path: "/files", component: <FileList /> },
-  { path: "/files/create", component: <FileForm /> },
-  { path: "/files/:id/edit", component: <FileForm /> },
+  { path: "/files", component: <ProtectedRoute permission="files.index"><FileList /></ProtectedRoute> },
+  { path: "/files/create", component: <ProtectedRoute permission="files.create"><FileForm /></ProtectedRoute> },
+  { path: "/files/:id/edit", component: <ProtectedRoute permission="files.show"><FileForm /></ProtectedRoute> },
 
   // tickets
   { path: "/tickets", component: <ProtectedRoute permission="tickets.index"><TicketList /></ProtectedRoute> },
@@ -493,7 +493,7 @@ const authProtectedRoutes = [
 
   // voip
   { path: "/voip/outbound-call-histories", component: <ProtectedRoute permission="voip.outbound.index"><OutboundCallHistories /></ProtectedRoute> },
-  { path: "/voip/outbound-call-histories/online", component: <OutboundCallHistoriesLive /> },
+  { path: "/voip/outbound-call-histories/online", component: <ProtectedRoute permission="voip.outbound.index"><OutboundCallHistoriesLive /></ProtectedRoute> },
   {
     path: "/voip/call-traces",
     component: <ProtectedRoute permission="voip.call-traces.index"><CallTraces /></ProtectedRoute>,
@@ -502,8 +502,8 @@ const authProtectedRoutes = [
     path: "/voip/call-queue",
     component: <ProtectedRoute permission="voip.call-queue.index"><CallQueue /></ProtectedRoute>,
   },
-  { path: "/answer-sheets", component: <AnswerSheetList /> },
-  { path: "/voip/analytics", component: <VoipAnalytics /> },
+  { path: "/answer-sheets", component: <ProtectedRoute permission="answer-sheets.index"><AnswerSheetList /></ProtectedRoute> },
+  { path: "/voip/analytics", component: <ProtectedRoute permission="voip.analytics.index"><VoipAnalytics /></ProtectedRoute> },
   { path: "/voip/duration-processing", component: <ProtectedRoute permission="voip.duration-processing.index"><DurationProcessing /></ProtectedRoute> },
   { path: "/incoming-calls/settings", component: <ProtectedRoute permission="incoming-calls.settings.show"><IncomingCallSettings /></ProtectedRoute> },
   { path: "/incoming-calls/support-form", component: <ProtectedRoute permission="incoming-calls.settings.update"><IncomingSupportFormSettings /></ProtectedRoute> },
@@ -525,10 +525,10 @@ const authProtectedRoutes = [
   { path: "/external-api-clients/:id", component: <ExternalAccess permission="external-api.show"><ExternalApiClientDetail /></ExternalAccess> },
 
   // voip webhooks
-  { path: "/voip-webhooks", component: <VoipWebhookList /> },
-  { path: "/voip-webhooks/create", component: <VoipWebhookForm /> },
-  { path: "/voip-webhooks/logs", component: <VoipWebhookLogs /> },
-  { path: "/voip-webhooks/:id/edit", component: <VoipWebhookForm /> },
+  { path: "/voip-webhooks", component: <ProtectedRoute permission="voip-webhooks.index"><VoipWebhookList /></ProtectedRoute> },
+  { path: "/voip-webhooks/create", component: <ProtectedRoute permission="voip-webhooks.create"><VoipWebhookForm /></ProtectedRoute> },
+  { path: "/voip-webhooks/logs", component: <ProtectedRoute permission="voip-webhooks.logs"><VoipWebhookLogs /></ProtectedRoute> },
+  { path: "/voip-webhooks/:id/edit", component: <ProtectedRoute permission="voip-webhooks.update"><ProtectedRoute permission="voip-webhooks.show"><VoipWebhookForm /></ProtectedRoute></ProtectedRoute> },
 
   // reports
   { path: "/reports", component: <ProtectedRoute permission="reports.index"><ReportsDashboard /></ProtectedRoute> },
@@ -536,9 +536,9 @@ const authProtectedRoutes = [
   { path: "/reports/adviser-call-performance", component: <ProtectedRoute permission="reports.adviser-call-performance.index"><AdviserCallPerformance /></ProtectedRoute> },
   { path: "/reports/adviser-performance", component: <ProtectedRoute permission="reports.adviser-performance.index"><AdviserPerformance /></ProtectedRoute> },
   { path: "/reports/adviser-form-performance", component: <ProtectedRoute permission="adviser-form-performance-reports.index"><AdviserFormPerformanceReport /></ProtectedRoute> },
-  { path: "/reports/contact-forms-comprehensive", component: <ContactFormsComprehensive /> },
-  { path: "/reports/contact-forms-online", component: <ContactFormsOnline /> },
-  { path: "/reports/student-voip-comprehensive", component: <StudentVoipComprehensive /> },
+  { path: "/reports/contact-forms-comprehensive", component: <ProtectedRoute permission="reports.contact-forms-comprehensive.index"><ContactFormsComprehensive /></ProtectedRoute> },
+  { path: "/reports/contact-forms-online", component: <ProtectedRoute permission="reports.contact-forms-online.index"><ContactFormsOnline /></ProtectedRoute> },
+  { path: "/reports/student-voip-comprehensive", component: <ProtectedRoute permission="reports.student-voip-comprehensive.index"><StudentVoipComprehensive /></ProtectedRoute> },
   { path: "/reports/student-call-summary", component: <ProtectedRoute permission="reports.student-call-summary.index"><StudentCallSummary /></ProtectedRoute> },
   { path: "/reports/student-contact-records", component: <ProtectedRoute permission="reports.student-contact-records.index"><StudentContactRecords /></ProtectedRoute> },
   { path: "/reports/student-contact-records/:studentId", component: <ProtectedRoute permission="reports.student-contact-records.show"><StudentContactRecordDetail /></ProtectedRoute> },
@@ -551,7 +551,7 @@ const authProtectedRoutes = [
   { path: "/dynamic-reports/:id", component: <ProtectedRoute permission="dynamic-reports.show"><DynamicReportView /></ProtectedRoute> },
 
   // admin - dashboard widgets
-  { path: "/admin/dashboard-widgets", component: <DashboardWidgetsAdmin /> },
+  { path: "/admin/dashboard-widgets", component: <ProtectedRoute roles={["admin"]}><DashboardWidgetsAdmin /></ProtectedRoute> },
 
   // Bale integration
   { path: "/settings/integrations/bale/schools", component: <ProtectedRoute permission="bale.admin.settings.show"><BaleSchoolsPage /></ProtectedRoute> },
@@ -568,26 +568,26 @@ const authProtectedRoutes = [
   { path: "/security/ip-bans", component: <ProtectedRoute permission="auth.ip-bans.index" roles={["admin"]}><IpBans /></ProtectedRoute> },
 
   // super adviser portal
-  { path: "/super-adviser-portal/schools", component: <SuperAdviserSchools /> },
-  { path: "/super-adviser-portal/advisers", component: <SuperAdviserAdvisers /> },
+  { path: "/super-adviser-portal/schools", component: <ProtectedRoute permission="super-adviser-portal.schools.index"><SuperAdviserSchools /></ProtectedRoute> },
+  { path: "/super-adviser-portal/advisers", component: <ProtectedRoute permission="super-adviser-portal.advisers.index"><SuperAdviserAdvisers /></ProtectedRoute> },
   { path: "/super-adviser-portal/support-forms", component: <ProtectedRoute permission="super-adviser-portal.support-forms.index"><SuperAdviserSupportForms /></ProtectedRoute> },
   { path: "/super-adviser-portal/students", component: <ProtectedRoute permission="super-adviser-portal.students.index"><SuperAdviserStudents /></ProtectedRoute> },
-  { path: "/super-adviser-portal/performance-report", component: <SuperAdviserPerformanceReport /> },
-  { path: "/super-adviser-portal/monitoring", component: <SuperAdviserMonitoring /> },
-  { path: "/super-adviser-portal/salary", component: <SuperAdviserSalary /> },
-  { path: "/super-adviser-portal/answer-sheet/:formId", component: <SuperAdviserAnswerSheet /> },
+  { path: "/super-adviser-portal/performance-report", component: <ProtectedRoute permission="super-adviser-portal.performance-report.index"><SuperAdviserPerformanceReport /></ProtectedRoute> },
+  { path: "/super-adviser-portal/monitoring", component: <ProtectedRoute permission="super-adviser-portal.monitoring.index"><SuperAdviserMonitoring /></ProtectedRoute> },
+  { path: "/super-adviser-portal/salary", component: <ProtectedRoute permission="super-adviser-portal.salary.index"><SuperAdviserSalary /></ProtectedRoute> },
+  { path: "/super-adviser-portal/answer-sheet/:formId", component: <ProtectedRoute permission="super-adviser-portal.answer-sheet.index"><SuperAdviserAnswerSheet /></ProtectedRoute> },
 
   // adviser portal
-  { path: "/adviser-calls", component: <AdviserPortalSchools /> },
-  { path: "/adviser-calls/schools/:schoolId", component: <AdviserPortalSchoolTasks /> },
-  { path: "/adviser-calls/schools/:schoolId/planned-calls", component: <AdviserPortalSupportForms /> },
+  { path: "/adviser-calls", component: <ProtectedRoute permission="adviser-portal.schools.index"><AdviserPortalSchools /></ProtectedRoute> },
+  { path: "/adviser-calls/schools/:schoolId", component: <ProtectedRoute permission="adviser-portal.schools.index"><AdviserPortalSchoolTasks /></ProtectedRoute> },
+  { path: "/adviser-calls/schools/:schoolId/planned-calls", component: <ProtectedRoute permission="adviser-portal.support-forms.index"><AdviserPortalSupportForms /></ProtectedRoute> },
   { path: "/adviser-calls/schools/:schoolId/incomplete-calls", component: <ProtectedRoute permission="adviser-portal.students.index"><AdviserPortalIncompleteCalls /></ProtectedRoute> },
   { path: "/adviser-calls/forms/:formId", component: <ProtectedRoute permission="adviser-portal.students.index"><AdviserPortalFormDetail /></ProtectedRoute> },
   { path: "/adviser-portal/support-forms/:formId/students", component: <ProtectedRoute permission="adviser-portal.students.index"><AdviserPortalFormDetail /></ProtectedRoute> },
   { path: "/adviser-calls/forms/:formId/students/:studentId", component: <ProtectedRoute permission="adviser-portal.students.show"><AdviserPortalStudentProfile /></ProtectedRoute> },
-  { path: "/adviser-calls/logs", component: <AdviserPortalCallLogs /> },
-  { path: "/adviser-calls/stats", component: <AdviserPortalStats /> },
-  { path: "/adviser-calls/interrupted-calls", component: <AdviserPortalInterruptedCalls /> },
+  { path: "/adviser-calls/logs", component: <ProtectedRoute permission="adviser-portal.call-logs.index"><AdviserPortalCallLogs /></ProtectedRoute> },
+  { path: "/adviser-calls/stats", component: <ProtectedRoute permission="adviser-portal.stats.show"><AdviserPortalStats /></ProtectedRoute> },
+  { path: "/adviser-calls/interrupted-calls", component: <ProtectedRoute roles={["adviser"]} permission="support-forms.show"><AdviserPortalInterruptedCalls /></ProtectedRoute> },
 
   //   //Email
   { path: "/email-inbox", component: <EmailInbox /> },

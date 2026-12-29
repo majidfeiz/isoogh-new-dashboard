@@ -1,3 +1,4 @@
+import { sessionSignal } from "./sessionRequests"
 import React from "react"
 import { isPanelApi } from "./panelRequest"
 // src/helpers/httpClient.jsx
@@ -29,6 +30,7 @@ http.interceptors.request.use(
     config.withCredentials = false
     const token = getAccessToken()
     if (token && isPanelApi(config)) {
+      config.signal = sessionSignal(config.signal)
       config.headers.Authorization = `Bearer ${token}`
     }
     return config

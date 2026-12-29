@@ -12,6 +12,7 @@ jest.mock("../helpers/httpClient.jsx", () => ({ apiGet: jest.fn() }))
 jest.mock("../helpers/authStorage.jsx", () => ({ getAccessToken: () => "test-token" }))
 
 // Jest 27 lacks Node 24’s fetch and Blob globals.
+global.window = { location: new URL("http://127.0.0.1:8040/") }
 global.Blob = Blob
 global.fetch = async (...args) => {
   const response = await nodeFetch(...args)

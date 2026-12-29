@@ -302,7 +302,7 @@ const SchoolList = () => {
         enableSorting: false,
         cell: ({ row }) => {
           const id = row.original.id;
-          const canUpdate = hasPermission("schools.update");
+          const canUpdate = hasPermission("schools.update")
           const canDelete = hasPermission("schools.delete");
           const active = isSchoolActive(row.original);
           const changingStatus = statusUpdatingId === id;
@@ -311,7 +311,7 @@ const SchoolList = () => {
 
           return (
             <div className="d-flex gap-2">
-              {canUpdate && (
+              {canUpdate && hasPermission("schools.show") && (
                 <Button color="warning" size="sm" onClick={() => handleEdit(id)}>
                   ویرایش
                 </Button>

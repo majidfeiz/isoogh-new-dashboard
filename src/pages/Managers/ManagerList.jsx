@@ -1,3 +1,4 @@
+import { useAuth } from "../../context/AuthContext.jsx"
 // src/pages/Managers/ManagerList.jsx
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -31,7 +32,8 @@ const formatDateTime = (value) => {
 };
 
 const ManagerList = () => {
-  const navigate = useNavigate();
+  const navigate = useNavigate()
+  const { hasPermission } = useAuth()
   document.title = "مدیران | داشبورد آیسوق";
 
   const { saved, saveState } = useListState("managers");
@@ -222,24 +224,24 @@ const ManagerList = () => {
 
           return (
             <div className="d-flex gap-2">
-              <Button color="warning" size="sm" onClick={() => handleEdit(id)}>
+              {hasPermission("managers.show") && hasPermission("managers.update") && <Button color="warning" size="sm" onClick={() => handleEdit(id)}>
                 ویرایش
-              </Button>
+              </Button>}
 
-              <Button
+              {hasPermission("managers.delete") && <Button
                 color="danger"
                 size="sm"
                 onClick={() => handleDelete(id)}
                 disabled={loading}
               >
                 حذف
-              </Button>
+              </Button>}
             </div>
           );
         },
       },
     ],
-    [handleEdit, handleDelete, loading]
+    [handleEdit, handleDelete, loading, hasPermission]
   );
 
   const handleSortingChange = useCallback(
@@ -290,10 +292,10 @@ const ManagerList = () => {
 
                 <div className="d-flex align-items-center gap-2">
                   {loading && <Spinner size="sm" color="primary" />}
-                  <Button color="primary" onClick={handleCreate}>
+                  {hasPermission("managers.create") && <Button color="primary" onClick={handleCreate}>
                     <i className="mdi mdi-plus me-1" />
                     افزودن مدیر جدید
-                  </Button>
+                  </Button>}
                 </div>
               </CardHeader>
 

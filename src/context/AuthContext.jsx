@@ -1,6 +1,6 @@
 // src/context/AuthContext.jsx
 import PropTypes from "prop-types"
-import React, { createContext, useContext, useEffect, useMemo, useState } from "react"
+import React, { createContext, useContext, useEffect, useMemo, useRef, useState } from "react"
 import {
   getAuthUser,
   getAuthPermissions,
@@ -60,9 +60,11 @@ export const AuthProvider = ({ children }) => {
   const [callbackToken, setCallbackToken] = useState(() => getSwitchCallbackToken())
   const [originalUser, setOriginalUser] = useState(() => getOriginalUser())
 
+  const refreshVersion = useRef(0)
   const [epoch, setEpoch] = useState(0)
   const resetAuthState = () => {
     setEpoch(n => n + 1)
+    setMeLoading(false)
     setUser(null)
     setPermissions([])
     setIsSwitched(false)
@@ -72,6 +74,7 @@ export const AuthProvider = ({ children }) => {
   }
 
   const refreshMe = async () => {
+    const version = ++refreshVersion.current
     const token = getAccessToken()
 
     if (!token) {
@@ -82,7 +85,7 @@ export const AuthProvider = ({ children }) => {
     setMeLoading(true)
     try {
       const freshUser = await getMe()
-      if (token !== getAccessToken()) return null
+      if (version !== refreshVersion.current || token !== getAccessToken()) return null
 
       const perms = toPermStrings(freshUser)
 
@@ -97,12 +100,12 @@ export const AuthProvider = ({ children }) => {
       // پاسخ خام احراز هویت ممکن است حاوی داده حساس باشد؛ آن را در console ثبت نکنید.
 
       const status = e?.response?.status
-      if (status === 401 && token === getAccessToken()) {
+      if (version === refreshVersion.current && status === 401 && token === getAccessToken()) {
         clearAuthData()
       }
       return null
     } finally {
-      setMeLoading(false)
+      if (version === refreshVersion.current) setMeLoading(false)
     }
   }
 
@@ -188,17 +191,18 @@ export const AuthProvider = ({ children }) => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
+  const normalizedPermissions = useMemo(() => permissions.map(p => (typeof p === "string" ? p : p?.name)?.trim().toLowerCase()).filter(Boolean), [permissions])
   const value = useMemo(
     () => ({
       user,
-      permissions,
+      permissions: normalizedPermissions,
       meLoading,
       setUser,
       setPermissions,
       refreshMe,
-      hasPermission: (perm) => permissions.includes(perm),
-      hasAnyPermission: (perms) => (perms || []).some((p) => permissions.includes(p)),
-      hasAllPermissions: (perms) => (perms || []).every((p) => permissions.includes(p)),
+      hasPermission: (perm) => normalizedPermissions.includes(perm),
+      hasAnyPermission: (perms) => (perms || []).some((p) => normalizedPermissions.includes(p)),
+      hasAllPermissions: (perms) => (perms || []).every((p) => normalizedPermissions.includes(p)),
       selectedSchoolId,
       setSelectedSchoolId,
       // switch state
@@ -209,7 +213,7 @@ export const AuthProvider = ({ children }) => {
       switchBack,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [user, permissions, meLoading, selectedSchoolId, isSwitched, callbackToken, originalUser]
+    [user, normalizedPermissions, meLoading, selectedSchoolId, isSwitched, callbackToken, originalUser]
   )
 
   return <AuthContext.Provider value={value}><React.Fragment key={epoch}>{children}</React.Fragment></AuthContext.Provider>
