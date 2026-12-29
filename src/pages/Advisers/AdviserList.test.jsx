@@ -1,3 +1,5 @@
+import { getAccessToken } from "../../helpers/authStorage.jsx"
+jest.mock("../../helpers/authStorage.jsx", () => ({ getAccessToken: jest.fn() }))
 /* eslint-env jest */
 import React from "react"
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
@@ -144,6 +146,18 @@ test("discard a late export when the school filter changes", async () => {
   const signal = exportAdvisers.mock.calls[0][3]
   fireEvent.click(screen.getByText("ریست"))
   expect(signal.aborted).toBe(true)
+  await act(async () => { finish({}) })
+  expect(saveAdvisersExport).not.toHaveBeenCalled()
+})
+
+test("discard the export if the signed-in session changes during download", async () => {
+  getAccessToken.mockReturnValue("first")
+  let finish
+  exportAdvisers.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+  showList()
+  await screen.findByRole("table")
+  fireEvent.click(screen.getByText("خروجی اکسل"))
+  getAccessToken.mockReturnValue("second")
   await act(async () => { finish({}) })
   expect(saveAdvisersExport).not.toHaveBeenCalled()
 })

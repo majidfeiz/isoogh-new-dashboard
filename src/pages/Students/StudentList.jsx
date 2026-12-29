@@ -469,6 +469,7 @@ const StudentList = () => {
         }
       }
 
+      if (token !== getAccessToken()) return
       const bom = new Uint8Array([0xef, 0xbb, 0xbf]);
       const csvBlob = new Blob([bom, ...chunks], {
         type: "text/csv;charset=utf-8;",

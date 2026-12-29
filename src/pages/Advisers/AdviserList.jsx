@@ -1,3 +1,4 @@
+import { getAccessToken } from "../../helpers/authStorage.jsx"
 import Select from "react-select"
 import SchoolSelect from "../../components/Common/SchoolSelect.jsx"
 // src/pages/Advisers/AdviserList.jsx
@@ -373,12 +374,13 @@ const AdviserList = () => {
   const handleExport = async format => {
     if (!canExport || exportRequest.current || !listRequest.current) return
     const controller = new AbortController()
+    const exportToken = getAccessToken()
     exportRequest.current = controller
     setExportLoading(format)
     setExportProgress(null)
     try {
       const file = await exportAdvisers(format, listRequest.current.params, progress => { if (!controller.signal.aborted) setExportProgress(progress) }, controller.signal)
-      if (!controller.signal.aborted) saveAdvisersExport(file)
+      if (!controller.signal.aborted && exportToken === getAccessToken()) saveAdvisersExport(file)
     } catch {
       if (!controller.signal.aborted) toast.error("دانلود خروجی مشاوران انجام نشد. دوباره تلاش کنید.")
     } finally {
