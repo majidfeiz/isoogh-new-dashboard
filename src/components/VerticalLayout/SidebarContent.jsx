@@ -32,21 +32,8 @@ const SidebarContent = (props) => {
     const toStrings = (list) =>
       (list || []).map((p) => (typeof p === "string" ? p.trim() : p?.name?.trim())).filter(Boolean);
 
-    // همه منابع ممکن را جمع کن (context state + user object)
-    const sources = [
-      auth.permissions,
-      auth.user?.effectivePermissions,
-      auth.user?.permissions,
-    ];
-
-    const merged = new Set();
-    for (const src of sources) {
-      if (Array.isArray(src)) {
-        toStrings(src).forEach((p) => merged.add(p));
-      }
-    }
-
-    return Array.from(merged);
+    const source = auth.user?.effectivePermissions ?? auth.permissions ?? auth.user?.permissions
+    return toStrings(source).map(name => name.toLowerCase())
   }, [auth?.permissions, auth?.user?.effectivePermissions, auth?.user?.permissions]);
 
   const hasPermission = useCallback(
@@ -60,7 +47,7 @@ const SidebarContent = (props) => {
   );
 
   const roleList = useMemo(() => (auth?.user?.roles || [])
-    .map((role) => typeof role === "string" ? role : role?.name)
+    .map((role) => typeof role === "string" ? role.trim().toLowerCase() : role?.name?.trim().toLowerCase())
     .filter(Boolean), [auth?.user?.roles]);
   const hasAnyRole = useCallback((roles) => !roles?.length || roles.some((role) => roleList.includes(role)), [roleList]);
 
@@ -279,10 +266,10 @@ const SidebarContent = (props) => {
         type: "group",
         label: "دسترسی",
         icon: "bx bx-lock-alt",
-        permissionAny: ["permissions.index", "roles.index", "auth.sessions.index", "auth.ip-bans.index"],
+        permissionAny: ["authorization.manage", "auth.sessions.index", "auth.ip-bans.index"],
         children: [
-          { label: "سطح دسترسی ها", to: "/permissions", permission: "permissions.index" },
-          { label: "نقش ها", to: "/roles", permission: "roles.index" },
+          { label: "سطح دسترسی ها", to: "/permissions", permission: "authorization.manage" },
+          { label: "نقش ها", to: "/roles", permission: "authorization.manage" },
           { label: "امنیت و نشست‌های فعال", to: "/admin/sessions", permission: "auth.sessions.index", roles: ["admin"] },
           { label: "IPهای مسدودشده", to: "/security/ip-bans", permission: "auth.ip-bans.index", roles: ["admin"] },
         ],
@@ -293,8 +280,8 @@ const SidebarContent = (props) => {
         icon: "bx bx-user",
         permissionAny: ["users.index", "users.create"],
         children: [
-          { label: "لیست کاربران", to: "/users", permission: "users.index" },
-          { label: "ایجاد کاربر جدید", to: "/users/create", permission: "users.create" },
+          { label: "لیست کاربران", to: "/users", permission: "users.index", roles: ["admin", "manager"] },
+          { label: "ایجاد کاربر جدید", to: "/users/create", permission: "users.create", roles: ["admin", "manager"] },
         ],
       },
       {
@@ -393,6 +380,7 @@ const SidebarContent = (props) => {
           {
             label: "لیست فایل‌ها",
             to: "/files",
+            roles: ["admin", "manager", "adviser"],
             permission: "files.index",
           },
           {
@@ -416,7 +404,7 @@ const SidebarContent = (props) => {
           {
             label: "ارسال پیام",
             to: "/notifications/compose",
-            permission: "notifications.send",
+            permissionAny: ["notifications.send", "notifications.broadcast"],
           },
         ],
       },
@@ -480,7 +468,7 @@ const SidebarContent = (props) => {
         type: "group",
         label: "API خارجی",
         icon: "bx bx-key",
-        permissionAny: ["external-api.index", "external-api.create", "external-api.logs"],
+        permissionAny: ["external-api.index", "external-api.logs"],
         children: [
           {
             label: "کلاینت‌های API",
@@ -632,7 +620,7 @@ const SidebarContent = (props) => {
         type: "group",
         label: "تماس مشاوران",
         icon: "bx bx-headphone",
-        permissionAny: ["adviser-portal.schools.index"],
+        permissionAny: ["adviser-portal.schools.index", "adviser-portal.call-logs.index", "adviser-portal.stats.show", "support-forms.show"],
         children: [
           {
             label: "مجموعه‌ها",
@@ -642,17 +630,18 @@ const SidebarContent = (props) => {
           {
             label: "لاگ تماس‌های من",
             to: "/adviser-calls/logs",
-            permission: "adviser-portal.schools.index",
+            permission: "adviser-portal.call-logs.index",
           },
           {
             label: "آمار",
             to: "/adviser-calls/stats",
-            permission: "adviser-portal.schools.index",
+            permission: "adviser-portal.stats.show",
           },
           {
             label: "پاسخنامه — تماس‌های قطع‌شده",
             to: "/adviser-calls/interrupted-calls",
-            permission: "adviser-portal.schools.index",
+            roles: ["adviser"],
+            permission: "support-forms.show",
           },
         ],
       },
@@ -734,7 +723,7 @@ const SidebarContent = (props) => {
             ? hasAnyPermission(item.permissionAny)
             : children.length > 0;
 
-          if (!groupAllowed || !hasAnyRole(item.roles)) return null;
+          if (!children.length || !groupAllowed || !hasAnyRole(item.roles)) return null
           return { ...item, children };
         }
 

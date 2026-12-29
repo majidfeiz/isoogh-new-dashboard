@@ -1,4 +1,4 @@
-import SchoolSelect from "../../components/Common/SchoolSelect.jsx";
+import SchoolSelect from "../../components/Common/SchoolSelect.jsx"
 // src/pages/Students/StudentForm.jsx
 import React, { useEffect, useState, useRef, useMemo } from "react"
 import {
@@ -496,8 +496,11 @@ const StudentForm = () => {
       }
       setTimeout(() => navigate(-1), 800)
     } catch (e) {
-      if (process.env.NODE_ENV === "development") console.error(e)
       const apiError = getUserApiErrors(e)
+      if (apiError.registrationInProgress) {
+        setAlert({ type: "warning", message: apiError.message })
+        return
+      }
       if (Object.keys(apiError.fieldErrors).length) setErrors(apiError.fieldErrors)
       if (e.response?.status === 409 && /phone|موبایل|شماره/i.test(JSON.stringify(e.response?.data || {}))) {
         setErrors((prev) => ({ ...prev, phone: [e.response?.data?.message || "این شماره موبایل قبلاً ثبت شده است"] }))

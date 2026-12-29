@@ -1,3 +1,6 @@
+import MediaLink, {isPrivateMedia} from "../../components/Common/MediaLink.jsx"
+import { useAuth } from "../../context/AuthContext.jsx"
+import { resolveFileUrl } from "./fileUrl"
 import React, { useEffect, useState } from "react";
 import {
   Alert,
@@ -29,17 +32,15 @@ const formatSize = (raw) => {
   return `${(kb / 1024).toFixed(1)} MB`;
 };
 
-const resolveFileUrl = (file) => {
-  if (file?.arvan_status === 1 && file?.arvan_url) return file.arvan_url;
-  return file?.url || "";
-};
-
 const FileForm = () => {
   const { id } = useParams();
-  const isEdit = !!id;
+  const isEdit = !!id
+  const { hasPermission } = useAuth()
+  const readOnly = isEdit && !hasPermission("files.update")
+  const heading = readOnly ? "جزئیات فایل" : isEdit ? "ویرایش فایل" : "ایجاد فایل"
   const navigate = useNavigate();
 
-  document.title = `${isEdit ? "ویرایش فایل" : "ایجاد فایل"} | داشبورد آیسوق`;
+  document.title = `${heading} | داشبورد آیسوق`
 
   const [form, setForm] = useState({
     code: "",
@@ -61,17 +62,21 @@ const FileForm = () => {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (!isEdit) return;
+    if (!isEdit) return
+    const controller = new AbortController()
+    setReadonlyMeta(null)
+    setAlert(null)
 
-    (async () => {
+    const loadFile = async () => {
       setLoading(true);
       try {
-        const data = await getFile(id);
+        const data = await getFile(id, controller.signal)
+        if (controller.signal.aborted) return
         setForm({
           code: data?.code || "",
           name: data?.name || "",
           title: data?.title || "",
-          url: data?.url || "",
+          url: isPrivateMedia(data?.url) ? "" : data?.url || "",
           arvan_url: data?.arvan_url || "",
           type: data?.type || "",
           size: data?.size || "",
@@ -89,16 +94,18 @@ const FileForm = () => {
           ip: data?.ip,
           created_at: data?.created_at,
           updated_at: data?.updated_at,
-          effectiveUrl: resolveFileUrl(data),
+          effectiveUrl: isPrivateMedia(data?.url) ? data.url : resolveFileUrl(data),
           formattedSize: formatSize(data?.size),
         });
       } catch (e) {
-        console.error("خطا در دریافت فایل", e);
-        setAlert({ type: "danger", message: "خطا در دریافت اطلاعات فایل" });
+        if (controller.signal.aborted) return
+        setAlert({ type: "danger", message: [403, 404].includes(e?.response?.status) ? "فایل موجود نیست یا به آن دسترسی ندارید." : "دریافت فایل انجام نشد." })
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false)
       }
-    })();
+    }
+    loadFile()
+    return () => controller.abort()
   }, [id, isEdit]);
 
   const handleChange = (e) => {
@@ -107,7 +114,8 @@ const FileForm = () => {
   };
 
   const handleSubmit = async (e) => {
-    e.preventDefault();
+    e.preventDefault()
+    if (readOnly || (isEdit && !readonlyMeta)) return
     setErrors({});
     setAlert(null);
 
@@ -142,7 +150,7 @@ const FileForm = () => {
       }
       setTimeout(() => navigate(-1), 700);
     } catch (e) {
-      console.error("خطا در ذخیره فایل", e);
+
       if (e.response?.status === 422) {
         setErrors(e.response.data.errors || {});
       } else {
@@ -161,14 +169,14 @@ const FileForm = () => {
   return (
     <div className="page-content">
       <Container fluid>
-        <Breadcrumbs title="فایل‌ها" breadcrumbItem={isEdit ? "ویرایش فایل" : "ایجاد فایل"} />
+        <Breadcrumbs title="فایل‌ها" breadcrumbItem={heading} />
 
         <Row>
           <Col lg="10">
             <Card>
               <CardHeader>
                 <h4 className="card-title mb-0">
-                  {isEdit ? "ویرایش فایل" : "ایجاد فایل جدید"}
+                  {heading}
                 </h4>
               </CardHeader>
 
@@ -201,7 +209,7 @@ const FileForm = () => {
                       </Col>
                       {readonlyMeta.effectiveUrl && (
                         <Col md="auto">
-                          <a
+                          <MediaLink url={readonlyMeta.effectiveUrl} name={form.name}><a
                             href={readonlyMeta.effectiveUrl}
                             target="_blank"
                             rel="noopener noreferrer"
@@ -209,14 +217,15 @@ const FileForm = () => {
                           >
                             <i className="bx bx-link me-1" />
                             باز کردن فایل
-                          </a>
+                          </a></MediaLink>
                         </Col>
                       )}
                     </Row>
                   </div>
                 )}
 
-                <Form onSubmit={handleSubmit}>
+                {(!isEdit || readonlyMeta) && <Form onSubmit={handleSubmit}>
+                  <fieldset disabled={readOnly}>
                   <Row className="g-3">
                     <Col md="4">
                       <FormGroup>
@@ -401,15 +410,16 @@ const FileForm = () => {
                     </Col>
                   </Row>
 
+                  </fieldset>
                   <div className="d-flex gap-2 mt-3">
-                    <Button type="submit" color="primary" className="w-md" disabled={loading}>
+                    {!readOnly && <Button type="submit" color="primary" className="w-md" disabled={loading}>
                       {loading ? "در حال ذخیره..." : isEdit ? "ویرایش فایل" : "ثبت فایل"}
-                    </Button>
+                    </Button>}
                     <Button type="button" color="secondary" onClick={() => navigate(-1)}>
                       انصراف
                     </Button>
                   </div>
-                </Form>
+                </Form>}
               </CardBody>
             </Card>
           </Col>

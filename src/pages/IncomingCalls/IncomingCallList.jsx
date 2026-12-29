@@ -1,8 +1,9 @@
+import MediaLink from "../../components/Common/MediaLink.jsx"
 import { submissionScope } from "../../helpers/incomingSubmissionUtils.js"
 import PropTypes from "prop-types"
 import { useIncomingRefresh } from "../../components/IncomingCalls/useIncomingRefresh.js"
 import Select from "react-select"
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react"
 import { Link, useSearchParams } from "react-router-dom"
 import DatePicker, { DateObject } from "react-multi-date-picker"
 import gregorian from "react-date-object/calendars/gregorian"
@@ -39,8 +40,8 @@ const Recordings = ({ disposition, files }) => {
   if (String(disposition).toUpperCase() !== "ANSWERED" || !files?.length) return "فایل در دسترس نیست"
   return <div className="d-grid gap-2">{files.map((file, index) => (
     <div key={file.id ?? index}>
-      <a href={file.url} download={file.name || true} target="_blank" rel="noopener noreferrer" className="small d-block">دانلود {file.name || "فایل صوتی"}</a>
-      <audio controls preload="none" src={file.url} aria-label={file.name || "فایل صوتی"} />
+      <MediaLink url={file.url} name={file.name}><a href={file.url} download={file.name || true} target="_blank" rel="noopener noreferrer" className="small d-block">دانلود {file.name || "فایل صوتی"}</a>
+      <audio controls preload="none" src={file.url} aria-label={file.name || "فایل صوتی"} /></MediaLink>
     </div>
   ))}</div>
 }
@@ -54,6 +55,13 @@ const apiDate = (date) => date
   : ""
 
 const IncomingCallList = () => {
+  const { user, hasPermission } = useAuth()
+  const [params] = useSearchParams()
+  const scope = JSON.stringify([user?.id, params.get("schoolId"), submissionScope(user), hasPermission("incoming-calls.index"), hasPermission("incoming-calls.export")])
+  return <ScopedCallList key={scope} />
+}
+
+const ScopedCallList = () => {
   document.title = "گزارش تماس‌های ورودی | آیسوق"
   const { hasPermission, user } = useAuth()
   const { report } = submissionScope(user)
@@ -71,6 +79,12 @@ const IncomingCallList = () => {
   const [error, setError] = useState("")
   const [exporting, setExporting] = useState("")
   const requestRef = useRef(null)
+  const exportRequest = useRef(null)
+  const canExport = hasPermission("incoming-calls.index") && hasPermission("incoming-calls.export")
+  useLayoutEffect(() => () => {
+    exportRequest.current?.abort()
+    requestRef.current?.abort()
+  }, [])
   const rangeError = incomingCallRangeError(query)
   const updateQuery = useCallback((updates) => setSearchParams(serializeIncomingCallQuery({ ...query, ...updates })), [query, setSearchParams])
 
@@ -126,9 +140,22 @@ const IncomingCallList = () => {
   const changeSort = (sortBy) => updateQuery({ sortBy, sortOrder: query.sortBy === sortBy && query.sortOrder === "ASC" ? "DESC" : "ASC", page: 1 })
   const sortButton = ([sortBy, label]) => <th key={sortBy}><button type="button" className="btn btn-link text-reset p-0 fw-semibold text-nowrap" onClick={() => changeSort(sortBy)}>{label} {query.sortBy === sortBy ? query.sortOrder === "ASC" ? "▲" : "▼" : "↕"}</button></th>
   const download = async (format) => {
-    if (!hasSchoolScope || rangeError) return
-    setExporting(format); setError("")
-    try { saveIncomingCallsExport(await exportIncomingCalls(format, { ...query, allSchools })) } catch (requestError) { setError(incomingCallErrorMessage(requestError)) } finally { setExporting("") }
+    if (!canExport || !hasSchoolScope || rangeError || exportRequest.current) return
+    const controller = new AbortController()
+    exportRequest.current = controller
+    setExporting(format)
+    setError("")
+    try {
+      const file = await exportIncomingCalls(format, { ...query, allSchools, signal: controller.signal })
+      if (!controller.signal.aborted) saveIncomingCallsExport(file)
+    } catch (requestError) {
+      if (!controller.signal.aborted && requestError?.code !== "ERR_CANCELED") setError(incomingCallErrorMessage(requestError))
+    } finally {
+      if (!controller.signal.aborted) {
+        exportRequest.current = null
+        setExporting("")
+      }
+    }
   }
 
   return <div className="page-content"><div className="container-fluid">
@@ -150,7 +177,7 @@ const IncomingCallList = () => {
           value={pickerValue(query.to)} onChange={(date) => updateQuery({ to: apiDate(date), page: 1 })} format="YYYY/MM/DD"
           inputClass="form-control" className="backup-date-picker-popup" calendarPosition="bottom-right" portal portalTarget={typeof document !== "undefined" ? document.body : undefined} fixRelativePosition placeholder="انتخاب تاریخ شمسی" /></Col>
         <Col xl="2" md="4"><Label>تعداد در صفحه</Label><Select isSearchable isRtl placeholder="جستجوی تعداد" noOptionsMessage={() => "تعدادی یافت نشد"} options={[10, 20, 50, 100].map((value) => ({ value, label: String(value) }))} value={{ value: query.limit, label: String(query.limit) }} onChange={(option) => updateQuery({ limit: option.value, page: 1 })} /></Col>
-        {hasPermission("incoming-calls.export") && <Col xl="3" md="8" className="d-flex gap-2"><Button color="success" outline disabled={!!exporting || !hasSchoolScope || !!rangeError} onClick={() => download("csv")}>{exporting === "csv" ? "در حال دریافت..." : "خروجی CSV"}</Button><Button color="success" disabled={!!exporting || !hasSchoolScope || !!rangeError} onClick={() => download("xlsx")}>{exporting === "xlsx" ? "در حال دریافت..." : "خروجی Excel"}</Button></Col>}
+        {canExport && <Col xl="3" md="8" className="d-flex gap-2"><Button color="success" outline disabled={!!exporting || !hasSchoolScope || !!rangeError} onClick={() => download("csv")}>{exporting === "csv" ? "در حال دریافت..." : "خروجی CSV"}</Button><Button color="success" disabled={!!exporting || !hasSchoolScope || !!rangeError} onClick={() => download("xlsx")}>{exporting === "xlsx" ? "در حال دریافت..." : "خروجی Excel"}</Button></Col>}
       </Row>
       {rangeError && <Alert color="warning" className="mt-3 mb-0">{rangeError}</Alert>}
       {!hasSchoolScope ? <div className="text-muted text-center py-5">مجموعه را انتخاب کنید.</div> : !rangeError && <RequestState loading={loading} error={error} empty={!items.length} onRetry={load} emptyText="تماسی مطابق فیلترها یافت نشد." />}

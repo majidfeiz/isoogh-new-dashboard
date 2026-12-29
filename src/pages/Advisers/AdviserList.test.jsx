@@ -1,9 +1,11 @@
+import { getAccessToken } from "../../helpers/authStorage.jsx"
+jest.mock("../../helpers/authStorage.jsx", () => ({ getAccessToken: jest.fn() }))
 /* eslint-env jest */
 import React from "react"
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 import AdviserList, { renderAdviserCreatedAt } from "./AdviserList.jsx"
-import { getAdvisers, exportAdvisers, updateAdviserAccountStatus } from "../../services/adviserService.jsx"
+import { saveAdvisersExport, getAdvisers, exportAdvisers, updateAdviserAccountStatus } from "../../services/adviserService.jsx"
 import { getGrades } from "../../services/gradeService.jsx"
 import { getSchools } from "../../services/schoolService.jsx"
 
@@ -132,4 +134,30 @@ test.each([true, false])("refreshes the last valid page or rolls back, success=%
     expect(screen.getByText("غیرفعال‌سازی حساب")).toBeEnabled()
     expect(getAdvisers).toHaveBeenCalledTimes(1)
   }
+})
+
+test("discard a late export when the school filter changes", async () => {
+  mockSaved = { page: 1, filters: { schoolId: "12" } }
+  let finish
+  exportAdvisers.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+  showList()
+  await screen.findByRole("table")
+  fireEvent.click(screen.getByText("خروجی اکسل"))
+  const signal = exportAdvisers.mock.calls[0][3]
+  fireEvent.click(screen.getByText("ریست"))
+  expect(signal.aborted).toBe(true)
+  await act(async () => { finish({}) })
+  expect(saveAdvisersExport).not.toHaveBeenCalled()
+})
+
+test("discard the export if the signed-in session changes during download", async () => {
+  getAccessToken.mockReturnValue("first")
+  let finish
+  exportAdvisers.mockImplementationOnce(() => new Promise(resolve => { finish = resolve }))
+  showList()
+  await screen.findByRole("table")
+  fireEvent.click(screen.getByText("خروجی اکسل"))
+  getAccessToken.mockReturnValue("second")
+  await act(async () => { finish({}) })
+  expect(saveAdvisersExport).not.toHaveBeenCalled()
 })

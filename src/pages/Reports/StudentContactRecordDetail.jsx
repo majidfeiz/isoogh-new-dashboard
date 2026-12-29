@@ -1,3 +1,4 @@
+import MediaLink from "../../components/Common/MediaLink.jsx"
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useLocation, useNavigate, useParams, useSearchParams } from "react-router-dom"
 import {
@@ -266,8 +267,8 @@ const StudentContactRecordDetail = () => {
                 <td><Badge color={call.direction === "incoming" ? "info" : "primary"}>{call.direction === "incoming" ? "ورودی" : "خروجی"}</Badge></td>
                 <td dir="ltr" className="text-end">{text(call.src)}</td><td dir="ltr" className="text-end">{text(call.dst)}</td><td>{formatRecordDate(call.endedAt)}</td>
                 <td>{call.audioFiles?.length ? <div className="d-grid gap-2">{call.audioFiles.map((audio) => <div key={audio.id || audio.url}>
-                  <audio controls preload="none" src={audio.url} aria-label={audio.name || "فایل صوتی"} />
-                  <a className="small d-block" href={audio.url} download={audio.name || true}>دانلود {audio.name || "فایل صوتی"}</a>
+                  <MediaLink url={audio.url} name={audio.name}><audio controls preload="none" src={audio.url} aria-label={audio.name || "فایل صوتی"} />
+                  <a className="small d-block" href={audio.url} download={audio.name || true}>دانلود {audio.name || "فایل صوتی"}</a></MediaLink>
                 </div>)}</div> : "—"}</td>
                 <td>{canShowAnswers ? <button type="button" className="btn btn-sm btn-outline-primary"
                   onClick={(event) => openAnswersModal(event, call)}

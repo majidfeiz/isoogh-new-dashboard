@@ -28,6 +28,7 @@ const normalizeFileItem = (item = {}) => ({
 });
 
 export async function getFiles({
+  signal,
   page = 1,
   limit = 10,
   search = "",
@@ -39,6 +40,7 @@ export async function getFiles({
 } = {}) {
   const url = getApiUrl(API_ROUTES.files.list);
   const response = await apiGet(url, {
+    signal,
     params: {
       page,
       limit,
@@ -71,9 +73,9 @@ export async function getFiles({
   };
 }
 
-export async function getFile(id) {
+export async function getFile(id, signal) {
   const url = getApiUrl(API_ROUTES.files.detail(id));
-  const res = await apiGet(url);
+  const res = await apiGet(url, { signal })
   const payload = res?.data?.data || res?.data || {};
   return normalizeFileItem(payload);
 }

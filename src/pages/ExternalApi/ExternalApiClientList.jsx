@@ -87,7 +87,7 @@ const ExternalApiClientList = () => {
 
   const canCreate = hasPermission("external-api.create");
   const canShow = hasPermission("external-api.show");
-  const canUpdate = hasPermission("external-api.update");
+  const canLogs = hasPermission("external-api.logs")
   const canDelete = hasPermission("external-api.delete");
 
   const [data, setData] = useState([]);
@@ -333,7 +333,7 @@ const ExternalApiClientList = () => {
           const id = row.original.id;
           return (
             <div className="d-flex gap-2">
-              {(canShow || canUpdate) && (
+              {canShow && (
                 <Button
                   color="primary"
                   size="sm"
@@ -357,7 +357,7 @@ const ExternalApiClientList = () => {
         },
       },
     ],
-    [canShow, canUpdate, canDelete, handleDelete, loading, navigate, schools]
+    [canShow, canDelete, handleDelete, loading, navigate, schools]
   );
 
   return (
@@ -381,10 +381,10 @@ const ExternalApiClientList = () => {
                       کلاینت جدید
                     </Button>
                   )}
-                  <Button color="light" onClick={() => navigate("/external-api-clients/logs")}>
+                  {canLogs && <Button color="light" onClick={() => navigate("/external-api-clients/logs")}>
                     <i className="bx bx-list-ul me-1" />
                     لاگ درخواست‌ها
-                  </Button>
+                  </Button>}
                 </div>
               </CardHeader>
 

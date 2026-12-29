@@ -1,3 +1,4 @@
+import { panelFetch } from "../../helpers/panelRequest"
 import SchoolSelect from "../../components/Common/SchoolSelect.jsx";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -27,7 +28,7 @@ import {
   DropdownMenu,
   DropdownToggle,
 } from "reactstrap";
-import { io } from "socket.io-client";
+import { io } from "../../helpers/sessionSocket"
 import { toast } from "react-toastify";
 import EmojiPicker from "emoji-picker-react";
 import WaveSurfer from "wavesurfer.js";
@@ -645,7 +646,7 @@ const VoiceMessagePlayer = ({ attachment = {}, onDownload }) => {
               playableUrl = candidateUrl;
               break;
             }
-            const res = await fetch(candidateUrl, {
+            const res = await panelFetch(candidateUrl, {
               headers: {
                 Accept: "audio/*,*/*",
                 ...(token ? { Authorization: `Bearer ${token}` } : {}),
@@ -3078,7 +3079,7 @@ const Chat = () => {
     if (!url) return;
     try {
       const token = getAccessToken();
-      const res = await fetch(url, { headers: token ? { Authorization: `Bearer ${token}` } : {} });
+      const res = await panelFetch(url, { headers: token ? { Authorization: `Bearer ${token}` } : {} })
       if (!res.ok) throw new Error("download failed");
       const blob = await res.blob();
       const objectUrl = URL.createObjectURL(blob);

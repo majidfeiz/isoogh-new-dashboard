@@ -23,7 +23,7 @@ const normalizeContactCall = (call = {}) => ({
   formTitle: call.formTitle ?? call.form_title ?? call.supportForm?.title ?? call.support_form?.title,
   src: call.src ?? call.source ?? "",
   dst: call.dst ?? call.destination ?? "",
-  audioFiles: Array.isArray(call.audioFiles ?? call.audio_files) ? (call.audioFiles ?? call.audio_files) : [],
+  audioFiles: Array.isArray(call.audioFiles ?? call.audio_files) ? (call.audioFiles ?? call.audio_files).map(file=>typeof file==="string"?{url:file}:file).filter(file=>file?.url) : [],
 })
 
 export async function getStudentContactRecords(params = {}, signal) {
@@ -39,8 +39,9 @@ export async function getStudentContactRecords(params = {}, signal) {
   }
 }
 
-export async function exportStudentContactRecords(params = {}) {
+export async function exportStudentContactRecords(params = {}, signal) {
   const response = await apiGet(getApiUrl(API_ROUTES.reports.studentContactRecordsExport), {
+    signal,
     params: buildStudentContactRecordParams(params, false),
     responseType: "blob",
     timeout: 60000,

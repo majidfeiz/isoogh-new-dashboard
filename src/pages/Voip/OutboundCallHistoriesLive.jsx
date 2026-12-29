@@ -15,7 +15,7 @@ import moment from "moment-jalaali";
 import DatePicker from "react-multi-date-picker";
 import persian from "react-date-object/calendars/persian";
 import persian_fa from "react-date-object/locales/persian_fa";
-import { io } from "socket.io-client";
+import { io } from "../../helpers/sessionSocket"
 
 import Breadcrumbs from "../../components/Common/Breadcrumb";
 import TableContainer from "../../components/Common/TableContainer";
@@ -338,8 +338,17 @@ const OutboundCallHistoriesLive = () => {
       stopAutoRefresh();
     });
 
+    let refreshTimer
+    sock.on("disconnect", () => {
+      clearTimeout(refreshTimer)
+      refreshTimer = null
+    })
     sock.on("outbound-call-histories.created", (payload) => {
-      handleCreatedEvent(payload);
+      if (!payload?.refresh) return handleCreatedEvent(payload)
+      if (!refreshTimer) refreshTimer = setTimeout(() => {
+        refreshTimer = null
+        if (sock.connected && sock === socketRef.current) sock.emit("refresh", buildPayload())
+      }, 1000)
     });
 
     // Pass raw payload — handleListEvent extracts data/meta flexibly

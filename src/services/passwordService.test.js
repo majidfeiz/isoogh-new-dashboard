@@ -17,7 +17,7 @@ test("requests a recovery code and unwraps response.data.data", async () => {
   await expect(requestPasswordReset("09123456789", { captchaToken: "cap", captchaAnswer: "11" })).resolves.toEqual(payload)
   expect(apiPost).toHaveBeenCalledWith("http://127.0.0.1:8040/auth/password/forgot", {
     identifier: "09123456789", captchaToken: "cap", captchaAnswer: "11",
-  }, { silent: true })
+  }, { silent: true, preserveAuthOn401: true })
 })
 
 test("sends reset data with an independent mandatory captcha", async () => {
@@ -34,8 +34,8 @@ test("sends captcha in both login and OTP verification payloads", async () => {
     .mockResolvedValueOnce({ data: { data: { accessToken: "jwt", user: { id: 1 } } } })
   await login("user", "secret", false, { captchaToken: "login-cap", captchaAnswer: "3" })
   await verifyOtp("otp-token", "12345", false, { captchaToken: "otp-cap", captchaAnswer: "4" })
-  expect(apiPost).toHaveBeenNthCalledWith(1, "http://127.0.0.1:8040/auth/login", expect.objectContaining({ captchaToken: "login-cap", captchaAnswer: "3" }), { silent: true })
-  expect(apiPost).toHaveBeenNthCalledWith(2, "http://127.0.0.1:8040/auth/verify-otp", expect.objectContaining({ otpToken: "otp-token", code: "12345", captchaToken: "otp-cap", captchaAnswer: "4" }), { silent: true })
+  expect(apiPost).toHaveBeenNthCalledWith(1, "http://127.0.0.1:8040/auth/login", expect.objectContaining({ captchaToken: "login-cap", captchaAnswer: "3" }), { silent: true, preserveAuthOn401: true })
+  expect(apiPost).toHaveBeenNthCalledWith(2, "http://127.0.0.1:8040/auth/verify-otp", expect.objectContaining({ otpToken: "otp-token", code: "12345", captchaToken: "otp-cap", captchaAnswer: "4" }), { silent: true, preserveAuthOn401: true })
 })
 
 test("trims only identifier and sends a password with spaces and special characters unchanged", async () => {
@@ -44,7 +44,7 @@ test("trims only identifier and sends a password with spaces and special charact
   expect(apiPost).toHaveBeenCalledWith("http://127.0.0.1:8040/auth/login", {
     identifier: "user-name", password: "  P@ss فارسی ۱۲۳  ", rememberMe: false,
     captchaToken: "login-cap", captchaAnswer: "123456",
-  }, { silent: true })
+  }, { silent: true, preserveAuthOn401: true })
 })
 
 test("sends the new password unchanged and never sends confirmPassword", async () => {

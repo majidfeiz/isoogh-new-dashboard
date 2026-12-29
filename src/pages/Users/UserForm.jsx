@@ -12,6 +12,12 @@ import { ACCOUNT_TYPE_OPTIONS } from "../../services/userCreateContract.js";
 const EMPTY_FORM = { name: "", email: "", username: "", ssn: "", phone: "", password: "", confirmPassword: "", accountType: "", isSuperAdviser: false, schoolIds: [] };
 
 const UserForm = () => {
+  const { id } = useParams()
+  const auth = useAuth()
+  return <ScopedUserForm key={JSON.stringify([auth?.user?.id, id])} />
+}
+
+const ScopedUserForm = () => {
   const { id } = useParams();
   const isEdit = Boolean(id);
   const navigate = useNavigate();
@@ -27,6 +33,7 @@ const UserForm = () => {
   const [loading, setLoading] = useState(false);
   const [initialLoading, setInitialLoading] = useState(isEdit);
   const [schoolsLoading, setSchoolsLoading] = useState(false);
+  const [editAllowed, setEditAllowed] = useState(!isEdit)
   const submittingRef = useRef(false);
 
   document.title = `${isEdit ? "ویرایش کاربر" : "ایجاد کاربر"} | داشبورد آیسوق`;
@@ -45,10 +52,16 @@ const UserForm = () => {
   useEffect(() => {
     if (!isEdit || !permitted) return;
     let active = true;
-    setInitialLoading(true);
+    setEditAllowed(false)
+    setInitialLoading(true)
     getUser(id, { silent: true }).then((user) => {
       if (!active) return;
-      setForm(userDetailsToForm(user));
+      if (user?.hasFullSchoolAccess === false) {
+        setAlert({ type: "warning", message: "این حساب با مجموعه دیگری مشترک است. برای تغییر اطلاعات آن با ادمین تماس بگیرید." })
+        return
+      }
+      setForm(userDetailsToForm(user))
+      setEditAllowed(true)
     }).catch((error) => {
       if (active) setAlert({ type: "danger", message: getUserApiErrors(error).message });
     }).finally(() => { if (active) setInitialLoading(false); });
@@ -70,7 +83,7 @@ const UserForm = () => {
 
   const handleSubmit = async (event) => {
     event.preventDefault();
-    if (loading || submittingRef.current) return;
+    if (!editAllowed || loading || submittingRef.current) return
     setAlert(null);
     const validationErrors = validateUserForm(form, { isEdit, isAdmin });
     if (Object.keys(validationErrors).length) { setErrors(validationErrors); return; }
@@ -85,7 +98,8 @@ const UserForm = () => {
       window.dispatchEvent(new CustomEvent("isoogh:user-data-changed", { detail: { accountType: form.accountType } }));
       setTimeout(() => navigate(-1), 500);
     } catch (error) {
-      const apiError = getUserApiErrors(error);
+      if (error?.response?.status === 403 && isEdit) setEditAllowed(false)
+      const apiError = getUserApiErrors(error)
       setErrors(apiError.fieldErrors);
       setAlert({ type: "danger", message: apiError.message });
     } finally {
@@ -96,7 +110,7 @@ const UserForm = () => {
 
   return <div className="page-content"><Container fluid><Breadcrumbs title="کاربران" breadcrumbItem={isEdit ? "ویرایش کاربر" : "ایجاد کاربر"} /><Row><Col lg="8"><Card><CardHeader><h4 className="card-title mb-0">{isEdit ? "ویرایش کاربر" : "ایجاد کاربر جدید"}</h4></CardHeader><CardBody>
     {alert && <Alert color={alert.type}>{alert.message}</Alert>}
-    {initialLoading ? <div className="text-center py-5"><Spinner /></div> : <Form onSubmit={handleSubmit} noValidate><Row className="g-3">
+    {initialLoading ? <div className="text-center py-5"><Spinner /></div> : !editAllowed ? <Button type="button" onClick={() => navigate(-1)}>بازگشت</Button> : <Form onSubmit={handleSubmit} noValidate><Row className="g-3">
       <Col md="6"><FormGroup><Label for="accountType">نوع کاربر <span className="text-danger">*</span></Label><Input id="accountType" name="accountType" type="select" value={form.accountType} onChange={handleChange} disabled={isEdit || loading}><option value="">انتخاب کنید</option>{ACCOUNT_TYPE_OPTIONS.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}</Input>{renderError("accountType")}</FormGroup></Col>
       {form.accountType === "adviser" && <Col md="6"><FormGroup><Label for="adviserLevel">سطح مشاور</Label><Input id="adviserLevel" type="select" value={form.isSuperAdviser ? "super" : "adviser"} disabled={loading} onChange={(event) => setForm((previous) => ({ ...previous, isSuperAdviser: event.target.value === "super" }))}><option value="adviser">مشاور</option><option value="super">سرمشاور</option></Input></FormGroup></Col>}
       {isAdmin && <Col md="12"><FormGroup><Label for="schoolIds">مجموعه <span className="text-danger">*</span></Label><SchoolSelect id="schoolIds"  multiple value={form.schoolIds} onChange={handleSchoolsChange} disabled={schoolsLoading || loading} style={{ minHeight: 120 }}>{schools.map((school) => <option key={school.id} value={String(school.id)}>{school.name || school.title || `مجموعه ${school.id}`}</option>)}</SchoolSelect>{schoolsLoading && <div className="text-muted small mt-1">در حال دریافت مجموعه‌ها...</div>}{renderError("schoolIds")}</FormGroup></Col>}

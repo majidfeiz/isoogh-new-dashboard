@@ -246,7 +246,7 @@ const downloadFilename = (header, fallback) => {
 export const exportIncomingCalls = async (format, params = {}) => {
   const route = format === "xlsx" ? API_ROUTES.incomingCalls.exportXlsx : API_ROUTES.incomingCalls.exportCsv
   const response = await apiGet(getApiUrl(route), {
-    params: buildIncomingCallParams(params, false), paramsSerializer: { serialize: serializeReportParams }, responseType: "blob", timeout: 60000, ...options,
+    signal: params.signal, params: buildIncomingCallParams(params, false), paramsSerializer: { serialize: serializeReportParams }, responseType: "blob", timeout: 60000, ...options,
   })
   return {
     blob: response.data,
@@ -267,6 +267,9 @@ export const getIncomingStudentSupporterForms = async (id, schoolId, signal) => 
 
 export const incomingCallErrorMessage = (error, conflictMessage) => {
   if (error?.response?.status === 403) return "به اطلاعات خارج از مجموعه انتخاب‌شده دسترسی ندارید."
+  if (error?.response?.status === 409 && error.response.data?.code === "REGISTRATION_IN_PROGRESS") {
+    return "ثبت این حساب در حال انجام است. پیش از تلاش مجدد، دانش‌آموز را جستجو کنید."
+  }
   if (error?.response?.status === 409 && conflictMessage) return conflictMessage
   const data = error?.response?.data
   const message = data?.message ?? data?.error

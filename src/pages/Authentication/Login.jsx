@@ -1,10 +1,11 @@
-import React, { useState, useCallback, useEffect, useRef } from "react";
-import PropTypes from "prop-types";
-import { Link } from "react-router-dom";
-import withRouter from "../../components/Common/withRouter";
-import * as Yup from "yup";
-import { useFormik } from "formik";
-import { useAuth } from "../../context/AuthContext";
+import { useOtpTimer } from "./useOtpTimer"
+import React, { useState, useCallback, useEffect, useRef } from "react"
+import PropTypes from "prop-types"
+import { Link } from "react-router-dom"
+import withRouter from "../../components/Common/withRouter"
+import * as Yup from "yup"
+import { useFormik } from "formik"
+import { useAuth } from "../../context/AuthContext"
 import {
   Row,
   Col,
@@ -16,198 +17,191 @@ import {
   Input,
   FormFeedback,
   Label,
-} from "reactstrap";
+} from "reactstrap"
 
-import profile from "../../assets/images/profile-img.png";
-import logo from "../../assets/images/logo.svg";
-import lightlogo from "../../assets/images/logo-light.svg";
+import profile from "../../assets/images/profile-img.png"
+import logo from "../../assets/images/logo.svg"
+import lightlogo from "../../assets/images/logo-light.svg"
 
 import {
   getLoginCaptcha,
   login as loginApi,
   verifyOtp as verifyOtpApi,
-} from "../../services/authService.jsx";
-import { setAuthData } from "../../helpers/authStorage.jsx";
-import { asciiDigits, authSecurityError, captchaAnswerValue, isPasswordResetRequired } from "./authSecurityUtils.js";
+} from "../../services/authService.jsx"
+import { setAuthData } from "../../helpers/authStorage.jsx"
+import { asciiDigits, authSecurityError, captchaAnswerValue, isPasswordResetRequired } from "./authSecurityUtils.js"
 
 const blockedUntilText = (value) => value
   ? new Date(value).toLocaleString("fa-IR", { timeZone: "Asia/Tehran" })
-  : null;
+  : null
 
 const Login = (props) => {
-  document.title = "سیستم ورود به آیسوق";
+  document.title = "سیستم ورود به آیسوق"
 
-  const { setUser, setPermissions } = useAuth();
+  const { setUser, setPermissions } = useAuth()
 
   // step 1 = فرم نام کاربری/رمز عبور، step 2 = فرم OTP
-  const [step, setStep] = useState(1);
-  const [otpState, setOtpState] = useState(null); // { otpToken, maskedPhone }
-  const [rememberMe, setRememberMe] = useState(false);
-  const [otpCode, setOtpCode] = useState("");
-  const [serverErrors, setServerErrors] = useState([]);
-  const [loading, setLoading] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-  const [captcha, setCaptcha] = useState({ enabled: true });
-  const [captchaAnswer, setCaptchaAnswer] = useState("");
-  const [captchaLoading, setCaptchaLoading] = useState(true);
-  const [captchaExpiresLeft, setCaptchaExpiresLeft] = useState(0);
-  const [captchaTouched, setCaptchaTouched] = useState(false);
-  const [securityDelay, setSecurityDelay] = useState({ code: "", seconds: 0, blockedUntil: null });
+  const [step, setStep] = useState(1)
+  const [otpState, setOtpState] = useState(null) // { otpToken, maskedPhone }
+  const [rememberMe, setRememberMe] = useState(false)
+  const [otpCode, setOtpCode] = useState("")
+  const [serverErrors, setServerErrors] = useState([])
+  const [loading, setLoading] = useState(false)
+  const [showPassword, setShowPassword] = useState(false)
+  const [captcha, setCaptcha] = useState({ enabled: true })
+  const [captchaAnswer, setCaptchaAnswer] = useState("")
+  const [captchaLoading, setCaptchaLoading] = useState(true)
+  const [captchaExpiresLeft, setCaptchaExpiresLeft] = useState(0)
+  const [captchaTouched, setCaptchaTouched] = useState(false)
+  const captchaInFlight = useRef(false)
+  const [securityDelay, setSecurityDelay] = useState({ code: "", seconds: 0, blockedUntil: null })
 
-  // تایمر انقضای OTP
-  const [expiresLeft, setExpiresLeft] = useState(0);
-  // تایمر ارسال مجدد
-  const [resendLeft, setResendLeft] = useState(0);
-
-  const expTimerRef = useRef(null);
-  const resendTimerRef = useRef(null);
-  const captchaTimerRef = useRef(null);
-  const submitLockRef = useRef(false);
+  const { expiresLeft, resendLeft, startTimers, expired } = useOtpTimer()
+  const captchaTimerRef = useRef(null)
+  const submitLockRef = useRef(false)
 
   const applySecurityDelay = useCallback((error) => {
-    const security = authSecurityError(error);
-    if (security.status !== 429 || !["AUTH_IP_BLOCKED", "AUTH_RATE_LIMITED"].includes(security.code)) return false;
-    setSecurityDelay({ code: security.code, seconds: Math.max(1, security.retryAfter), blockedUntil: security.blockedUntil });
-    setServerErrors([]);
-    return true;
-  }, []);
+    const security = authSecurityError(error)
+    if (security.status !== 429 || !["AUTH_IP_BLOCKED", "AUTH_RATE_LIMITED"].includes(security.code)) return false
+    const seconds = security.retryAfter || 60
+    setSecurityDelay({ code: security.code, seconds, deadline: Date.now() + seconds * 1000, blockedUntil: security.blockedUntil })
+    setCaptcha({ enabled: true })
+    setCaptchaAnswer("")
+    setCaptchaExpiresLeft(0)
+    setServerErrors([])
+    return true
+  }, [])
 
   useEffect(() => {
-    if (expiresLeft > 0) {
-      expTimerRef.current = setTimeout(() => setExpiresLeft((t) => t - 1), 1000);
+    if (step === 2 && expiresLeft === 0) {
+      setOtpState(null)
+      setOtpCode("")
+      setCaptchaAnswer("")
+      setStep(1)
+      setServerErrors(["کد تأیید منقضی شد. برای دریافت کد جدید دوباره وارد شوید."])
     }
-    return () => clearTimeout(expTimerRef.current);
-  }, [expiresLeft]);
-
-  useEffect(() => {
-    if (resendLeft > 0) {
-      resendTimerRef.current = setTimeout(() => setResendLeft((t) => t - 1), 1000);
-    }
-    return () => clearTimeout(resendTimerRef.current);
-  }, [resendLeft]);
+  }, [step, expiresLeft])
 
   useEffect(() => {
     if (captcha.enabled && captchaExpiresLeft > 0) {
       captchaTimerRef.current = setTimeout(
         () => setCaptchaExpiresLeft((t) => t - 1),
         1000
-      );
+      )
     }
-    return () => clearTimeout(captchaTimerRef.current);
-  }, [captcha.enabled, captchaExpiresLeft]);
+    return () => clearTimeout(captchaTimerRef.current)
+  }, [captcha.enabled, captchaExpiresLeft])
 
   const formatTime = (seconds) => {
-    const m = Math.floor(seconds / 60);
-    const s = seconds % 60;
-    return `${m}:${String(s).padStart(2, "0")}`;
-  };
-
-  const startTimers = ({ expiresIn, resendAfter }) => {
-    setExpiresLeft(expiresIn ?? 120);
-    setResendLeft(resendAfter ?? 60);
-  };
+    const m = Math.floor(seconds / 60)
+    const s = seconds % 60
+    return `${m}:${String(s).padStart(2, "0")}`
+  }
 
   const extractErrors = (err) => {
-    const data = err?.response?.data?.data ?? err?.response?.data;
-    const status = err?.response?.status;
+    const data = err?.response?.data?.data ?? err?.response?.data
+    const status = err?.response?.status
     const messages = Array.isArray(data?.message)
       ? data.message
       : data?.message
         ? [data.message]
-        : [];
+        : []
     const hasCaptchaError = messages.some((msg) =>
       String(msg).toLowerCase().includes("captcha")
-    );
+    )
 
     if (status === 400 && hasCaptchaError) {
-      return ["پاسخ کپچا صحیح نیست یا منقضی شده است. لطفا دوباره تلاش کنید."];
+      return ["پاسخ کپچا صحیح نیست یا منقضی شده است. لطفا دوباره تلاش کنید."]
     }
 
-    if (status === 401) return ["نام کاربری یا رمز عبور اشتباه است."];
-    if (status >= 500) return ["خطای داخلی سرویس رخ داد. لطفا کمی بعد دوباره تلاش کنید."];
+    if (status === 401) return ["نام کاربری یا رمز عبور اشتباه است. در صورت نیاز از گزینه فراموشی رمز استفاده کنید."]
+    if (status >= 500) return ["خطای داخلی سرویس رخ داد. لطفا کمی بعد دوباره تلاش کنید."]
 
-    if (messages.length > 0) return messages;
-    return ["خطای ناشناخته. لطفا دوباره تلاش کنید."];
-  };
+    if (messages.length > 0) return messages
+    return ["خطای ناشناخته. لطفا دوباره تلاش کنید."]
+  }
 
   const fetchCaptcha = useCallback(async ({ showError = false } = {}) => {
-    setCaptchaLoading(true);
+    if (captchaInFlight.current) return
+    captchaInFlight.current = true
+    setCaptchaLoading(true)
     try {
-      const data = await getLoginCaptcha();
-      const nextCaptcha = data?.captchaToken ? { ...data, enabled: true } : { enabled: true };
-      setCaptcha(nextCaptcha);
-      setCaptchaAnswer("");
-      setCaptchaTouched(false);
-      setCaptchaExpiresLeft(nextCaptcha.enabled ? nextCaptcha.expiresIn ?? 120 : 0);
-      return nextCaptcha;
+      const data = await getLoginCaptcha()
+      const nextCaptcha = data?.captchaToken ? { ...data, enabled: true } : { enabled: true }
+      setCaptcha(nextCaptcha)
+      setCaptchaAnswer("")
+      setCaptchaTouched(false)
+      setCaptchaExpiresLeft(nextCaptcha.enabled ? nextCaptcha.expiresIn ?? 120 : 0)
+      return nextCaptcha
     } catch (err) {
-      const delayed = applySecurityDelay(err);
+      const delayed = applySecurityDelay(err)
       if (showError && !delayed) {
-        setServerErrors(["دریافت کپچا ناموفق بود. لطفا دوباره تلاش کنید."]);
+        setServerErrors(["دریافت کپچا ناموفق بود. لطفا دوباره تلاش کنید."])
       }
-      setCaptcha({ enabled: true });
-      setCaptchaAnswer("");
-      setCaptchaExpiresLeft(0);
-      return { enabled: true };
+      setCaptcha({ enabled: true })
+      setCaptchaAnswer("")
+      setCaptchaExpiresLeft(0)
+      return { enabled: true }
     } finally {
-      setCaptchaLoading(false);
+      captchaInFlight.current = false
+      setCaptchaLoading(false)
     }
-  }, [applySecurityDelay]);
+  }, [applySecurityDelay])
 
   useEffect(() => {
-    fetchCaptcha();
-  }, [fetchCaptcha]);
+    fetchCaptcha()
+  }, [fetchCaptcha])
 
   useEffect(() => {
-    if (securityDelay.seconds <= 0) return undefined;
-    const timer = setTimeout(() => setSecurityDelay((current) => ({ ...current, seconds: Math.max(0, current.seconds - 1) })), 1000);
-    return () => clearTimeout(timer);
-  }, [securityDelay.seconds]);
+    if (securityDelay.seconds <= 0) return undefined
+    const timer = setTimeout(() => setSecurityDelay((current) => ({ ...current, seconds: Math.max(0, Math.ceil((current.deadline - Date.now()) / 1000)) })), 1000)
+    return () => clearTimeout(timer)
+  }, [securityDelay.seconds])
 
   useEffect(() => {
     if (securityDelay.code && securityDelay.seconds === 0) {
-      setSecurityDelay({ code: "", seconds: 0, blockedUntil: null });
-      fetchCaptcha();
+      setSecurityDelay({ code: "", seconds: 0, blockedUntil: null })
+      fetchCaptcha()
     }
-  }, [securityDelay.code, securityDelay.seconds, fetchCaptcha]);
+  }, [securityDelay.code, securityDelay.seconds, fetchCaptcha])
 
   useEffect(() => {
-    if (captcha.captchaToken && captchaExpiresLeft === 0 && !captchaLoading && securityDelay.seconds === 0) fetchCaptcha();
-  }, [captcha.captchaToken, captchaExpiresLeft, captchaLoading, fetchCaptcha, securityDelay.seconds]);
+    if (captcha.captchaToken && captchaExpiresLeft === 0 && !captchaLoading && securityDelay.seconds === 0) fetchCaptcha()
+  }, [captcha.captchaToken, captchaExpiresLeft, captchaLoading, fetchCaptcha, securityDelay.seconds])
 
   const refreshCaptcha = async () => {
-    setServerErrors([]);
-    await fetchCaptcha({ showError: true });
-  };
+    setServerErrors([])
+    await fetchCaptcha({ showError: true })
+  }
 
   const buildCaptchaPayload = async () => {
     if (captchaLoading) {
-      setServerErrors(["در حال دریافت کپچا هستیم. لطفا چند لحظه صبر کنید."]);
-      return false;
+      setServerErrors(["در حال دریافت کپچا هستیم. لطفا چند لحظه صبر کنید."])
+      return false
     }
 
     if (!captcha.captchaToken) {
-      setServerErrors(["دریافت کپچا کامل نشده است. سؤال جدید دریافت کنید."]);
-      return false;
+      setServerErrors(["دریافت کپچا کامل نشده است. سؤال جدید دریافت کنید."])
+      return false
     }
 
     if (captchaExpiresLeft <= 0) {
-      await fetchCaptcha({ showError: true });
-      setServerErrors(["کپچا منقضی شده است. لطفا پاسخ سؤال جدید را وارد کنید."]);
-      return false;
+      await fetchCaptcha({ showError: true })
+      setServerErrors(["کپچا منقضی شده است. لطفا پاسخ سؤال جدید را وارد کنید."])
+      return false
     }
 
     if (!/^\d{6}$/.test(captchaAnswer)) {
-      setCaptchaTouched(true);
-      setServerErrors(["پاسخ کپچا باید دقیقاً ۶ رقم باشد."]);
-      return false;
+      setCaptchaTouched(true)
+      setServerErrors(["پاسخ کپچا باید دقیقاً ۶ رقم باشد."])
+      return false
     }
 
     return {
       captchaToken: captcha.captchaToken,
       captchaAnswer: captchaAnswer.trim(),
-    };
-  };
+    }
+  }
 
   // ── مرحله ۱: ارسال نام کاربری + رمز عبور ────────────────
   const validation = useFormik({
@@ -221,137 +215,117 @@ const Login = (props) => {
       password: Yup.string().required("لطفا رمز عبور خود را وارد کنید"),
     }),
     onSubmit: async (values) => {
-      if (submitLockRef.current) return;
-      submitLockRef.current = true;
-      setServerErrors([]);
-      const captchaPayload = await buildCaptchaPayload();
+      if (submitLockRef.current || securityDelay.seconds > 0 || captchaLoading) return
+      submitLockRef.current = true
+      setServerErrors([])
+      const captchaPayload = await buildCaptchaPayload()
       if (captchaPayload === false) {
-        submitLockRef.current = false;
-        return;
+        submitLockRef.current = false
+        return
       }
 
-      setLoading(true);
+      setLoading(true)
       try {
         const data = await loginApi(
           values.identifier.trim(),
           values.password,
           rememberMe,
           captchaPayload
-        );
+        )
 
         if (!data.otpRequired) {
           // OTP غیرفعال است — ورود مستقیم با JWT
-          setAuthData({ accessToken: data.accessToken, user: data.user, rememberMe });
+          setAuthData({ accessToken: data.accessToken, user: data.user, rememberMe })
           const perms = Array.isArray(data.user?.effectivePermissions)
             ? data.user.effectivePermissions.filter((x) => typeof x === "string" && x.length > 0)
             : Array.isArray(data.user?.permissions)
               ? data.user.permissions.map((p) => (typeof p === "string" ? p : p?.name)).filter(Boolean)
-              : [];
-          setUser(data.user ?? null);
-          setPermissions(perms);
-          props.router.navigate("/dashboard");
-          return;
+              : []
+          setUser(data.user ?? null)
+          setPermissions(perms)
+          props.router.navigate("/dashboard")
+          return
         }
 
         // OTP فعال است — رفتن به مرحله دوم
-        setOtpState(data);
-        setOtpCode("");
-        startTimers({ expiresIn: data.expiresIn, resendAfter: data.resendAfter });
-        setStep(2);
-        await fetchCaptcha({ showError: true });
+        validation.setFieldValue("password", "", false)
+        setOtpState(data)
+        setOtpCode("")
+        startTimers({ expiresIn: data.expiresIn, resendAfter: data.resendAfter })
+        setStep(2)
+        await fetchCaptcha({ showError: true })
       } catch (err) {
         if (isPasswordResetRequired(err)) {
-          const resetError = authSecurityError(err);
+          const resetError = authSecurityError(err)
           props.router.navigate("/forgot-password", {
             state: {
               reason: "PASSWORD_RESET_REQUIRED",
               identifier: values.identifier.trim(),
               message: resetError.message,
             },
-          });
-          return;
+          })
+          return
         }
-        const delayed = applySecurityDelay(err);
-        if (!delayed) setServerErrors(extractErrors(err));
+        const delayed = applySecurityDelay(err)
+        if (!delayed) setServerErrors(extractErrors(err))
         if (!delayed && captcha.enabled) {
-          await fetchCaptcha();
+          await fetchCaptcha()
         }
       } finally {
-        setLoading(false);
-        submitLockRef.current = false;
+        setLoading(false)
+        submitLockRef.current = false
       }
     },
-  });
+  })
 
   // ── مرحله ۲: ارسال کد OTP ────────────────────────────────
   const handleOtpSubmit = async (e) => {
-    e.preventDefault();
-    if (submitLockRef.current) return;
+    e.preventDefault()
+    if (submitLockRef.current || securityDelay.seconds > 0 || captchaLoading) return
+    if (!otpState || expired()) return
     if (!/^\d{6}$/.test(otpCode)) {
-      setServerErrors(["کد تأیید باید دقیقاً ۶ رقم باشد"]);
-      return;
+      setServerErrors(["کد تأیید باید دقیقاً ۶ رقم باشد"])
+      return
     }
-    setServerErrors([]);
-    submitLockRef.current = true;
-    const captchaPayload = await buildCaptchaPayload();
+    setServerErrors([])
+    submitLockRef.current = true
+    const captchaPayload = await buildCaptchaPayload()
     if (captchaPayload === false) {
-      submitLockRef.current = false;
-      return;
+      submitLockRef.current = false
+      return
     }
-    setLoading(true);
+    setLoading(true)
     try {
-      const result = await verifyOtpApi(otpState.otpToken, otpCode.trim(), rememberMe, captchaPayload);
+      const result = await verifyOtpApi(otpState.otpToken, otpCode.trim(), rememberMe, captchaPayload)
       const perms = Array.isArray(result?.user?.effectivePermissions)
         ? result.user.effectivePermissions.filter((x) => typeof x === "string" && x.length > 0)
         : Array.isArray(result?.user?.permissions)
           ? result.user.permissions.map((p) => (typeof p === "string" ? p : p?.name)).filter(Boolean)
-          : [];
-      setUser(result?.user ?? null);
-      setPermissions(perms);
-      props.router.navigate("/dashboard");
+          : []
+      setUser(result?.user ?? null)
+      setPermissions(perms)
+      props.router.navigate("/dashboard")
     } catch (err) {
-      const delayed = applySecurityDelay(err);
-      if (!delayed) setServerErrors(extractErrors(err));
-      if (!delayed) await fetchCaptcha();
+      const delayed = applySecurityDelay(err)
+      setOtpCode("")
+      if (!delayed) setServerErrors(err?.response?.status === 401
+        ? ["کد تأیید اشتباه یا منقضی شده است. آخرین کد دریافتی را بررسی کنید."]
+        : extractErrors(err))
+      if (!delayed) await fetchCaptcha()
     } finally {
-      setLoading(false);
-      submitLockRef.current = false;
+      setLoading(false)
+      submitLockRef.current = false
     }
-  };
-
-  // ارسال مجدد کد
-  const handleResend = async () => {
-    if (captcha.enabled) {
-      setServerErrors([
-        "برای ارسال مجدد کد، به مرحله قبل برگردید و ورود را دوباره با کپچای جدید انجام دهید.",
-      ]);
-      return;
-    }
-
-    setServerErrors([]);
-    setLoading(true);
-    try {
-      const data = await loginApi(
-        validation.values.identifier,
-        validation.values.password,
-        rememberMe
-      );
-      setOtpState(data);
-      setOtpCode("");
-      startTimers({ expiresIn: data.expiresIn, resendAfter: data.resendAfter });
-    } catch (err) {
-      setServerErrors(extractErrors(err));
-    } finally {
-      setLoading(false);
-    }
-  };
+  }
 
   const goBack = () => {
-    setStep(1);
-    setOtpState(null);
-    setOtpCode("");
-    setServerErrors([]);
-  };
+    setCaptchaAnswer("")
+    startTimers({ expiresIn: 0, resendAfter: 0 })
+    setStep(1)
+    setOtpState(null)
+    setOtpCode("")
+    setServerErrors([])
+  }
 
   const LogoBlock = () => (
     <div className="auth-logo">
@@ -370,7 +344,7 @@ const Login = (props) => {
         </div>
       </Link>
     </div>
-  );
+  )
 
   return (
     <React.Fragment>
@@ -432,8 +406,8 @@ const Login = (props) => {
                       <Form
                         className="form-horizontal"
                         onSubmit={(e) => {
-                          e.preventDefault();
-                          validation.handleSubmit();
+                          e.preventDefault()
+                          validation.handleSubmit()
                         }}
                       >
                         <div className="mb-3">
@@ -543,7 +517,7 @@ const Login = (props) => {
                                     type="button"
                                     className="btn btn-light auth-input-icon-btn"
                                     onClick={refreshCaptcha}
-                                    disabled={captchaLoading || securityDelay.seconds > 0}
+                                    disabled={loading || captchaLoading || securityDelay.seconds > 0}
                                     aria-label="دریافت کپچای جدید"
                                     title="دریافت کپچای جدید"
                                   >
@@ -654,7 +628,7 @@ const Login = (props) => {
                           <div className="input-group auth-captcha-inputgroup">
                             <span className="input-group-text bg-white p-1">{captcha.imageDataUrl ? <img src={captcha.imageDataUrl} alt="تصویر کپچای تأیید کد" height="42" /> : <span className="text-muted px-2">در حال دریافت…</span>}</span>
                             <Input inputMode="numeric" maxLength={6} dir="ltr" value={captchaAnswer} onChange={(e) => setCaptchaAnswer(captchaAnswerValue(e.target.value))} disabled={captchaLoading || captchaExpiresLeft <= 0 || securityDelay.seconds > 0} placeholder="پاسخ ۶ رقمی" />
-                            <button type="button" className="btn btn-light" onClick={refreshCaptcha} disabled={captchaLoading || securityDelay.seconds > 0} aria-label="دریافت کپچای جدید"><i className="bx bx-reset" /></button>
+                            <button type="button" className="btn btn-light" onClick={refreshCaptcha} disabled={loading || captchaLoading || securityDelay.seconds > 0} aria-label="دریافت کپچای جدید"><i className="bx bx-reset" /></button>
                           </div>
                           <small className={captchaExpiresLeft > 0 ? "text-muted" : "text-danger"}>{captchaExpiresLeft > 0 ? `اعتبار کپچا: ${formatTime(captchaExpiresLeft)}` : "کپچا منقضی شده است."}</small>
                         </div>
@@ -663,7 +637,7 @@ const Login = (props) => {
                           <button
                             className="btn btn-primary btn-block"
                             type="submit"
-                            disabled={loading || securityDelay.seconds > 0 || captchaLoading || !/^\d{6}$/.test(otpCode) || !captcha.captchaToken || !/^\d{6}$/.test(captchaAnswer)}
+                            disabled={expiresLeft <= 0 || loading || securityDelay.seconds > 0 || captchaLoading || !/^\d{6}$/.test(otpCode) || !captcha.captchaToken || !/^\d{6}$/.test(captchaAnswer)}
                           >
                             {loading ? (
                               <>
@@ -693,7 +667,7 @@ const Login = (props) => {
                               ارسال مجدد تا{" "}
                               <span className="fw-bold">{formatTime(resendLeft)}</span>
                             </small>
-                          ) : captcha.enabled ? (
+                          ) : (
                             <button
                               type="button"
                               className="btn btn-link p-0"
@@ -701,15 +675,6 @@ const Login = (props) => {
                               disabled={loading}
                             >
                               بازگشت برای دریافت کد جدید
-                            </button>
-                          ) : (
-                            <button
-                              type="button"
-                              className="btn btn-link p-0"
-                              onClick={handleResend}
-                              disabled={loading}
-                            >
-                              ارسال مجدد کد
                             </button>
                           )}
                         </div>
@@ -730,11 +695,11 @@ const Login = (props) => {
         </Container>
       </div>
     </React.Fragment>
-  );
-};
+  )
+}
 
-export default withRouter(Login);
+export default withRouter(Login)
 
 Login.propTypes = {
-  history: PropTypes.object,
-};
+  router: PropTypes.object.isRequired,
+}

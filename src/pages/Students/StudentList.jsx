@@ -1,6 +1,8 @@
+import { archiveWarning, archiveMismatch } from "../../helpers/archiveStatus"
+import { panelFetch } from "../../helpers/panelRequest"
 import SchoolSelect from "../../components/Common/SchoolSelect.jsx";
 // src/pages/Students/StudentList.jsx
-import React, { useEffect, useState, useCallback, useMemo, useRef } from "react";
+import React, { useLayoutEffect, useEffect, useState, useCallback, useMemo, useRef } from "react"
 import {
   Card,
   CardBody,
@@ -33,6 +35,8 @@ import StudentTagsModal from "./StudentTagsModal.jsx";
 import StudentTagEditButton from "./StudentTagEditButton.jsx";
 import UsernameAsPhoneSwitch from "./UsernameAsPhoneSwitch.jsx";
 import {
+  studentImportSummary,
+  allowedStudentImports,
   appendStudentCreateImportFields,
   DEFAULT_USE_USERNAME_AS_PHONE,
   STUDENT_IMPORT_HEADERS,
@@ -58,7 +62,7 @@ const StudentList = () => {
   const auth = useAuth?.();
   document.title = "دانش‌آموزان | داشبورد آیسوق";
 
-  const { saved, saveState } = useListState("students");
+  const { saved, saveState } = useListState(`students:${auth?.user?.id ?? "anonymous"}`)
 
   const [data, setData] = useState([]);
   const [meta, setMeta] = useState({
@@ -115,6 +119,25 @@ const StudentList = () => {
     ? archiveStatusParam
     : "active";
   const [importMode, setImportMode] = useState("create");
+  const canShow = auth?.hasPermission?.("students.show") === true
+  const canEdit = canShow && auth?.hasPermission?.("students.update")
+  const exportRequest = useRef(null)
+  useLayoutEffect(() => {
+    setData([])
+    setMeta(prev => ({ ...prev, total: 0 }))
+    setProfileStudent(null)
+    setTagEditorStudent(null)
+    setTagModalOpen(false)
+    setTagModalItems([])
+    setConfirmAction(null)
+    setExportLoading(false)
+    setExportProgress(null)
+    return () => {
+      requestControllerRef.current?.abort()
+      exportRequest.current?.abort()
+      exportRequest.current = null
+    }
+  }, [filters.schoolId, auth?.user?.id, archiveStatus])
   const canCreate = auth?.hasPermission?.("students.create");
   const canArchive = auth?.hasPermission?.("students.archive");
   const canUnarchive = auth?.hasPermission?.("students.unarchive");
@@ -147,7 +170,7 @@ const StudentList = () => {
         uploadLabel: "آپلود و آرشیو",
         successLabel: "آرشیو گروهی با موفقیت ثبت شد",
         supportedColumns: "username (الزامی)",
-        helpText: "Sheet اول فایل باید ستون username داشته باشد. اعتبارسنجی username در بک‌اند انجام می‌شود.",
+        helpText: "Sheet اول فایل باید ستون username داشته باشد. با آرشیو، نشست‌های فعال و کدهای یک‌بارمصرف استفاده‌نشده دانش‌آموزان باطل می‌شوند.",
       };
     }
 
@@ -158,7 +181,7 @@ const StudentList = () => {
         uploadLabel: "آپلود و بازگردانی",
         successLabel: "بازگردانی گروهی با موفقیت ثبت شد",
         supportedColumns: "username (الزامی)",
-        helpText: "Sheet اول فایل باید ستون username داشته باشد. اعتبارسنجی username در بک‌اند انجام می‌شود.",
+        helpText: "Sheet اول فایل باید ستون username داشته باشد. حساب‌های بازگردانده‌شده باید دوباره وارد شوند. نشست حساب‌های فعال حفظ می‌شود.",
       };
     }
 
@@ -230,6 +253,7 @@ const StudentList = () => {
           signal: controller.signal,
         });
 
+        if (controller.signal.aborted) return
         setData(res.items || []);
         setMeta(
           res.pagination || {
@@ -240,7 +264,7 @@ const StudentList = () => {
           }
         );
       } catch (e) {
-        if (e?.code === "ERR_CANCELED") return;
+        if (controller.signal.aborted || e?.code === "ERR_CANCELED") return
         console.error("خطا در دریافت دانش‌آموزان", e);
         setData([]);
         setMeta((prev) => ({ ...prev, total: 0 }));
@@ -305,29 +329,10 @@ const StudentList = () => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAdminLike, auth?.user?.id]);
 
-  useEffect(() => {
-    if (archiveStatus === "archived" && importMode !== "unarchive") {
-      if (canUnarchive) {
-        setImportMode("unarchive");
-      }
-      return;
-    }
-
-    if (archiveStatus === "active" && importMode === "unarchive") {
-      if (canArchive) {
-        setImportMode("archive");
-      } else if (canCreate) {
-        setImportMode("create");
-      }
-      return;
-    }
-
-    if (importMode === "create" && !canCreate && canArchive) {
-      setImportMode("archive");
-    } else if (importMode === "create" && !canCreate && canUnarchive) {
-      setImportMode("unarchive");
-    }
-  }, [archiveStatus, canArchive, canCreate, canUnarchive, importMode]);
+  const importModes = useMemo(() => allowedStudentImports(archiveStatus, {
+    canCreate, canArchive, canUnarchive,
+  }), [archiveStatus, canCreate, canArchive, canUnarchive])
+  const canImport = importModes.includes(importMode)
 
   useEffect(() => {
     if (importMode !== "create") setUseUsernameAsPhone(DEFAULT_USE_USERNAME_AS_PHONE);
@@ -368,6 +373,9 @@ const StudentList = () => {
   };
 
   const handleExport = async () => {
+    if (exportRequest.current || !auth?.hasPermission?.("students.index")) return
+    const controller = new AbortController()
+    exportRequest.current = controller
     const searchQuery = buildSearchQuery(filters);
     const limit = meta?.total && meta.total > 0 ? meta.total : meta.limit || 200;
 
@@ -389,12 +397,14 @@ const StudentList = () => {
 
       const url = `${getApiUrl(API_ROUTES.students.export)}?${params.toString()}`;
       const token = getAccessToken();
-      const res = await fetch(url, {
+      const res = await panelFetch(url, {
+        signal: controller.signal,
         headers: {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
       });
 
+      if (controller.signal.aborted) return
       if (!res.ok || !res.body) {
         const txt = await res.text();
         throw new Error(txt || "خطا در خروجی گرفتن دانش‌آموزان");
@@ -419,7 +429,8 @@ const StudentList = () => {
       let carry = "";
 
       while (true) {
-        const { done, value } = await reader.read();
+        const { done, value } = await reader.read()
+        if (controller.signal.aborted) return
         if (done) break;
         const chunkSize = value?.byteLength ?? value?.length ?? 0;
         if (chunkSize > 0) {
@@ -458,6 +469,7 @@ const StudentList = () => {
         }
       }
 
+      if (token !== getAccessToken()) return
       const bom = new Uint8Array([0xef, 0xbb, 0xbf]);
       const csvBlob = new Blob([bom, ...chunks], {
         type: "text/csv;charset=utf-8;",
@@ -473,16 +485,17 @@ const StudentList = () => {
       link.parentNode.removeChild(link);
       window.URL.revokeObjectURL(urlObject);
       setExportProgress(100);
-    } catch (e) {
-      console.error("خطا در خروجی گرفتن دانش‌آموزان", e);
+    } catch {
+      if (!controller.signal.aborted) toast.error("خطا در خروجی گرفتن دانش‌آموزان")
     } finally {
-      setTimeout(() => {
-        setExportProgress(null);
-        approxTotalRef.current = null;
-      }, 1000);
-      setExportLoading(false);
+      if (exportRequest.current === controller) {
+        exportRequest.current = null
+        setExportProgress(null)
+        approxTotalRef.current = null
+        setExportLoading(false)
+      }
     }
-  };
+  }
 
   const handleCreateClick = () => {
     navigate("/students/create");
@@ -501,8 +514,14 @@ const StudentList = () => {
     setImportUploadProgress(null);
   }, []);
 
+  useLayoutEffect(() => {
+    if (canImport || importLoading) return
+    resetImportState()
+    if (importModes.length) setImportMode(importModes[0])
+  }, [canImport, importLoading, importModes, resetImportState])
+
   const handleImportModeChange = (mode) => {
-    if (importLoading) return;
+    if (importLoading || !importModes.includes(mode)) return
     setImportMode(mode);
     resetImportState();
   };
@@ -589,6 +608,7 @@ const StudentList = () => {
   };
 
   const handleUploadImport = async () => {
+    if (!canImport || importLoading) return
     if (!importRows.length) {
       setImportError("هیچ داده‌ای برای ارسال وجود ندارد.");
       return;
@@ -684,7 +704,12 @@ const StudentList = () => {
         toast.success(importModeMeta.successLabel);
       }
     } catch (err) {
-      console.error("خطا در ارسال ایمپورت", err);
+      const warning = archiveWarning(err, true)
+      if (warning) {
+        setImportError(warning)
+        await fetchData(1, filters, sort)
+        return
+      }
       const serverMsg = err?.response?.data?.message || err?.response?.data?.errorMessage;
       setImportError(serverMsg || "ارسال ایمپورت ناموفق بود. دوباره تلاش کنید.");
     } finally {
@@ -741,7 +766,11 @@ const StudentList = () => {
         }
         await fetchData(meta.page, filters, sort);
       } catch (e) {
-        console.error("خطا در انجام عملیات دانش‌آموز", e);
+        const warning = archiveWarning(e)
+        if (warning) {
+          toast.warning(warning)
+          await fetchData(meta.page, filters, sort)
+        } else toast.error(e?.response?.data?.message || "تغییر وضعیت دانش‌آموز انجام نشد.")
       } finally {
         setConfirmLoading(false);
         setLoading(false);
@@ -796,7 +825,10 @@ const StudentList = () => {
         accessorKey: "name",
         enableColumnFilter: false,
         enableSorting: true,
-        cell: (info) => info.getValue() || info.row.original?.user?.name || "-",
+        cell: (info) => {
+          const message = archiveMismatch(info.row.original.archiveConsistency)
+          return <>{info.getValue() || info.row.original?.user?.name || "-"}{message && <div className="small text-danger text-wrap mt-1" role="status">نیاز به بررسی — {message}</div>}</>
+        },
       },
       {
         id: "username",
@@ -916,7 +948,7 @@ const StudentList = () => {
 
           return (
             <div className="d-flex gap-2">
-              <Button
+              {canShow && <Button
                 color="primary"
                 outline
                 size="sm"
@@ -925,8 +957,8 @@ const StudentList = () => {
               >
                 <i className="bx bx-id-card ms-1" aria-hidden="true" />
                 پرونده دانش‌آموز
-              </Button>
-              {!isArchived && (
+              </Button>}
+              {!isArchived && canEdit && (
                 <Button
                   color="warning"
                   size="sm"
@@ -968,6 +1000,8 @@ const StudentList = () => {
     [
       archiveStatus,
       canArchive,
+      canShow,
+      canEdit,
       canUnarchive,
       canViewStudentTags,
       handleEdit,
@@ -1008,19 +1042,21 @@ const StudentList = () => {
     [fetchData, filters, saveState]
   );
 
+  const summary = studentImportSummary(importResult)
+
   return (
     <div className="page-content">
       <div className="container-fluid">
         <Breadcrumbs title="مدیریت دانش‌آموزان" breadcrumbItem="دانش‌آموزان" />
 
-        <Row className="mb-4">
+        {canImport && <Row className="mb-4">
           <Col lg={12}>
             <Card>
               <CardHeader className="d-flex flex-wrap align-items-center justify-content-between gap-2">
                 <div>
                   <h4 className="card-title mb-1">{importModeMeta.title}</h4>
                   <div className="d-flex flex-wrap gap-2">
-                    {archiveStatus === "active" && canCreate && (
+                    {importModes.includes("create") && (
                       <Button
                         color={importMode === "create" ? "primary" : "light"}
                         size="sm"
@@ -1030,7 +1066,7 @@ const StudentList = () => {
                         ایمپورت دانش‌آموز
                       </Button>
                     )}
-                    {archiveStatus === "active" && canArchive && (
+                    {importModes.includes("archive") && (
                       <Button
                         color={importMode === "archive" ? "danger" : "light"}
                         size="sm"
@@ -1040,7 +1076,7 @@ const StudentList = () => {
                         آرشیو با Excel
                       </Button>
                     )}
-                    {archiveStatus === "archived" && canUnarchive && (
+                    {importModes.includes("unarchive") && (
                       <Button
                         color={importMode === "unarchive" ? "success" : "light"}
                         size="sm"
@@ -1067,6 +1103,12 @@ const StudentList = () => {
                   </div>
                   <div className="text-muted">
                     {importModeMeta.helpText}
+                    {!isAdminLike && <div className="mt-2">
+                      {importMode === "create"
+                        ? "ویرایش حساب قبلی فقط برای دانش‌آموزی مجاز است که تنها عضو مجموعه مقصد باشد. نام کاربری و تلفن نباید به دو حساب متفاوت تعلق داشته باشند."
+                        : "برای تغییر وضعیت دانش‌آموز باید به همه مجموعه‌های او دسترسی داشته باشید."}
+                      {" "}حساب دارای نقش دیگری یا مجوز مستقیم را به ادمین ارجاع دهید. نتیجه هر ردیف را در گزارش ورود فایل بررسی کنید.
+                    </div>}
                   </div>
                 </Alert>
 
@@ -1077,27 +1119,10 @@ const StudentList = () => {
                 )}
 
                 {importResult && (
-                  <Alert
-                    color={
-                      importResult.status === "failed"
-                        ? "danger"
-                        : importResult.failedRows > 0
-                        ? "warning"
-                        : "success"
-                    }
-                    className="mb-3"
-                  >
+                  <Alert color={summary.color} className="mb-3">
                     <div className="d-flex align-items-center gap-2 flex-wrap mb-2">
-                      <i
-                        className={`bx ${importResult.status === "failed" ? "bx-x-circle" : importResult.failedRows > 0 ? "bx-error" : "bx-check-circle"} fs-5`}
-                      />
-                      <strong>
-                        {importResult.status === "failed"
-                          ? "ایمپورت ناموفق بود"
-                          : importResult.failedRows > 0
-                          ? "ایمپورت با خطاهای جزئی انجام شد"
-                          : "ایمپورت با موفقیت انجام شد"}
-                      </strong>
+                      <i className={`bx ${summary.icon} fs-5`} />
+                      <strong>{summary.title}</strong>
                       {importResult.logId != null && (
                         <span className="text-muted small">شناسه لاگ: {importResult.logId}</span>
                       )}
@@ -1122,6 +1147,12 @@ const StudentList = () => {
                         </span>
                       )}
                     </div>
+                    {summary.conflicts && (
+                      <div className="mt-2">
+                        ثبت هم‌زمان برای ردیف‌های زیر در گزارش ورود فایل شناسایی شد. پس از بررسی فهرست دانش‌آموزان، فقط ردیف‌های لازم را دوباره ارسال کنید.
+                        <div className="mt-1 text-break" style={{ maxHeight: 120, overflowY: "auto" }}>{summary.conflicts}</div>
+                      </div>
+                    )}
                     {importResult.errorMessage && (
                       <div className="mt-2 small text-muted">{importResult.errorMessage}</div>
                     )}
@@ -1429,7 +1460,7 @@ const StudentList = () => {
               </CardBody>
             </Card>
           </Col>
-        </Row>
+        </Row>}
 
         <Row>
           <Col lg={12}>
@@ -1684,8 +1715,8 @@ const StudentList = () => {
         onDeleteClick={handleConfirmAction}
         message={
           confirmAction?.type === "archive"
-            ? "آیا از آرشیو این دانش‌آموز مطمئن هستید؟"
-            : "آیا از بازگردانی این دانش‌آموز مطمئن هستید؟"
+            ? "این دانش‌آموز آرشیو شود؟ نشست‌های فعال و کدهای یک‌بارمصرف استفاده‌نشده باطل می‌شوند."
+            : "این دانش‌آموز بازگردانده شود؟ پس از بازگردانی حساب آرشیوی، ورود مجدد لازم است."
         }
         confirmText={confirmAction?.type === "archive" ? "آرشیو" : "بازگردانی"}
         loadingText={confirmAction?.type === "archive" ? "در حال آرشیو..." : "در حال بازگردانی..."}

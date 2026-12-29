@@ -4,6 +4,8 @@ import { MemoryRouter } from "react-router-dom"
 import AdviserFormPerformanceReport from "./AdviserFormPerformanceReport.jsx"
 import * as service from "../../services/adviserFormPerformanceReportService.jsx"
 
+jest.mock("../../components/Common/SchoolSelect.jsx", () => "select")
+
 let mockCanExport = true
 jest.mock("../../services/adviserFormPerformanceReportService.jsx", () => ({
   getAdviserFormPerformanceSchools: jest.fn(),

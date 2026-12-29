@@ -5,12 +5,13 @@ import UserRoleImportAccess from "./UserRoleImportAccess.jsx";
 
 jest.mock("../../context/AuthContext.jsx", () => ({ useAuth: jest.fn() }));
 
-test("shows role import UI only with users.roles.import permission", () => {
-  useAuth.mockReturnValue({ hasPermission: (permission) => permission === "users.roles.import" });
-  const { rerender } = render(<UserRoleImportAccess><button>تخصیص گروهی نقش</button></UserRoleImportAccess>);
-  expect(screen.getByRole("button", { name: "تخصیص گروهی نقش" })).toBeInTheDocument();
-
-  useAuth.mockReturnValue({ hasPermission: () => false });
-  rerender(<UserRoleImportAccess><button>تخصیص گروهی نقش</button></UserRoleImportAccess>);
-  expect(screen.queryByRole("button", { name: "تخصیص گروهی نقش" })).not.toBeInTheDocument();
-});
+test.each([
+  [[], false],
+  [["users.roles.import"], false],
+  [["authorization.manage"], false],
+  [["users.roles.import", "authorization.manage"], true],
+])("role import requires both permissions: %j", (permissions, allowed) => {
+  useAuth.mockReturnValue({ hasPermission: key => permissions.includes(key) })
+  render(<UserRoleImportAccess><button>تخصیص گروهی نقش با اکسل</button></UserRoleImportAccess>)
+  expect(Boolean(screen.queryByRole("button"))).toBe(allowed)
+})

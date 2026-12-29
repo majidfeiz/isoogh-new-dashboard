@@ -1,5 +1,6 @@
+import PropTypes from "prop-types"
 // src/pages/Reports/components/UncontactedStudentsTable.jsx
-import React, { useCallback, useEffect, useRef, useState } from "react"
+import React, { useCallback, useLayoutEffect, useRef, useState } from "react"
 import { Badge, Button, Card, CardBody, CardHeader, Spinner, Table } from "reactstrap"
 import moment from "moment-jalaali"
 import Paginations from "../../../components/Common/Paginations.jsx"
@@ -23,6 +24,7 @@ const UncontactedStudentsTable = ({ period, schoolId, hasExportPerm, enabled = t
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [exporting, setExporting] = useState(false)
+  const download = useRef(null)
   const requestRef = useRef(null)
 
   const fetchData = useCallback(
@@ -51,7 +53,7 @@ const UncontactedStudentsTable = ({ period, schoolId, hasExportPerm, enabled = t
           lastPage: res?.meta?.lastPage ?? 1,
         }))
       } catch (caught) {
-        if (canceledReportError(caught)) return
+        if (controller.signal.aborted || canceledReportError(caught)) return
         setError(reportErrorMessage(caught))
         setItems([])
       } finally {
@@ -61,15 +63,29 @@ const UncontactedStudentsTable = ({ period, schoolId, hasExportPerm, enabled = t
     [period.from, period.to, schoolId, meta.limit, enabled]
   )
 
-  useEffect(() => {
-    setItems([]); setMeta((current) => ({ ...current, page: 1, total: 0, lastPage: 1 })); fetchData(1); return () => requestRef.current?.abort()
-  }, [period.from, period.to, schoolId, enabled]) // eslint-disable-line react-hooks/exhaustive-deps
+  useLayoutEffect(() => {
+    setItems([])
+    setMeta(current => ({ ...current, page: 1, total: 0, lastPage: 1 }))
+    fetchData(1)
+    return () => requestRef.current?.abort()
+  }, [fetchData])
+
+  useLayoutEffect(() => {
+    setExporting(false)
+    return () => {
+      download.current?.abort()
+      download.current = null
+    }
+  }, [period.from, period.to, schoolId, enabled, hasExportPerm])
 
   const handleExport = async () => {
-    if (exporting) return
+    if (!enabled || !hasExportPerm || download.current) return
+    const controller = new AbortController()
+    download.current = controller
     setExporting(true)
     try {
-      const file = await exportReportsUncontactedStudents({ from: period.from, to: period.to, schoolId })
+      const file = await exportReportsUncontactedStudents({ from: period.from, to: period.to, schoolId, signal: controller.signal })
+      if (controller.signal.aborted) return
       const objectUrl = window.URL.createObjectURL(file.blob)
       const a = document.createElement("a")
       a.href = objectUrl
@@ -79,9 +95,12 @@ const UncontactedStudentsTable = ({ period, schoolId, hasExportPerm, enabled = t
       a.remove()
       setTimeout(() => window.URL.revokeObjectURL(objectUrl), 1200)
     } catch (caught) {
-      setError(reportErrorMessage(caught))
+      if (!controller.signal.aborted) setError(reportErrorMessage(caught))
     } finally {
-      setExporting(false)
+      if (download.current === controller) {
+        download.current = null
+        setExporting(false)
+      }
     }
   }
 
@@ -108,7 +127,7 @@ const UncontactedStudentsTable = ({ period, schoolId, hasExportPerm, enabled = t
             size="sm"
             outline
             onClick={handleExport}
-            disabled={exporting}
+            disabled={exporting || !enabled}
             className="d-flex align-items-center gap-1"
           >
             <i className={`mdi ${exporting ? "mdi-loading mdi-spin" : "mdi-file-download-outline"}`} />
@@ -182,6 +201,13 @@ const UncontactedStudentsTable = ({ period, schoolId, hasExportPerm, enabled = t
       </CardBody>
     </Card>
   )
+}
+
+UncontactedStudentsTable.propTypes = {
+  period: PropTypes.shape({ from: PropTypes.string, to: PropTypes.string }).isRequired,
+  schoolId: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
+  hasExportPerm: PropTypes.bool,
+  enabled: PropTypes.bool,
 }
 
 export default UncontactedStudentsTable

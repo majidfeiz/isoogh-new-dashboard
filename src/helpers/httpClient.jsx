@@ -1,7 +1,10 @@
+import { sessionSignal } from "./sessionRequests"
+import React from "react"
+import { isPanelApi } from "./panelRequest"
 // src/helpers/httpClient.jsx
 
 import axios from "axios"
-import { API_BASE_URL } from "./apiRoutes.jsx"
+import { API_BASE_URL } from "../helpers/apiRoutes.jsx"
 import { getAccessToken, clearAuthData } from "./authStorage.jsx"
 import { toast } from "react-toastify"
 
@@ -24,10 +27,10 @@ const http = axios.create({
 
 http.interceptors.request.use(
   (config) => {
+    config.withCredentials = false
     const token = getAccessToken()
-    const requestUrl = String(config.url || "")
-    const isExternalApiRequest = requestUrl.includes("/external-api/v1/")
-    if (token && !isExternalApiRequest) {
+    if (token && isPanelApi(config)) {
+      config.signal = sessionSignal(config.signal)
       config.headers.Authorization = `Bearer ${token}`
     }
     return config
@@ -36,7 +39,14 @@ http.interceptors.request.use(
 )
 
 http.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const config = response.config
+    const authorization = config?.headers?.Authorization
+    if (authorization && isPanelApi(config) && authorization !== `Bearer ${getAccessToken()}`) {
+      throw new axios.CanceledError("نشست درخواست تغییر کرده است")
+    }
+    return response
+  },
   async (error) => {
     if (error?.code === "ERR_CANCELED") {
       return Promise.reject(error)
@@ -44,7 +54,23 @@ http.interceptors.response.use(
 
     const status = error?.response?.status
 
-    if (status === 401 && !error.config?.preserveAuthOn401) {
+    if (status === 403 && error.response?.data?.code === "RECENT_LOGIN_REQUIRED") {
+      const current = getAccessToken()
+      if (current && error.config?.headers?.Authorization === `Bearer ${current}` && isPanelApi(error.config)) {
+        toast.warning(
+          <div dir="rtl">
+            <p>عملیات انجام نشد. با حساب اصلی وارد شوید و ظرف پنج دقیقه دوباره تأیید کنید. با خروج، تغییرات ذخیره‌نشده از دست می‌روند.</p>
+            <button type="button" className="btn btn-warning btn-sm" onClick={() => {
+              if (getAccessToken() === current) window.location.assign("/logout")
+            }}>خروج و ورود مجدد</button>
+          </div>,
+          { toastId: "admin-recent-login", autoClose: 15000, closeOnClick: true }
+        )
+      }
+      return Promise.reject(error)
+    }
+
+    if (status === 401 && getAccessToken() && error.config?.headers?.Authorization === `Bearer ${getAccessToken()}` && isPanelApi(error.config) && !error.config.preserveAuthOn401) {
       clearAuthData()
       if (
         typeof window !== "undefined" &&
@@ -52,6 +78,10 @@ http.interceptors.response.use(
       ) {
         window.location.replace("/login")
       }
+    }
+
+    if (status >= 500) {
+      error.response.data = { message: PERSIAN_STATUS[status] || PERSIAN_STATUS[503] }
     }
 
     // اگر پاسخ blob بود و json دارد، تبدیلش کنیم تا message خوانده شود
@@ -100,12 +130,7 @@ http.interceptors.response.use(
     }
 
     // eslint-disable-next-line no-console
-    if (!error.config?.skipErrorLog) console.error("[API ERROR]", msg, {
-      status,
-      code: error?.code,
-      method: error?.config?.method,
-      url: error?.config?.url,
-    })
+    if (!error.config?.skipErrorLog) console.error("[API ERROR]", { status: Number(status) || 0 })
 
     return Promise.reject(error)
   }

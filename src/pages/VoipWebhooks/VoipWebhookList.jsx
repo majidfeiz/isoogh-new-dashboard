@@ -34,7 +34,8 @@ const VoipWebhookList = () => {
   document.title = "وب‌هوک‌های VoIP | داشبورد آیسوق";
 
   const canCreate = hasPermission("voip-webhooks.create");
-  const canUpdate = hasPermission("voip-webhooks.update");
+  const canEdit = hasPermission("voip-webhooks.show")
+  const canUpdate = hasPermission("voip-webhooks.update")
   const canDelete = hasPermission("voip-webhooks.delete");
   const canLogs = hasPermission("voip-webhooks.logs");
 
@@ -210,13 +211,13 @@ const VoipWebhookList = () => {
             <div className="d-flex gap-1 flex-wrap">
               {canUpdate && (
                 <>
-                  <Button
+                  {canEdit && <Button
                     color="warning"
                     size="sm"
                     onClick={() => navigate(`/voip-webhooks/${id}/edit`)}
                   >
                     ویرایش
-                  </Button>
+                  </Button>}
                   <Button
                     color="info"
                     size="sm"
@@ -242,7 +243,7 @@ const VoipWebhookList = () => {
         },
       },
     ],
-    [canUpdate, canDelete, handleDelete, handleTest, loading, navigate, testingId]
+    [canEdit, canUpdate, canDelete, handleDelete, handleTest, loading, navigate, testingId]
   );
 
   return (

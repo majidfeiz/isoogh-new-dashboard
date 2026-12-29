@@ -43,10 +43,10 @@ main.jsx
 
 ## Configuration and authentication
 
-- API base precedence in `src/helpers/apiRoutes.jsx`: `window.__ENV__.VITE_API_BASE_URL` -> build-time `VITE_API_BASE_URL` -> `https://napi.isoogh.ir`.
+- API base precedence in `src/helpers/apiRoutes.jsx`: `window.__ENV__.VITE_API_BASE_URL` -> build-time `VITE_API_BASE_URL` -> `https://apiv2.isoogh.ir`.
 - The Docker/nginx image generates `/env.js` from runtime `VITE_API_BASE_URL` on container start; `index.html` loads it before the React bundle, so changing the container env does not require rebuilding the frontend image.
 - Local backend commonly uses `VITE_API_BASE_URL=http://127.0.0.1:8040`.
-- Swagger: local `http://localhost:8040/api-docs#/`; remote `https://napi.isoogh.ir/api-docs#/`.
+- Swagger: local `http://localhost:8040/api-docs#/`; remote `https://apiv2.isoogh.ir/api-docs#/`.
 - Authentication is hybrid JWT + server-side session management: the frontend sends the signed JWT as `Authorization: Bearer <accessToken>`, while the backend validates that the token `jti` still has an active `login_sessions` row across replicas. Frontend logout calls `POST /auth/logout`, then clears local token/user/permission storage and redirects to `/login`; if logout fails, local auth is still cleared.
 - Access token key: `localStorage.isoogh_access_token` or `sessionStorage.isoogh_access_token` depending on "remember me". The protected-route guard only checks token presence.
 - `AuthContext` loads `/auth/me`, normalizes permission names, and refreshes on mount, focus, and visibility changes.
@@ -126,3 +126,13 @@ Use `apiPatch` for partial updates and `getApiUrl(API_ROUTES...)` for every endp
 - Update this memory only when architecture, commands, conventions, domain ownership, or a durable baseline changes.
 
 - Incoming supporter answer sheets use `/incoming-calls/my-submissions` with `incoming-calls.result.update`. Data stays local to the current account and school, and the backend scopes list/detail/patch to the owning supporter. Persian date boundaries are passed unchanged to these endpoints; only changed answers are patched.
+
+## Test dashboard deployment
+- newdash.isoogh.ir tracks develop. Security work stays on security until explicitly integrated.
+- Set VITE_API_BASE_URL explicitly in the test runtime or dedicated test build. Runtime wins. Missing or invalid HTTPS configuration prevents mounting the test panel. Do not infer the test API from the hostname.
+- Docker leaves the API address unset by default. The fallback in src/helpers/apiBase.js applies outside newdash.
+
+## S10–S11 deployment
+- Docker uses npm ci with the committed package-lock and optional platform dependencies. Local env files and private key material stay outside the build context. Pass VITE_APP_DEFAULTAUTH at build time only if used.
+- Both panel.isoogh.ir and newdash.isoogh.ir require HTTPS API URLs. The production fallback remains available only when unset outside newdash. The Hamravesh edge owns public TLS. Keep internal nginx on port 80.
+- HTML and runtime env are not stored. Versioned assets remain immutable. A failed lazy import offers manual refresh to avoid discarding work or replaying a payment automatically.

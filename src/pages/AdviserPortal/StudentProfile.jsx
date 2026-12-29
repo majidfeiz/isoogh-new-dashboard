@@ -1,3 +1,5 @@
+import PropTypes from "prop-types"
+import MediaLink, {isPrivateMedia} from "../../components/Common/MediaLink.jsx"
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import {
   Alert,
@@ -478,13 +480,13 @@ const CallAudioPlayer = ({ file, index, registerAudio, onPlay }) => {
           {file?.size && <Badge color="light" className="text-dark border">{file.size}</Badge>}
         </div>
       </div>
-      {!file?.url || !isAudioCallFile(file) || failed ? (
+      {!file?.url || (!isPrivateMedia(file.url) && !isAudioCallFile(file)) || failed ? (
         <Alert color="warning" className="py-2 mb-0 d-flex align-items-center gap-2">
           <i className="bx bx-error-circle font-size-18" />
           فایل صوتی قابل دسترس نیست
         </Alert>
       ) : (
-        <audio
+        <MediaLink url={file.url} name={file.name} audioRef={registerAudio} onPlay={onPlay}><audio
           ref={registerAudio}
           controls
           preload="metadata"
@@ -495,7 +497,7 @@ const CallAudioPlayer = ({ file, index, registerAudio, onPlay }) => {
           onError={() => setFailed(true)}
         >
           مرورگر شما پخش صوت را پشتیبانی نمی‌کند.
-        </audio>
+        </audio></MediaLink>
       )}
     </div>
   );
@@ -1453,3 +1455,5 @@ const StudentProfile = () => {
 };
 
 export default StudentProfile;
+
+CallAudioPlayer.propTypes = { file: PropTypes.object, index: PropTypes.number, registerAudio: PropTypes.func, onPlay: PropTypes.func }

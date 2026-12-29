@@ -121,10 +121,7 @@ const StudentTagsModal = ({ open, student, activeSchoolId, canEdit, onClose, onS
     <ModalBody dir="rtl">
       {!initialSchoolId && schoolOptions.length > 1 ? <div className="mb-3">
         <Label htmlFor="student-tag-school">مجموعه</Label>
-        <SchoolSelect id="student-tag-school"  value={schoolId ?? ""} disabled={loading || saving} onChange={(event) => { const next = Number(event.target.value) || null; setSchoolId(next); setTags([]); setSelected(new Set()); if (next) load(next); }}>
-          <option value="">انتخاب مجموعه...</option>
-          {schoolOptions.map((school) => <option key={school.id} value={school.id}>{school.name}</option>)}
-        </SchoolSelect>
+        <SchoolSelect id="student-tag-school"  value={schoolId ?? ""} disabled={loading || saving} onChange={(event) => { const next = Number(event.target.value) || null; setSchoolId(next); setTags([]); setSelected(new Set()); if (next) load(next) }} suppliedOptions={schoolOptions.map(school => ({ value: String(school.id), label: school.name }))} />
       </div> : null}
       {!schoolId && schoolOptions.length === 0 ? <Alert color="warning">مدرسه این دانش‌آموز مشخص نیست؛ ابتدا فیلتر مجموعه را انتخاب کنید.</Alert> : null}
       {error ? <Alert color="danger">{error}</Alert> : null}

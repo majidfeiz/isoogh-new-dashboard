@@ -225,7 +225,7 @@ const AdminUserSessions = () => {
                                   <td className="text-muted">{idx + 1}</td>
                                   <td>
                                     <code className="text-dark">
-                                      {s.ip_address || "—"}
+                                      {s.isCurrent && <strong>نشست جاری </strong>}{s.ip_address || "—"}
                                     </code>
                                   </td>
                                   <td>

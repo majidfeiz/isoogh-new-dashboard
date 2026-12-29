@@ -86,15 +86,9 @@ export async function exportUsers({
 // ساخت کاربر جدید
 export async function createUser(payload, config = {}) {
   const url = getApiUrl(API_ROUTES.users.create);
-  let validatedPayload;
-  try {
-    validatedPayload = assertCreateUserPayload(payload, {
-      requireSchoolIds: Object.prototype.hasOwnProperty.call(payload || {}, "schoolIds"),
-    });
-  } catch (error) {
-    if (process.env.NODE_ENV === "development" && error?.fieldErrors?.accountType) console.debug("Invalid POST /users payload", payload);
-    throw error;
-  }
+  const validatedPayload = assertCreateUserPayload(payload, {
+    requireSchoolIds: Object.prototype.hasOwnProperty.call(payload || {}, "schoolIds"),
+  })
   const res = await apiPost(url, validatedPayload, config);
   return res?.data?.data || res?.data;
 }
@@ -114,9 +108,10 @@ export async function updateUser(id, payload, config = {}) {
 }
 
 // حذف کاربر
-export async function deleteUser(id) {
+export async function deleteUser(id, schoolId) {
+  if (!Number.isSafeInteger(Number(schoolId)) || Number(schoolId) < 1) throw new Error("مجموعه را انتخاب کنید")
   const url = getApiUrl(API_ROUTES.users.delete(id));
-  const res = await apiDelete(url);
+  const res = await apiDelete(url, { params: { schoolId: Number(schoolId) }, silent: true })
   return res.data;
 }
 

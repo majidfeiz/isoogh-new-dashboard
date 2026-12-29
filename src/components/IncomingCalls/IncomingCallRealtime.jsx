@@ -1,6 +1,6 @@
 import PropTypes from "prop-types"
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { io } from "socket.io-client"
+import { io } from "../../helpers/sessionSocket"
 import { useLocation, useNavigate } from "react-router-dom"
 import { Alert, Badge, Button, Col, Modal, ModalBody, ModalFooter, ModalHeader, Row, Spinner, Table } from "reactstrap"
 import { API_BASE_URL } from "../../helpers/apiRoutes.jsx"

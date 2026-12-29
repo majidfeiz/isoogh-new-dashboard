@@ -1,3 +1,5 @@
+import { toast } from "react-toastify"
+import { loadNextForms } from "./nextFormOptions"
 import { conflictMessage } from "./CapacityConflict.jsx"
 import SchoolSelect from "../../components/Common/SchoolSelect.jsx";
 // src/pages/SupportForms/SupportFormForm.jsx
@@ -195,14 +197,12 @@ const SupportFormForm = () => {
 
   const fetchOptions = useCallback(async () => {
     try {
-      const [schoolsRes, gradesRes, supportFormsRes] = await Promise.all([
+      const [schoolsRes, gradesRes] = await Promise.all([
         getSchools({ page: 1, limit: 200 }),
         getGrades({ page: 1, limit: 200 }),
-        getSupportForms({ page: 1, limit: 200 }),
       ]);
       setSchools(schoolsRes.items || []);
       setGrades(gradesRes.items || []);
-      setSupportForms(supportFormsRes.items || []);
     } catch (e) {
       console.error("خطا در دریافت مجموعه‌ها/پایه‌ها", e);
     }
@@ -211,6 +211,22 @@ const SupportFormForm = () => {
   useEffect(() => {
     fetchOptions();
   }, [fetchOptions]);
+
+  useEffect(() => {
+    const controller = new AbortController()
+    const { signal } = controller
+    const schoolId = form.school_id
+    setSupportForms([])
+    if (!schoolId) return undefined
+    loadNextForms(getSupportForms, schoolId, signal)
+      .then(items => {
+        if (!signal.aborted) setSupportForms(items)
+      })
+      .catch(() => {
+        if (!signal.aborted) toast.error("دریافت فرم‌های بعدی مجموعه انجام نشد")
+      })
+    return () => controller.abort()
+  }, [form.school_id])
 
   const loadExistingForm = useCallback(async () => {
     if (!isEdit) return;
@@ -293,6 +309,7 @@ const SupportFormForm = () => {
     }
     setForm((prev) => ({
       ...prev,
+      ...(name === "school_id" && String(value) !== String(prev.school_id) ? { next_support_form_id: "" } : {}),
       [name]: type === "checkbox" ? checked : value,
     }));
   };
@@ -720,11 +737,11 @@ const SupportFormForm = () => {
 
   const supportFormOptions = useMemo(
     () =>
-      (supportForms || []).map((item) => ({
+      (supportForms || []).filter(item => String(item.school_id) === String(form.school_id)).map((item) => ({
         value: item.id,
         label: item.title || `فرم ${item.id}`,
       })),
-    [supportForms]
+    [supportForms, form.school_id]
   );
 
   const parentTagOptions = useMemo(

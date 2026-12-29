@@ -39,11 +39,6 @@ const formatSize = (raw) => {
   return `${(kb / 1024).toFixed(1)} MB`;
 };
 
-const resolveFileUrl = (file) => {
-  if (file?.arvan_status === 1 && file?.arvan_url) return file.arvan_url;
-  return file?.url || "";
-};
-
 const FILEABLE_TYPE_OPTIONS = [
   { value: "", label: "همه انواع" },
   { value: "App\\Models\\VoipCallHistory", label: "تاریخچه تماس VoIP" },
@@ -70,6 +65,8 @@ const FileList = () => {
 
   const { saved, saveState } = useListState("files");
 
+  const request = useRef(null)
+  const [error, setError] = useState("")
   const [data, setData] = useState([]);
   const [meta, setMeta] = useState({ page: 1, limit: 10, total: 0, lastPage: 1 });
   const [filters, setFilters] = useState(
@@ -82,9 +79,14 @@ const FileList = () => {
 
   const fetchData = useCallback(
     async (page = 1, currentFilters = {}, currentSort = sort) => {
-      setLoading(true);
+      request.current?.abort()
+      const controller = new AbortController()
+      request.current = controller
+      setError("")
+      setLoading(true)
       try {
         const res = await getFiles({
+          signal: controller.signal,
           page,
           limit: meta.limit,
           search: currentFilters.search,
@@ -94,14 +96,16 @@ const FileList = () => {
           sortBy: currentSort?.by,
           sortOrder: currentSort?.order,
         });
+        if (controller.signal.aborted) return
         setData(res.items || []);
         setMeta(res.pagination || { page, limit: meta.limit, total: 0, lastPage: 1 });
       } catch (e) {
-        console.error("خطا در دریافت فایل‌ها", e);
+        if (controller.signal.aborted) return
+        setError(e?.response?.status === 403 ? "دسترسی به فایل‌ها مجاز نیست." : "دریافت فایل‌ها انجام نشد.")
         setData([]);
         setMeta((prev) => ({ ...prev, total: 0, lastPage: 1 }));
       } finally {
-        setLoading(false);
+        if (!controller.signal.aborted) setLoading(false)
       }
     },
     [meta.limit, sort]
@@ -110,7 +114,8 @@ const FileList = () => {
   useEffect(() => {
     const page = initialPageRef.current;
     initialPageRef.current = 1;
-    fetchData(page, filters, sort);
+    fetchData(page, filters, sort)
+    return () => request.current?.abort()
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fetchData, sort]);
 
@@ -151,7 +156,7 @@ const FileList = () => {
         await deleteFile(id);
         await fetchData(meta.page, filters, sort);
       } catch (e) {
-        console.error("خطا در حذف فایل", e);
+        setError("حذف فایل انجام نشد.")
       } finally {
         setLoading(false);
       }
@@ -279,22 +284,6 @@ const FileList = () => {
         },
       },
       {
-        id: "url",
-        header: "لینک",
-        enableColumnFilter: false,
-        enableSorting: false,
-        cell: ({ row }) => {
-          const url = resolveFileUrl(row.original);
-          if (!url) return "-";
-          const isArvan = row.original?.arvan_status === 1 && row.original?.arvan_url;
-          return (
-            <a href={url} target="_blank" rel="noopener noreferrer" className="text-break">
-              {isArvan ? "Arvan" : "باز کردن فایل"}
-            </a>
-          );
-        },
-      },
-      {
         id: "created_at",
         header: "تاریخ ایجاد",
         accessorKey: "created_at",
@@ -316,23 +305,23 @@ const FileList = () => {
                   جزئیات
                 </Button>
               )}
-              <Button color="warning" size="sm" onClick={() => handleEdit(id)}>
+              {hasPermission("files.show") && hasPermission("files.update") && <Button color="warning" size="sm" onClick={() => handleEdit(id)}>
                 ویرایش
-              </Button>
-              <Button
+              </Button>}
+              {hasPermission("files.delete") && <Button
                 color="danger"
                 size="sm"
                 onClick={() => handleDelete(id)}
                 disabled={loading}
               >
                 حذف
-              </Button>
+              </Button>}
             </div>
           );
         },
       },
     ],
-    [canShow, handleDelete, handleEdit, loading]
+    [canShow, handleDelete, handleEdit, loading, hasPermission]
   );
 
   const handleSortingChange = useCallback(
@@ -377,6 +366,7 @@ const FileList = () => {
               </CardHeader>
 
               <CardBody>
+                {error && <div role="alert" className="alert alert-danger">{error}</div>}
                 <Form className="mb-4" onSubmit={handleSearchSubmit}>
                   <Row className="g-3 align-items-end">
                     <Col xl="3" lg="5" md="6">

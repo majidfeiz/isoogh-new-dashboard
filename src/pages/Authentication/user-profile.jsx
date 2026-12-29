@@ -400,7 +400,7 @@ const UserProfile = () => {
                                 return (
                                   <tr key={s.id}>
                                     <td>
-                                      <code className="text-dark">{s.ip_address || "—"}</code>
+                                      <code className="text-dark">{s.isCurrent && <strong>نشست جاری </strong>}{s.ip_address || "—"}</code>
                                     </td>
                                     <td>
                                       {device}

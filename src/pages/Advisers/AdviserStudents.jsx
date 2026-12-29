@@ -44,10 +44,19 @@ import CapacityInvoiceAlert from "./CapacityInvoiceAlert.jsx";
 import { capacityInvoiceFromError } from "./capacityInvoice.js";
 
 const AdviserStudents = () => {
+  const { user, selectedSchoolId, hasPermission } = useAuth()
+  const { adviserId } = useParams()
+  const { state } = useLocation()
+  const canUpdate = hasPermission("advisers.update")
+  return <StudentAssignments key={JSON.stringify([user?.id, adviserId, selectedSchoolId, state?.schoolId, canUpdate])} />
+}
+
+const StudentAssignments = () => {
   const { adviserId } = useParams();
   const navigate = useNavigate();
   const location = useLocation();
-  const { user, hasPermission, selectedSchoolId } = useAuth();
+  const { user, hasPermission, selectedSchoolId } = useAuth()
+  const canUpdate = hasPermission("advisers.update")
   const [adviserInfo, setAdviserInfo] = useState(location.state?.adviser || null);
   const schoolId = location.state?.schoolId || selectedSchoolId || "";
   const [accountLoading, setAccountLoading] = useState(false);
@@ -162,6 +171,7 @@ const AdviserStudents = () => {
   };
 
   const retryCapacityAttach = async () => {
+    if (!canUpdate) return
     if (!pendingAttach || capacityInvoice?.invoiceStatus !== "paid") return;
     setSubmitLoading(true);
     try { await pendingAttach(); setCapacityInvoice(null); setPendingAttach(null); setSelectedCandidates(new Set()); setAlert({ type: "success", message: "اتصال دانش‌آموز پس از پرداخت با موفقیت انجام شد." }); await fetchData(meta.page, filters, sort, { preserveAlert: true }); }
@@ -268,6 +278,7 @@ const AdviserStudents = () => {
   };
 
   const handleAttachBySearch = async () => {
+    if (!canUpdate) return
     const search = getCandidateSearchText();
     if (!search) {
       setAlert({ type: "warning", message: "حداقل یکی از فیلدهای جستجو را وارد کنید." });
@@ -313,6 +324,7 @@ const AdviserStudents = () => {
   };
 
   const handleAttachSelected = async () => {
+    if (!canUpdate) return
     if (selectedCandidates.size === 0) return;
 
     setSubmitLoading(true);
@@ -341,6 +353,7 @@ const AdviserStudents = () => {
   };
 
   const handleDetachStudent = async () => {
+    if (!canUpdate) return
     const studentId =
       pendingDelete?.student_id || pendingDelete?.student?.id || pendingDelete?.id;
     if (!studentId) return;
@@ -363,6 +376,7 @@ const AdviserStudents = () => {
   };
 
   const handleDetachAllStudents = async () => {
+    if (!canUpdate) return
     setSubmitLoading(true);
     setAlert(null);
 
@@ -475,6 +489,7 @@ const AdviserStudents = () => {
   })), [tagValues]);
 
   const handleAttachByTag = async () => {
+    if (!canUpdate) return
     if (!selectedParentTag) {
       const warn = { type: "warning", message: "یک سرتگ انتخاب کنید." };
       setAlert(warn);
@@ -577,7 +592,7 @@ const AdviserStudents = () => {
         enableSorting: false,
         cell: (info) => info.getValue(),
       },
-      {
+      ...(canUpdate ? [{
         id: "actions",
         header: "عملیات",
         enableSorting: false,
@@ -586,10 +601,10 @@ const AdviserStudents = () => {
             حذف
           </Button>
         ),
-      },
+      }] : []),
     ],
-    []
-  );
+    [canUpdate]
+  )
 
   const candidateColumns = useMemo(
     () => [
@@ -660,6 +675,7 @@ const AdviserStudents = () => {
   const adviserDisplayName = adviserInfo?.user?.name || adviserInfo?.name;
   const accountActive = adviserAccountActive(adviserInfo, schoolId);
   const handleAccountStatus = async () => {
+    if (!canUpdate) return
     if (!schoolId || accountActive == null || accountLoading) return;
     const nextIsActive = !accountActive;
     if (!nextIsActive && !window.confirm(INACTIVE_CONFIRMATION)) return;
@@ -696,10 +712,10 @@ const AdviserStudents = () => {
                 </div>
                 <div className="d-flex align-items-center gap-2">
                   {loading && <Spinner size="sm" color="primary" />}
-                  {hasPermission("advisers.update") && accountActive != null && <Button color={accountActive ? "danger" : "success"} outline onClick={handleAccountStatus} disabled={accountLoading}>{accountLoading ? <Spinner size="sm" /> : accountActive ? "غیرفعال‌سازی حساب" : "فعال‌سازی حساب"}</Button>}
-                  <Button color="danger" onClick={() => setBulkDeleteModal(true)}>
+                  {canUpdate && accountActive != null && <Button color={accountActive ? "danger" : "success"} outline onClick={handleAccountStatus} disabled={accountLoading}>{accountLoading ? <Spinner size="sm" /> : accountActive ? "غیرفعال‌سازی حساب" : "فعال‌سازی حساب"}</Button>}
+                  {canUpdate && <Button color="danger" onClick={() => setBulkDeleteModal(true)}>
                     حذف همه دانش‌آموزان
-                  </Button>
+                  </Button>}
                   <Button color="light" onClick={() => navigate(-1)}>
                     بازگشت
                   </Button>
@@ -707,6 +723,7 @@ const AdviserStudents = () => {
               </CardHeader>
 
               <CardBody>
+                {canUpdate && <>
                 <DeleteModal
                   show={deleteModal}
                   onDeleteClick={handleDetachStudent}
@@ -842,6 +859,7 @@ const AdviserStudents = () => {
                     )}
                   </CardBody>
                 </Card>
+                </>}
 
                 <Form className="mb-4" onSubmit={handleSearchSubmit}>
                   <Row className="g-3 align-items-end">
@@ -907,7 +925,7 @@ const AdviserStudents = () => {
         </Row>
       </div>
 
-      <Modal isOpen={tagModal} toggle={closeTagModal} centered size="lg">
+      {canUpdate && <Modal isOpen={tagModal} toggle={closeTagModal} centered size="lg">
         <ModalHeader toggle={closeTagModal}>افزودن دانش‌آموز بر اساس تگ</ModalHeader>
         <ModalBody>
           {tagAlert && (
@@ -994,7 +1012,7 @@ const AdviserStudents = () => {
             </div>
           </Form>
         </ModalBody>
-      </Modal>
+      </Modal>}
     </div>
   );
 };

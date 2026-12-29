@@ -1,3 +1,4 @@
+import PropTypes from "prop-types"
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { Navigate, useSearchParams } from "react-router-dom"
 import { Alert, Button, Col, Row } from "reactstrap"
@@ -35,18 +36,24 @@ function useReportWidget(endpoint, fetcher, params, enabled) {
       if (currentKey.current === key) setState((old) => ({ ...old, data, loading: false, refreshing: false, error: "" }))
     } catch (error) { if (!canceledReportError(error) && currentKey.current === key) { if (error?.response?.status === 403) clearReportCache((cacheKey) => cacheKey.includes(`|${params.schoolId}|`)); setState((old) => ({ ...old, data: null, loading: false, refreshing: false, error: reportErrorMessage(error) })) } }
   }, [enabled, fetcher, key, params])
-  useEffect(() => { currentKey.current = key; if (!enabled) { setState({ data: null, loading: false, refreshing: false, error: "", revision: 0 }); return }; setState((old) => ({ ...old, data: null })); load(false) }, [enabled, key]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { currentKey.current = key; if (!enabled) { setState({ data: null, loading: false, refreshing: false, error: "", revision: 0 }); return } setState((old) => ({ ...old, data: null })); load(false) }, [enabled, key]) // eslint-disable-line react-hooks/exhaustive-deps
   return { ...state, retry: () => load(true) }
 }
 
 function LazySection({ children, onVisible }) {
   const ref = useRef(null); const [visible, setVisible] = useState(false)
-  useEffect(() => { if (!globalThis.IntersectionObserver) { setVisible(true); return undefined }; const observer = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) { setVisible(true); observer.disconnect() } }, { rootMargin: "200px" }); if (ref.current) observer.observe(ref.current); return () => observer.disconnect() }, [])
+  useEffect(() => { if (!window.IntersectionObserver) { setVisible(true); return undefined } const observer = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) { setVisible(true); observer.disconnect() } }, { rootMargin: "200px" }); if (ref.current) observer.observe(ref.current); return () => observer.disconnect() }, [])
   useEffect(() => { if (visible) onVisible?.() }, [visible, onVisible])
   return <div ref={ref} style={{ minHeight: visible ? undefined : 220 }}>{children(visible)}</div>
 }
 
 const Widget = ({ section, children }) => section.error ? <Alert color="danger">{section.error} <Button size="sm" color="link" onClick={section.retry}>تلاش مجدد</Button></Alert> : <>{section.refreshing && <div className="small text-primary mb-1" aria-live="polite">در حال بروزرسانی…</div>}{children}</>
+
+LazySection.propTypes = { children: PropTypes.func.isRequired, onVisible: PropTypes.func }
+Widget.propTypes = {
+  section: PropTypes.shape({ error: PropTypes.string, retry: PropTypes.func, refreshing: PropTypes.bool }).isRequired,
+  children: PropTypes.node,
+}
 
 export default function ReportsDashboard() {
   document.title = "گزارشات | داشبورد آیسوق"
@@ -80,7 +87,7 @@ export default function ReportsDashboard() {
     {!validRange && <Alert color="danger">تاریخ شروع باید قبل از تاریخ پایان بازه باشد.</Alert>}
     {isAdminScope && !schoolId && <Alert color="info">برای مشاهده گزارش، مجموعه را انتخاب کنید</Alert>}
     {ready && <><Widget section={overview}><KpiCards data={overview.data} loading={overview.loading} /></Widget><Widget section={trend}><CallsTrendChart data={trend.data} loading={trend.loading} /></Widget>
-      <LazySection onVisible={revealLower}>{(visible) => visible ? <><Row className="g-4 mb-4"><Col lg="7"><Widget section={byHour}><CallsByHourChart data={byHour.data} loading={byHour.loading} /></Widget></Col><Col lg="5"><Widget section={coverage}><StudentsCoverageChart data={coverage.data} loading={coverage.loading} /></Widget></Col></Row><Row className="g-4 mb-4"><Col lg="7"><Widget section={formsStatus}><FormsStatusChart data={formsStatus.data} loading={formsStatus.loading} /></Widget></Col><Col lg="5"><Widget section={monthly}><MonthlyComparisonChart data={monthly.data} loading={monthly.loading} /></Widget></Col></Row><UncontactedStudentsTable period={range} schoolId={schoolId} hasExportPerm={hasPermission("reports.uncontacted-students.export") || hasPermission("reports.adviser-call-performance.export")} enabled={ready} /></> : <div className="placeholder-glow"><span className="placeholder col-12" style={{ height: 180 }} /></div>}</LazySection>
+      <LazySection onVisible={revealLower}>{(visible) => visible ? <><Row className="g-4 mb-4"><Col lg="7"><Widget section={byHour}><CallsByHourChart data={byHour.data} loading={byHour.loading} /></Widget></Col><Col lg="5"><Widget section={coverage}><StudentsCoverageChart data={coverage.data} loading={coverage.loading} /></Widget></Col></Row><Row className="g-4 mb-4"><Col lg="7"><Widget section={formsStatus}><FormsStatusChart data={formsStatus.data} loading={formsStatus.loading} /></Widget></Col><Col lg="5"><Widget section={monthly}><MonthlyComparisonChart data={monthly.data} loading={monthly.loading} /></Widget></Col></Row><UncontactedStudentsTable period={range} schoolId={schoolId} hasExportPerm={hasPermission("reports.export")} enabled={ready} /></> : <div className="placeholder-glow"><span className="placeholder col-12" style={{ height: 180 }} /></div>}</LazySection>
     </>}
   </div></div>
 }

@@ -6,6 +6,7 @@ import VoipWebhookForm from "./VoipWebhookForm.jsx";
 import { createVoipWebhook } from "../../services/voipWebhookService.jsx";
 import { getSchools } from "../../services/schoolService.jsx";
 
+jest.mock("../../context/AuthContext.jsx", () => ({ useAuth: () => ({ user: { id: 1, roles: ["admin"] } }) }))
 jest.mock("../../components/Common/Breadcrumb", () => () => null);
 jest.mock("../../services/schoolService.jsx", () => ({
   getSchools: jest.fn(),
@@ -30,7 +31,7 @@ describe("VoipWebhookForm event type", () => {
     expect(container.querySelector('input[name="src"]')).toBeInTheDocument();
     fireEvent.change(container.querySelector('select[name="event_type"]'), { target: { value: "audit_log" } });
     expect(container.querySelector('input[name="src"]')).not.toBeInTheDocument();
-    expect(container.querySelector('select[name="school_id"]')).toBeInTheDocument();
+    expect(screen.getByLabelText("انتخاب مجموعه")).toBeInTheDocument()
     expect(screen.getByLabelText("ماژول‌های Audit")).toBeInTheDocument();
     expect(screen.getByLabelText("نوع عملیات Audit")).toBeInTheDocument();
   });
@@ -48,8 +49,8 @@ describe("VoipWebhookForm event type", () => {
     const { container } = renderForm();
     fireEvent.change(container.querySelector('input[name="name"]'), { target: { value: "Audit Hook" } });
     fireEvent.change(container.querySelector('select[name="event_type"]'), { target: { value: "audit_log" } });
-    await waitFor(() => expect(screen.getByText("مجموعه آزمایشی")).toBeInTheDocument());
-    fireEvent.change(container.querySelector('select[name="school_id"]'), { target: { value: "3" } });
+    fireEvent.keyDown(screen.getByLabelText("انتخاب مجموعه"), { key: "ArrowDown" })
+    fireEvent.click(await screen.findByText("مجموعه آزمایشی"))
     fireEvent.change(container.querySelector('input[name="webhook_url"]'), { target: { value: "https://example.com/audit" } });
     await userEvent.selectOptions(screen.getByLabelText("ماژول‌های Audit"), ["students", "users"]);
     await userEvent.selectOptions(screen.getByLabelText("نوع عملیات Audit"), ["update"]);

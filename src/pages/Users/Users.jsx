@@ -1,3 +1,5 @@
+import { archiveWarning, archiveMismatch } from "../../helpers/archiveStatus"
+import { panelFetch } from "../../helpers/panelRequest"
 // src/pages/Users/UserList.jsx
 import React, {
   useEffect,
@@ -7,6 +9,7 @@ import React, {
   useRef,
 } from "react";
 import {
+  Modal, ModalBody, ModalFooter, ModalHeader,
   Card,
   CardBody,
   CardHeader,
@@ -23,6 +26,8 @@ import {
 import { Navigate, useNavigate, useSearchParams } from "react-router-dom";
 import { useListState } from "../../hooks/useListState";
 
+import SchoolSelect from "../../components/Common/SchoolSelect.jsx"
+import { getUserApiErrors } from "./userFormUtils.js"
 import Breadcrumbs from "../../components/Common/Breadcrumb";
 import TableContainer from "../../components/Common/TableContainer";
 import Paginations from "../../components/Common/Paginations.jsx";
@@ -31,7 +36,7 @@ import { getAccessToken } from "../../helpers/authStorage.jsx";
 
 import {
   getUsers,
-  deleteUser,
+  archiveUser, unarchiveUser, deleteUser,
 } from "../../services/userService.jsx";
 import { getRoles } from "../../services/roleService.jsx";
 import { useAuth } from "../../context/AuthContext.jsx";
@@ -40,6 +45,12 @@ import UserRoleImportModal from "./UserRoleImportModal.jsx";
 import UserRoleImportAccess from "./UserRoleImportAccess.jsx";
 
 const UserList = () => {
+  const { user, hasPermission } = useAuth()
+  if (!user?.id || !hasPermission("users.index")) return <Navigate to="/403" replace />
+  return <ScopedUsers key={JSON.stringify([user.id, user.roles?.map(role => role?.name ?? role), hasPermission("authorization.manage")])} />
+}
+
+const ScopedUsers = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const { hasPermission, user } = useAuth();
@@ -53,8 +64,25 @@ const UserList = () => {
   }, [user]);
   document.title = "کاربران | داشبورد آیسوق";
 
-  const { saved, saveState } = useListState("users");
+  const globalAdmin = (user?.roles || []).some(role => (role?.name || "").toLowerCase() === "admin")
+  const canLoadRoles = hasPermission("authorization.manage")
+  const canManageAccess = globalAdmin && canLoadRoles && hasPermission("users.show")
+  const { saved, saveState } = useListState("users:" + user.id)
+  const download = useRef(null)
+  useEffect(() => () => {
+    request.current++
+    download.current?.abort()
+  }, [])
 
+  const manager = (user?.roles || []).some(role => (role?.name || "").toLowerCase() === "manager")
+  const canRestore = globalAdmin && hasPermission("users.unarchive")
+  const [showArchive, setShowArchive] = useState(false)
+  const archived = canRestore && showArchive
+  const [pending, setPending] = useState(null)
+  const [schoolId, setSchoolId] = useState("")
+  const [saving, setSaving] = useState(false)
+  const busy = useRef(false)
+  const request = useRef(0)
   const [data, setData] = useState([]);
   const [meta, setMeta] = useState({
     page: 1,
@@ -65,7 +93,7 @@ const UserList = () => {
   const [filters, setFilters] = useState(
     saved?.filters ?? { name: "", username: "", ssn: "", phone: "" }
   );
-  const initialRoleId = searchParams.get("roleId") || saved?.roleId || "";
+  const initialRoleId = canLoadRoles ? searchParams.get("roleId") || saved?.roleId || "" : ""
   const [roleId, setRoleId] = useState(initialRoleId);
   const [roles, setRoles] = useState([]);
   const [rolesLoading, setRolesLoading] = useState(false);
@@ -106,10 +134,12 @@ const UserList = () => {
       currentSort = sort,
       currentRoleId = ""
     ) => {
+      const sequence = ++request.current
       setLoading(true);
       try {
         const searchQuery = buildSearchQuery(currentFilters);
         const res = await getUsers({
+          archiveStatus: archived ? "archived" : "active",
           page,
           limit: meta.limit,
           search: searchQuery,
@@ -118,6 +148,7 @@ const UserList = () => {
           sortOrder: currentSort?.order,
         });
 
+        if (sequence !== request.current) return
         setData(res.items || []);
         setMeta(
           res.pagination || {
@@ -128,14 +159,14 @@ const UserList = () => {
           }
         );
       } catch (e) {
-        console.error("خطا در دریافت کاربران", e);
+        if (sequence !== request.current) return
         setData([]);
         setMeta((prev) => ({ ...prev, total: 0 }));
       } finally {
-        setLoading(false);
+        if (sequence === request.current) setLoading(false)
       }
     },
-    [meta.limit, buildSearchQuery, sort]
+    [meta.limit, buildSearchQuery, sort, archived]
   );
 
   useEffect(() => {
@@ -167,12 +198,12 @@ const UserList = () => {
       }
     };
 
-    loadRoles();
+    if (canLoadRoles) loadRoles()
 
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [canLoadRoles])
 
   const handleFilterChange = (e) => {
     const { name, value } = e.target;
@@ -215,12 +246,16 @@ const UserList = () => {
     const searchQuery = buildSearchQuery(filters);
     const limit = meta?.total && meta.total > 0 ? meta.total : meta.limit || 1000;
 
-    setExportLoading(true);
+    if (download.current || !hasPermission("users.index")) return
+    const controller = new AbortController()
+    download.current = controller
+    setExportLoading(true)
     setExportProgress(0);
     approxTotalRef.current = null;
     try {
       const params = new URLSearchParams();
       params.append("page", "1");
+      params.append("archiveStatus", archived ? "archived" : "active")
       params.append("limit", String(limit));
       if (sort?.by) params.append("sortBy", sort.by);
       if (sort?.order) params.append("sortOrder", sort.order);
@@ -229,7 +264,8 @@ const UserList = () => {
 
       const url = `${getApiUrl(API_ROUTES.users.export)}?${params.toString()}`;
       const token = getAccessToken();
-      const res = await fetch(url, {
+      const res = await panelFetch(url, {
+        signal: controller.signal,
         headers: {
           ...(token ? { Authorization: `Bearer ${token}` } : {}),
         },
@@ -258,9 +294,11 @@ const UserList = () => {
       const decoder = new TextDecoder("utf-8");
       let carry = "";
 
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
+      let finished = false
+      while (!finished) {
+        const { done, value } = await reader.read()
+        finished = done
+        if (done) break
         const chunkSize = value?.byteLength ?? value?.length ?? 0;
         if (chunkSize > 0) {
           chunks.push(value);
@@ -298,6 +336,7 @@ const UserList = () => {
         }
       }
 
+      if (controller.signal.aborted || token !== getAccessToken()) return
       const bom = new Uint8Array([0xef, 0xbb, 0xbf]);
       const csvBlob = new Blob([bom, ...chunks], {
         type: "text/csv;charset=utf-8;",
@@ -317,9 +356,9 @@ const UserList = () => {
       window.URL.revokeObjectURL(urlObject);
       setExportProgress(100);
     } catch (e) {
-      // eslint-disable-next-line no-console
-      console.error("خطا در خروجی گرفتن کاربران", e);
+      if (!controller.signal.aborted && e?.name !== "AbortError") window.alert("دریافت خروجی کامل نشد. دسترسی و اتصال را بررسی کنید.")
     } finally {
+      download.current = null
       setTimeout(() => {
         setExportProgress(null);
         approxTotalRef.current = null;
@@ -357,24 +396,29 @@ const UserList = () => {
     [navigate]
   );
 
-  const handleDelete = useCallback(
-    async (id) => {
-      const confirmed = window.confirm("آیا از حذف این کاربر مطمئن هستید؟");
-      if (!confirmed) return;
-
-      try {
-        setLoading(true);
-        await deleteUser(id);
-        await fetchData(meta.page, filters, sort, roleId);
-      } catch (e) {
-        console.error("خطا در حذف کاربر", e);
-      } finally {
-        setLoading(false);
-      }
-    },
-    [meta.page, filters, sort, roleId, fetchData]
-  );
-
+  const confirmChange = async () => {
+    if (busy.current || !pending) return
+    busy.current = true
+    setSaving(true)
+    try {
+      if (pending.action === "restore" && canRestore) await unarchiveUser(pending.id)
+      else if (pending.action === "archive" && globalAdmin && hasPermission("users.archive")) await archiveUser(pending.id)
+      else if (pending.action === "detach" && manager && !globalAdmin && hasPermission("users.archive")) await deleteUser(pending.id, schoolId)
+      else return
+      setPending(null)
+      await fetchData(meta.page, filters, sort, roleId)
+    } catch (error) {
+      const warning = archiveWarning(error)
+      if (warning) {
+        setPending(null)
+        window.alert(warning)
+        await fetchData(meta.page, filters, sort, roleId)
+      } else window.alert(getUserApiErrors(error).message)
+    } finally {
+      busy.current = false
+      setSaving(false)
+    }
+  }
 
   const columns = useMemo(
     () => [
@@ -392,7 +436,10 @@ const UserList = () => {
         accessorKey: "name",
         enableColumnFilter: false,
         enableSorting: true,
-        cell: (info) => info.getValue(),
+        cell: (info) => {
+          const message = archiveMismatch(info.row.original.archiveConsistency)
+          return <>{info.getValue()}{message && <div className="small text-danger text-wrap mt-1" role="status">نیاز به بررسی — {message}</div>}</>
+        },
       },
       {
         id: "username",
@@ -475,6 +522,11 @@ const UserList = () => {
         enableSorting: false,
         cell: ({ row }) => {
           const id = row.original.id;
+          const open = action => {
+            setSchoolId("")
+            setPending({ action, id, name: row.original.name })
+          }
+          if (archived) return <Button color="success" size="sm" onClick={() => open("restore")}>بازگردانی</Button>
 
           return (
             <div className="d-flex gap-2 flex-wrap">
@@ -492,7 +544,7 @@ const UserList = () => {
                 </Button>
               )}
 
-              {isAdmin && row.original.accountType !== "student" && (
+              {canManageAccess && row.original.accountType !== "student" && (
                 <Button
                   color="info"
                   size="sm"
@@ -506,19 +558,17 @@ const UserList = () => {
                 <Button color="warning" size="sm" onClick={() => handleEdit(id)}>ویرایش</Button>
               )}
 
-              <Button
-                color="danger"
-                size="sm"
-                onClick={() => handleDelete(id)}
-              >
-                حذف
-              </Button>
+              {hasPermission("users.archive") && (globalAdmin || manager) && (
+                <Button color="danger" size="sm" onClick={() => open(globalAdmin ? "archive" : "detach")}>
+                  {globalAdmin ? "آرشیو" : "قطع عضویت"}
+                </Button>
+              )}
             </div>
           );
         },
       },
     ],
-    [handleManagePermissions, handleEdit, handleDelete]
+    [handleManagePermissions, handleEdit, handleManageSessions, archived, manager, globalAdmin, isAdmin, hasPermission, canManageAccess]
   );
 
   const handleSortingChange = useCallback(
@@ -557,12 +607,28 @@ const UserList = () => {
     <div className="page-content">
       <div className="container-fluid">
         <Breadcrumbs title="مدیریت کاربران" breadcrumbItem="کاربران" />
+        {pending && <Modal isOpen toggle={() => !saving && setPending(null)}>
+          <ModalHeader>تأیید عملیات برای {pending.name} ({pending.id})</ModalHeader>
+          <ModalBody>
+            {pending.action === "detach" ? <>
+              <p>عضویت کاربر فقط در مجموعه انتخاب‌شده قطع می‌شود.</p>
+              <SchoolSelect required value={schoolId} disabled={saving} onChange={event => setSchoolId(event.target.value)} />
+            </> : pending.action === "restore" ? "حساب کاربر بازگردانده شود؟ ورود مجدد لازم است و کدهای یک‌بارمصرف قبلی اعتبار ندارند." : "حساب کاربر در تمام مجموعه‌ها آرشیو شود؟ نشست‌های فعال و کدهای یک‌بارمصرف استفاده‌نشده باطل می‌شوند."}
+          </ModalBody>
+          <ModalFooter>
+            <Button disabled={saving} onClick={() => setPending(null)}>انصراف</Button>
+            <Button color="primary" disabled={saving || (pending.action === "detach" && !schoolId)} onClick={confirmChange}>تأیید</Button>
+          </ModalFooter>
+        </Modal>}
 
         <Row>
           <Col lg={12}>
             <Card>
               <CardHeader className="d-flex flex-wrap align-items-center justify-content-between gap-2">
-                <h4 className="card-title mb-0">لیست کاربران</h4>
+                <h4 className="card-title mb-0">{archived ? "کاربران آرشیوشده" : "لیست کاربران"}</h4>
+                {canRestore && <Button disabled={loading || saving} onClick={() => { setData([]); setShowArchive(!archived) }}>
+                  {archived ? "کاربران فعال" : "مشاهده آرشیو"}
+                </Button>}
                 <div className="d-flex flex-wrap gap-2">
                   <UserRoleImportAccess>
                     <Button
@@ -653,7 +719,7 @@ const UserList = () => {
                       </InputGroup>
                     </Col>
 
-                    <Col xl="3" lg="4" md="6">
+                    {canLoadRoles && <Col xl="3" lg="4" md="6">
                       <Label className="form-label">نقش</Label>
                       <InputGroup>
                         <InputGroupText>
@@ -679,7 +745,7 @@ const UserList = () => {
                           ))}
                         </Input>
                       </InputGroup>
-                    </Col>
+                    </Col>}
 
                     <Col xl="3" lg="4" md="6" className="d-flex gap-2">
                       <Button

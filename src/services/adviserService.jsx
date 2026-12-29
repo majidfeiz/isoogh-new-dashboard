@@ -1,3 +1,4 @@
+import { panelFetch } from "../helpers/panelRequest"
 // src/services/adviserService.jsx
 import { apiGet, apiPost, apiPatch, apiDelete, apiPut } from "../helpers/httpClient.jsx"
 import { API_ROUTES, getApiUrl } from "../helpers/apiRoutes.jsx"
@@ -253,7 +254,7 @@ export async function exportAdvisers(format, filters, onProgress, signal) {
   const path = excel ? API_ROUTES.advisers.exportXlsx : API_ROUTES.advisers.export
   const params = new URLSearchParams(adviserParams(filters))
   const token = getAccessToken()
-  const response = await fetch(`${getApiUrl(path)}?${params}`, {
+  const response = await panelFetch(`${getApiUrl(path)}?${params}`, {
     headers: token ? { Authorization: `Bearer ${token}` } : {}, signal,
   })
   const mime = response.headers.get("Content-Type")?.split(";")[0].trim().toLowerCase()
