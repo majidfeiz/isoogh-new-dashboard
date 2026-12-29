@@ -62,8 +62,9 @@ test("opens page two, keeps selections across pages and submits all ids", async 
 
 test("candidate checkbox delegates input and hit-area clicks to one controlled toggle", async () => {
   renderTab();
-  const checkbox = await screen.findByLabelText("انتخاب مشاور 12");
-  const hitArea = checkbox.closest(".support-form-question-check");
+  const hitArea = await screen.findByRole("checkbox", { name: "انتخاب مشاور 12" });
+  const checkbox = hitArea.querySelector("input");
+  expect(hitArea).toHaveAttribute("aria-checked", "false");
 
   expect(checkbox).not.toBeDisabled();
   fireEvent.click(checkbox);
@@ -74,6 +75,10 @@ test("candidate checkbox delegates input and hit-area clicks to one controlled t
 
   fireEvent.keyDown(hitArea, { key: "Enter" });
   expect(checkbox).toBeChecked();
+  expect(hitArea).toHaveAttribute("aria-checked", "true");
+  fireEvent.keyDown(hitArea, { key: " " });
+  expect(hitArea).toHaveAttribute("aria-checked", "false");
+  expect(checkbox).not.toBeChecked();
 });
 
 test("hides unnecessary pagination and gets off-page search results from API", async () => {

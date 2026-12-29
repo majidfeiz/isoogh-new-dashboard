@@ -12,5 +12,5 @@ test.each([
   apiPatch.mockResolvedValue({ data: { data: { id: 501, is_archived: !restore, status: 1 } } });
   await expect(setSupportFormAdviserStudentArchive(10, 15, 501, 8, restore))
     .resolves.toEqual({ id: 501, is_archived: !restore, status: 1 });
-  expect(apiPatch).toHaveBeenCalledWith(`http://127.0.0.1:8040${path}`, null, { params: { schoolId: 8 } });
+  expect(apiPatch).toHaveBeenCalledWith(`http://127.0.0.1:8040${path}`, null, { handleConflictInline: true, params: { schoolId: 8 } });
 });
