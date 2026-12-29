@@ -481,9 +481,9 @@ const authProtectedRoutes = [
   { path: "/notifications/compose", component: <ProtectedRoute permissionAny={["notifications.send", "notifications.broadcast"]}><NotificationComposePage /></ProtectedRoute> },
 
   // files
-  { path: "/files", component: <ProtectedRoute permission="files.index"><FileList /></ProtectedRoute> },
+  { path: "/files", component: <ProtectedRoute roles={["admin", "manager", "adviser"]} permission="files.index"><FileList /></ProtectedRoute> },
   { path: "/files/create", component: <ProtectedRoute permission="files.create"><FileForm /></ProtectedRoute> },
-  { path: "/files/:id/edit", component: <ProtectedRoute permission="files.show"><FileForm /></ProtectedRoute> },
+  { path: "/files/:id/edit", component: <ProtectedRoute roles={["admin", "manager", "adviser"]} permission="files.show"><FileForm /></ProtectedRoute> },
 
   // tickets
   { path: "/tickets", component: <ProtectedRoute permission="tickets.index"><TicketList /></ProtectedRoute> },

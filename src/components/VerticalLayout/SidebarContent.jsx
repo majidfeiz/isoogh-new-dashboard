@@ -379,6 +379,7 @@ const SidebarContent = (props) => {
           {
             label: "لیست فایل‌ها",
             to: "/files",
+            roles: ["admin", "manager", "adviser"],
             permission: "files.index",
           },
           {
