@@ -64,6 +64,7 @@ const ScopedUsers = () => {
   }, [user]);
   document.title = "کاربران | داشبورد آیسوق";
 
+  const globalAdmin = (user?.roles || []).some(role => (role?.name || "").toLowerCase() === "admin")
   const canLoadRoles = hasPermission("authorization.manage")
   const canManageAccess = globalAdmin && canLoadRoles && hasPermission("users.show")
   const { saved, saveState } = useListState("users:" + user.id)
@@ -73,7 +74,6 @@ const ScopedUsers = () => {
     download.current?.abort()
   }, [])
 
-  const globalAdmin = (user?.roles || []).some(role => (role?.name || "").toLowerCase() === "admin")
   const manager = (user?.roles || []).some(role => (role?.name || "").toLowerCase() === "manager")
   const canRestore = globalAdmin && hasPermission("users.unarchive")
   const [showArchive, setShowArchive] = useState(false)
