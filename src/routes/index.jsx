@@ -447,7 +447,7 @@ const authProtectedRoutes = [
 
   // Advisers
   { path: "/advisers", component: <ProtectedRoute permission="advisers.index"><AdviserList /></ProtectedRoute> },
-  { path: "/advisers/:adviserId/students", component: <AdviserStudents /> },
+  { path: "/advisers/:adviserId/students", component: <ProtectedRoute roles={["admin", "manager"]} permission="advisers.show"><AdviserStudents /></ProtectedRoute> },
 
   // Schools
   { path: "/schools", component: <SchoolList /> },

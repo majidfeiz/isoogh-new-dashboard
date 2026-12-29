@@ -6,7 +6,7 @@ import { getAllParentTagValues, getParentTags } from "../../services/parentTagSe
 import { getBillingInvoice } from "../../services/billingService.jsx"
 import AdviserStudents from "./AdviserStudents.jsx"
 
-jest.mock("../../context/AuthContext.jsx", () => ({ useAuth: () => ({ user: { id: 1 }, hasPermission: () => true }) }))
+jest.mock("../../context/AuthContext.jsx", () => ({ useAuth: () => ({ user: { id: 1 }, hasPermission: mockPermission }) }))
 jest.mock("../../helpers/httpClient.jsx", () => ({ apiGet: jest.fn(), apiPost: jest.fn() }))
 jest.mock("../../services/parentTagService.jsx", () => ({ getAllParentTagValues: jest.fn(), getParentTags: jest.fn() }))
 jest.mock("../../services/billingService.jsx", () => ({ getBillingInvoice: jest.fn() }))
@@ -15,9 +15,11 @@ jest.mock("../../components/Common/DeleteModal.jsx", () => () => null)
 jest.mock("../../components/Common/Paginations.jsx", () => () => null)
 jest.mock("../../components/Common/TableContainer", () => () => null)
 
+const mockPermission = jest.fn()
 const endpoint = "http://127.0.0.1:8040/advisers/22/students/by-tag"
 beforeEach(() => {
   jest.clearAllMocks()
+  mockPermission.mockReturnValue(true)
   apiGet.mockResolvedValue({ data: { data: { items: [] } } })
   apiPost.mockResolvedValue({ data: { data: { added: 1 } } })
   getParentTags.mockResolvedValue({ items: [{ id: 3710, name: "سرتگ نمونه" }] })
@@ -74,5 +76,20 @@ test("missing parent shows the existing warning without a POST", async () => {
   const modal = await openTags(146)
   fireEvent.click(modal.getByRole("button", { name: "افزودن" }))
   expect(modal.getByText("یک سرتگ انتخاب کنید.")).toBeInTheDocument()
+  expect(apiPost).not.toHaveBeenCalled()
+})
+
+it("removes assignment controls and closes the tag dialog on permission loss", async () => {
+  const page = () => <MemoryRouter initialEntries={["/advisers/22/students"]}>
+    <Routes><Route path="/advisers/:adviserId/students" element={<AdviserStudents />} /></Routes>
+  </MemoryRouter>
+  const view = render(page())
+  fireEvent.click(screen.getByText("افزودن بر اساس تگ"))
+  expect(await screen.findByRole("dialog")).toBeInTheDocument()
+  mockPermission.mockImplementation(permission => permission === "advisers.show")
+  view.rerender(page())
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+  expect(screen.queryByText("افزودن بر اساس تگ")).toBeNull()
+  expect(screen.queryByText("حذف همه دانش‌آموزان")).toBeNull()
   expect(apiPost).not.toHaveBeenCalled()
 })
