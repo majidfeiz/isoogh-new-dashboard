@@ -129,12 +129,7 @@ http.interceptors.response.use(
     }
 
     // eslint-disable-next-line no-console
-    if (!error.config?.skipErrorLog) console.error("[API ERROR]", msg, {
-      status,
-      code: error?.code,
-      method: error?.config?.method,
-
-    })
+    if (!error.config?.skipErrorLog) console.error("[API ERROR]", { status: Number(status) || 0 })
 
     return Promise.reject(error)
   }

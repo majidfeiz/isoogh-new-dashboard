@@ -1,5 +1,6 @@
+/* eslint-env jest */
 import React, { StrictMode } from "react"
-import { render, screen, waitFor } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 import BillingPaymentCallback from "./BillingPaymentCallback.jsx"
 import { savePendingPayment } from "./billingPayment.js"
@@ -71,4 +72,26 @@ describe("billing payment callback", () => {
     expect(await screen.findByText("تلاش دوباره")).toBeInTheDocument()
     expect(sessionStorage.length).toBe(1)
   })
+})
+
+test("a stale unpaid invoice cannot show success and retry only rereads the invoice", async () => {
+  jest.clearAllMocks()
+  savePendingPayment({ invoiceId: 3, schoolId: 145, provider: "zarinpal", authority: "A000" })
+  verifyBillingPayment.mockResolvedValue({ reference: "server" })
+  getBillingInvoice.mockResolvedValueOnce({ id: 3, status: "unpaid" }).mockResolvedValueOnce({ id: 3, status: "paid" })
+  renderCallback("/billing/payment/callback?Authority=A000&Status=OK")
+  const retry = await screen.findByText("تلاش دوباره")
+  expect(screen.queryByText("پرداخت توسط سرور تأیید شد.")).toBeNull()
+  fireEvent.click(retry)
+  expect(await screen.findByText("پرداخت توسط سرور تأیید شد.")).toBeInTheDocument()
+  expect(verifyBillingPayment).toHaveBeenCalledTimes(1)
+})
+
+test("a clean callback refresh reads status without verifying again", async () => {
+  jest.clearAllMocks()
+  savePendingPayment({ invoiceId: 3, schoolId: 145, provider: "zarinpal", authority: "A000" })
+  getBillingInvoice.mockResolvedValue({ id: 3, schoolId: 145, status: "paid" })
+  renderCallback("/billing/payment/callback")
+  expect(await screen.findByText("پرداخت توسط سرور تأیید شد.")).toBeInTheDocument()
+  expect(verifyBillingPayment).not.toHaveBeenCalled()
 })
