@@ -1,3 +1,4 @@
+import MediaLink, {isPrivateMedia} from "../../components/Common/MediaLink.jsx"
 import SchoolSelect from "../../components/Common/SchoolSelect.jsx";
 // src/pages/Voip/OutboundCallHistories.jsx
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -1265,7 +1266,7 @@ const OutboundCallHistories = () => {
                     <tr key={file?.id ?? `${file?.url}-${file?.code}`}>
                       <td className="text-break fw-medium">{getFileLabel(file)}</td>
                       <td>
-                        {isAudioFile(file) ? (
+                        {isPrivateMedia(file?.url) ? <MediaLink url={file.url} name={file.name} /> : isAudioFile(file) ? (
                           <audio controls preload="none" src={file?.url} style={{ width: "100%", height: 36 }}>
                             مرورگر شما پخش صوت را پشتیبانی نمی‌کند.
                           </audio>
@@ -1284,7 +1285,7 @@ const OutboundCallHistories = () => {
                         </span>
                       </td>
                       <td>
-                        {file?.url ? (
+                        {isPrivateMedia(file?.url) ? "از بخش پخش" : file?.url ? (
                           <a
                             href={file.url}
                             target="_blank"

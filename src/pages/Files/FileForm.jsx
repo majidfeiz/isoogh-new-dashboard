@@ -1,3 +1,4 @@
+import MediaLink, {isPrivateMedia} from "../../components/Common/MediaLink.jsx"
 import { useAuth } from "../../context/AuthContext.jsx"
 import { resolveFileUrl } from "./fileUrl"
 import React, { useEffect, useState } from "react";
@@ -75,7 +76,7 @@ const FileForm = () => {
           code: data?.code || "",
           name: data?.name || "",
           title: data?.title || "",
-          url: data?.url || "",
+          url: isPrivateMedia(data?.url) ? "" : data?.url || "",
           arvan_url: data?.arvan_url || "",
           type: data?.type || "",
           size: data?.size || "",
@@ -93,7 +94,7 @@ const FileForm = () => {
           ip: data?.ip,
           created_at: data?.created_at,
           updated_at: data?.updated_at,
-          effectiveUrl: resolveFileUrl(data),
+          effectiveUrl: isPrivateMedia(data?.url) ? data.url : resolveFileUrl(data),
           formattedSize: formatSize(data?.size),
         });
       } catch (e) {
@@ -208,7 +209,7 @@ const FileForm = () => {
                       </Col>
                       {readonlyMeta.effectiveUrl && (
                         <Col md="auto">
-                          <a
+                          <MediaLink url={readonlyMeta.effectiveUrl} name={form.name}><a
                             href={readonlyMeta.effectiveUrl}
                             target="_blank"
                             rel="noopener noreferrer"
@@ -216,7 +217,7 @@ const FileForm = () => {
                           >
                             <i className="bx bx-link me-1" />
                             باز کردن فایل
-                          </a>
+                          </a></MediaLink>
                         </Col>
                       )}
                     </Row>

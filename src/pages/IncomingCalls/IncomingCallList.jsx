@@ -1,3 +1,4 @@
+import MediaLink from "../../components/Common/MediaLink.jsx"
 import { submissionScope } from "../../helpers/incomingSubmissionUtils.js"
 import PropTypes from "prop-types"
 import { useIncomingRefresh } from "../../components/IncomingCalls/useIncomingRefresh.js"
@@ -39,8 +40,8 @@ const Recordings = ({ disposition, files }) => {
   if (String(disposition).toUpperCase() !== "ANSWERED" || !files?.length) return "فایل در دسترس نیست"
   return <div className="d-grid gap-2">{files.map((file, index) => (
     <div key={file.id ?? index}>
-      <a href={file.url} download={file.name || true} target="_blank" rel="noopener noreferrer" className="small d-block">دانلود {file.name || "فایل صوتی"}</a>
-      <audio controls preload="none" src={file.url} aria-label={file.name || "فایل صوتی"} />
+      <MediaLink url={file.url} name={file.name}><a href={file.url} download={file.name || true} target="_blank" rel="noopener noreferrer" className="small d-block">دانلود {file.name || "فایل صوتی"}</a>
+      <audio controls preload="none" src={file.url} aria-label={file.name || "فایل صوتی"} /></MediaLink>
     </div>
   ))}</div>
 }

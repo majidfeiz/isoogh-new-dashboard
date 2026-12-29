@@ -1,3 +1,4 @@
+import MediaLink from "../../components/Common/MediaLink.jsx"
 import React, { useEffect, useState } from "react";
 import { Button, Modal, ModalBody, ModalHeader, Spinner } from "reactstrap";
 import { getAnswerSheetCall } from "../../services/answerSheetService.jsx";
@@ -46,8 +47,8 @@ const AnswerSheetCallModal = ({ sessionId, isOpen, toggle }) => {
         {!files.length ? <div className="text-muted border rounded p-4 text-center">فایل ضبطی برای این تماس موجود نیست.</div> :
           <div className="d-grid gap-3">{files.map((file, index) => <div className="border rounded p-3" key={file.id ?? file.url ?? index}>
             <div className="fw-semibold mb-2">{file.title || file.name || `فایل ${index + 1}`}</div>
-            {isAudio(file) && file.url ? <audio controls preload="metadata" src={file.url} className="w-100">مرورگر شما پخش صوت را پشتیبانی نمی‌کند.</audio> : <span className="text-muted">پیش‌نمایش صوتی موجود نیست.</span>}
-            {file.url && <div className="mt-2"><a href={file.url} target="_blank" rel="noopener noreferrer" className="btn btn-sm btn-outline-primary">دریافت فایل مجاز</a></div>}
+            <MediaLink url={file.url} name={file.name}>{isAudio(file) && file.url ? <audio controls preload="metadata" src={file.url} className="w-100">مرورگر شما پخش صوت را پشتیبانی نمی‌کند.</audio> : <span className="text-muted">پیش‌نمایش صوتی موجود نیست.</span>}
+            {file.url && <div className="mt-2"><a href={file.url} target="_blank" rel="noopener noreferrer" className="btn btn-sm btn-outline-primary">دریافت فایل مجاز</a></div>}</MediaLink>
           </div>)}</div>}
       </>}
     </ModalBody>

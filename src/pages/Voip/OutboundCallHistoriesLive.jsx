@@ -338,8 +338,17 @@ const OutboundCallHistoriesLive = () => {
       stopAutoRefresh();
     });
 
+    let refreshTimer
+    sock.on("disconnect", () => {
+      clearTimeout(refreshTimer)
+      refreshTimer = null
+    })
     sock.on("outbound-call-histories.created", (payload) => {
-      handleCreatedEvent(payload);
+      if (!payload?.refresh) return handleCreatedEvent(payload)
+      if (!refreshTimer) refreshTimer = setTimeout(() => {
+        refreshTimer = null
+        if (sock.connected && sock === socketRef.current) sock.emit("refresh", buildPayload())
+      }, 1000)
     });
 
     // Pass raw payload — handleListEvent extracts data/meta flexibly
