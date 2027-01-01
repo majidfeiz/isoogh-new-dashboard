@@ -8,7 +8,7 @@ import AccessibleSwitch from "../../components/Common/AccessibleSwitch.jsx"
 import Breadcrumbs from "../../components/Common/Breadcrumb.jsx"
 import { getApiUrl, API_ROUTES } from "../../helpers/apiRoutes.jsx"
 import { getAccessToken } from "../../helpers/authStorage.jsx"
-import { getIncomingAvailability, incomingCallErrorMessage, setIncomingAvailability, setIncomingPhoneAvailability } from "../../services/incomingCallService.jsx"
+import { currentIncomingCall, endOwnIncomingCall, getIncomingAvailability, incomingCallErrorMessage, setIncomingAvailability, setIncomingPhoneAvailability } from "../../services/incomingCallService.jsx"
 import { SchoolPicker } from "./IncomingCallsCommon.jsx"
 import { useAuth } from "../../context/AuthContext.jsx"
 
@@ -29,6 +29,7 @@ const IncomingSupporterPanel = () => {
   const [connection, setConnection] = useState("idle")
   const [loading, setLoading] = useState(Boolean(schoolId))
   const [saving, setSaving] = useState(false)
+  const [ending, setEnding] = useState(null)
   const [denied, setDenied] = useState({})
   const [readError, setReadError] = useState("")
   const onlineSchool = useRef(null)
@@ -120,6 +121,33 @@ const IncomingSupporterPanel = () => {
     }
   }, [])
 
+  const finishCall = async (call = null) => {
+    if (disabled || mutationPending.current) return
+    mutationPending.current = true
+    setSaving(true)
+    try {
+      if (!call) {
+        const current = await currentIncomingCall(schoolId)
+        if (!mounted.current) return
+        if (!current) toast.success("تماس ورودی بازی برای شما ثبت نشده است.")
+        else setEnding(current)
+      } else {
+        await endOwnIncomingCall(schoolId, call.callId)
+        if (mounted.current) {
+          setEnding(null)
+          toast.success("پایان تماس ثبت شد. تنظیمات دریافت تماس تغییری نکرد.")
+        }
+      }
+    } catch (error) {
+      if (!mounted.current) return
+      setEnding(null)
+      toast.error(incomingCallErrorMessage(error))
+    } finally {
+      mutationPending.current = false
+      if (mounted.current) setSaving(false)
+    }
+  }
+
   const change = async (checked, byPhone = false) => {
     if (disabled || mutationPending.current || (byPhone ? !supporter || denied.phone : denied.online || !canSubscribe || !subscribed)) return
     mutationPending.current = true
@@ -168,6 +196,7 @@ const IncomingSupporterPanel = () => {
       }
     }
     readRequest.current?.abort()
+    setEnding(null)
     setAvailability(emptyAvailability)
     setDenied({})
     setReadError("")
@@ -202,6 +231,16 @@ const IncomingSupporterPanel = () => {
             {phone ? "توقف دریافت تلفنی" : "دریافت تماس روی موبایل"}
           </Button>}
         </div>
+        {schoolId && canUpdate && availability.actorType && !readError && <div className="mt-3 border-top pt-3">
+          {ending ? <Alert color="warning" className="mb-0">
+            <p>تماس ورودی شماره {ending.callId} از ساعت {new Date(ending.startedAt).toLocaleTimeString("fa-IR")} شروع شده است. فقط اگر مکالمه تمام شده، پایان آن را تأیید کنید. این کار تلفن را قطع نمی‌کند.</p>
+            <Button color="danger" disabled={disabled} onClick={() => finishCall(ending)}>تأیید پایان تماس</Button>
+            <Button color="link" disabled={saving} onClick={() => setEnding(null)}>انصراف</Button>
+          </Alert> : <>
+            <Button color="danger" outline disabled={disabled} onClick={() => finishCall()}>اعلام پایان تماس</Button>
+            <p className="small text-muted mt-2 mb-0">اگر تماس ورودی تمام شده ولی همچنان مشغول هستید، پایان آن را اعلام کنید. وضعیت اشغال حداکثر ۳۰ دقیقه از شروع هر تماس در دریافت تماس بعدی لحاظ می‌شود.</p>
+          </>}
+        </div>}
         {phone && <p className="mt-3 mb-0">تماس‌ها به موبایل ثبت‌شده شما منتقل می‌شوند. حتی بعد از بستن صفحه یا خروج از سامانه، تا زمانی که این حالت را خاموش کنید یا دریافت آنلاین را فعال کنید، تماس دریافت می‌کنید. ثبت فرم لازم نیست.</p>}
         {readError && <Alert color="danger" className="mt-3">{readError} {!denied.all && <Button color="link" onClick={read}>تلاش مجدد</Button>}</Alert>}
       </div></Col></Row>
