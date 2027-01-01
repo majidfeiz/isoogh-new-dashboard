@@ -213,6 +213,20 @@ export const getIncomingAvailability = async (schoolId, signal) => {
   })
   return normalizeAvailability(unwrap(response), id)
 }
+export const currentIncomingCall = async (schoolId, signal) => {
+  const response = await apiGet(getApiUrl(API_ROUTES.incomingCalls.availability + "/current-call"), {
+    params: { schoolId: schoolIdOf(schoolId) }, signal, ...options,
+  })
+  return unwrap(response)?.call ?? null
+}
+
+export const endOwnIncomingCall = async (schoolId, callId) => {
+  if (!Number.isSafeInteger(callId) || callId <= 0) throw new Error("شناسه تماس معتبر نیست")
+  const response = await apiPatch(getApiUrl(API_ROUTES.incomingCalls.availability + "/" + callId + "/end-call"),
+    { schoolId: schoolIdOf(schoolId) }, options)
+  return unwrap(response)
+}
+
 const patchAvailability = async (schoolId, isAvailable, config, phone) => {
   const id = schoolIdOf(schoolId)
   const response = await apiPatch(getApiUrl(API_ROUTES.incomingCalls.availability), {

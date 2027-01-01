@@ -6,7 +6,7 @@ import React from "react"
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 import IncomingSupporterPanel from "./IncomingSupporterPanel.jsx"
-import { getIncomingAvailability, setIncomingAvailability, setIncomingPhoneAvailability } from "../../services/incomingCallService.jsx"
+import { currentIncomingCall, endOwnIncomingCall, getIncomingAvailability, setIncomingAvailability, setIncomingPhoneAvailability } from "../../services/incomingCallService.jsx"
 
 jest.mock("socket.io-client", () => ({ io: jest.fn() }))
 jest.mock("../../helpers/authStorage.jsx", () => ({ getAccessToken: () => "test" }))
@@ -26,6 +26,7 @@ jest.mock("../../context/AuthContext.jsx", () => ({ useAuth: () => ({
   setSelectedSchoolId: mockSetSelectedSchoolId,
 }) }))
 jest.mock("../../services/incomingCallService.jsx", () => ({
+  currentIncomingCall: jest.fn(), endOwnIncomingCall: jest.fn(),
   getIncomingAvailability: jest.fn(),
   setIncomingAvailability: jest.fn(),
   setIncomingPhoneAvailability: jest.fn(),
@@ -235,4 +236,25 @@ test("returning from browser cache reloads phone status without sending a stop",
   expect(getIncomingAvailability).toHaveBeenCalledTimes(2)
   expect(window.fetch).not.toHaveBeenCalled()
   expect(setIncomingPhoneAvailability).not.toHaveBeenCalled()
+})
+
+test("manual release confirms the specific incoming call without changing availability", async () => {
+  currentIncomingCall.mockResolvedValue({ callId: 42, startedAt: "2027-01-01T10:00:00Z" })
+  endOwnIncomingCall.mockResolvedValue({ callId: 42 })
+  render(<MemoryRouter><IncomingSupporterPanel /></MemoryRouter>)
+  fireEvent.click(await screen.findByText("اعلام پایان تماس"))
+  expect(await screen.findByText(/شماره 42/)).toBeInTheDocument()
+  expect(endOwnIncomingCall).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByText("تأیید پایان تماس"))
+  await screen.findByText("اعلام پایان تماس")
+  expect(endOwnIncomingCall).toHaveBeenCalledWith("146", 42)
+  expect(setIncomingAvailability).not.toHaveBeenCalled()
+})
+
+test("does not release anything when no call is open", async () => {
+  currentIncomingCall.mockResolvedValue(null)
+  render(<MemoryRouter><IncomingSupporterPanel /></MemoryRouter>)
+  fireEvent.click(await screen.findByText("اعلام پایان تماس"))
+  await waitFor(() => expect(toast.success).toHaveBeenCalledWith(expect.stringContaining("ثبت نشده")))
+  expect(endOwnIncomingCall).not.toHaveBeenCalled()
 })
